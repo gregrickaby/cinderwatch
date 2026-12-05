@@ -110,7 +110,7 @@ const HASH = (() => {
 })();
 const isDesktop = (() => {
   const mq = window.matchMedia && matchMedia('(pointer: fine) and (hover: hover)'); let d = !!(mq && mq.matches);
-  if (mq && mq.addEventListener) mq.addEventListener('change', e => { d = e.matches; });
+  if (mq && mq.addEventListener) mq.addEventListener('change', e => { d = e.matches; if (typeof R !== 'undefined' && R.renderer) resizeRenderer(); });
   return () => HASH.desk === '0' ? false : HASH.desk === '1' ? true : d;
 })();
 
@@ -632,7 +632,7 @@ precision highp float; varying vec2 vUv;
 uniform sampler2D tColor; uniform sampler2D tBloomA; uniform sampler2D tBloomB;
 uniform vec4 uGrade;
 uniform vec3 uBloom;
-uniform vec3 uLift; uniform vec2 uDither; uniform vec2 uRes;
+uniform vec3 uLift; uniform vec2 uDither; uniform vec2 uRes; uniform float uDA;
 ${GLSL_BAYER}
 vec3 filmic(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
@@ -648,12 +648,12 @@ void main(){
   c += uLift * (1.0 - smoothstep(0.0, 0.3, l)) * mix(0.55, 1.0, vig);
   c = pow(c, vec3(1.0 / 2.2)) * uGrade.w;
   float b = bayer8(gl_FragCoord.xy + uDither);
-  c = floor(c * uBloom.z + b) / uBloom.z;
+  c = floor(c * uBloom.z + (0.5 + (b - 0.5) * uDA)) / uBloom.z;
   gl_FragColor = vec4(c, 1.0);
 }`, {
     tColor: { value: null }, tBloomA: { value: null }, tBloomB: { value: null },
     uGrade: { value: new THREE.Vector4(1.0, 0.92, 0.55, 1.0) }, uBloom: { value: new THREE.Vector3(0.35, 0.5, 28) },
-    uLift: { value: new THREE.Vector3(0.010, 0.016, 0.030) }, uDither: { value: R.ditherOfs }, uRes: { value: new THREE.Vector2() },
+    uLift: { value: new THREE.Vector3(0.010, 0.016, 0.030) }, uDither: { value: R.ditherOfs }, uRes: { value: new THREE.Vector2() }, uDA: { value: 1 },
   });
 
   M.up = fsMat(`
@@ -677,12 +677,13 @@ function resizeRenderer() {
   R.dw = dw; R.dh = dh; R.dpr = dpr; R.cssW = dw / dpr; R.cssH = dh / dpr;
   { const el = document.getElementById('safe'), cs = el ? getComputedStyle(el) : null, v = k => cs ? Math.round((parseFloat(cs[k]) || 0) * dpr) : 0; R.safe = [v('paddingLeft'), v('paddingTop'), v('paddingRight'), v('paddingBottom')]; }
   R.renderer.setSize(dw, dh, false);
-  // A scene pixel is never smaller than a CSS pixel: on a high-density phone, finer pixels cost a lot and cannot be seen.
-  const texel = Math.max(2, dpr, Math.sqrt(dw * dh / R.maxPix), Math.min(dw, dh) / R.maxIH);
+  // Touch: a scene pixel is never smaller than a CSS pixel, since on a high-density phone finer pixels cost a lot and cannot be seen. Desktop: one scene pixel per CSS pixel, up to a 2x screen.
+  const dk = isDesktop(), maxPix = dk ? 3.7e6 : R.maxPix, maxIH = dk ? 1440 : R.maxIH, maxIW = dk ? 2600 : 1500;
+  const texel = Math.max(dk ? Math.max(1, Math.min(dpr, 2)) : Math.max(2, dpr), Math.sqrt(dw * dh / maxPix), Math.min(dw, dh) / maxIH);
   let ih = Math.round(dh / texel * R.quality);
   ih = Math.max(ih, Math.min(dh, 240));
   let iw = Math.max(8, Math.round(dw * ih / dh));
-  if (iw > 1500) { ih = Math.round(ih * 1500 / iw); iw = 1500; }
+  if (iw > maxIW) { ih = Math.round(ih * maxIW / iw); iw = maxIW; }
   R.iw = iw; R.ih = ih;
   for (const k in R.rt) { R.rt[k].dispose(); if (R.rt[k].depthTexture) R.rt[k].depthTexture.dispose(); }
   const mk = (w, h, type, filter, depth) => {
@@ -721,8 +722,8 @@ function renderFrame() {
   fsPass(M.atmo, T.atmo);
   u = M.dof.uniforms; u.tColor.value = T.atmo.texture; u.tDepth.value = T.scene.depthTexture; u.uPx.value.copy(px);
   const zr = cam.far - cam.near;
-  const dsc = R.dofScale || 1;
-  u.uDof.value.set((R.focusZ - cam.near) / zr, 3.2 * dsc / zr, 11.5 * dsc / zr, HASH.nodof || R.lite ? 0.6 : Math.max(2, Math.min(R.ih, R.iw * 1.6) * 0.0145));
+  const dsc = R.dofScale || 1, dk = isDesktop();
+  u.uDof.value.set((R.focusZ - cam.near) / zr, 3.2 * dsc / zr, 11.5 * dsc / zr, HASH.nodof || R.lite ? 0.6 : Math.max(2, Math.min(R.ih, R.iw * 1.6) * 0.0145) * (dk ? 0.5 : 1));
   const nd = R.dofD || 20;
   u.uNear.value.set(Math.max(4 * dsc, 0.55 * nd) / zr, Math.max(6, nd) / zr, 0.6, R.opt ? 0.25 : -1);
   fsPass(M.dof, T.dof);
@@ -735,9 +736,9 @@ function renderFrame() {
   u.tColor.value = T.bB.texture; u.uDir.value.set(1.6 / T.bB.width, 0); fsPass(M.blur, T.bB2);
   u.tColor.value = T.bB2.texture; u.uDir.value.set(0, 1.6 / T.bB.height); fsPass(M.blur, T.bB);
   u = M.comp.uniforms; u.tColor.value = T.dof.texture; u.tBloomA.value = T.bA.texture; u.tBloomB.value = T.bB.texture;
-  u.uGrade.value.x = R.exposure; u.uGrade.value.w = R.fade; u.uRes.value.set(R.iw, R.ih);
+  u.uGrade.value.x = R.exposure; u.uGrade.value.w = R.fade; u.uRes.value.set(R.iw, R.ih); u.uDA.value = dk ? 0.5 : 1;
   fsPass(M.comp, T.final);
-  u = M.up.uniforms; u.tColor.value = T.final.texture; u.uTex.value.set(R.iw, R.ih); u.uOut.value.set(R.dw, R.dh); u.uSeed.value = (SH.uTime.value * 60 % 1000) * 7.13;
+  u = M.up.uniforms; u.tColor.value = T.final.texture; u.uTex.value.set(R.iw, R.ih); u.uOut.value.set(R.dw, R.dh); u.uSeed.value = (SH.uTime.value * 60 % 1000) * 7.13; u.uGrain.value = dk ? 0.02 : 0.035;
   fsPass(M.up, null);
 }
 

@@ -25,7 +25,7 @@ A handful of firelit towers hold the great beacon of a ruined keep against endle
 - **Battlefields that rebuild themselves.** After each boss the slab crumbles away and a new one, with a different road, assembles out of the dark.
 - **Five lands.** Each new battlefield is in the next one: Ashen Pass, Frostfall (snow, a frozen stream and falling snow), Mirefen (bog pools, willows, glowing mushrooms and fireflies), Emberscar (a lava river, charred trees and ash) and Duskmesa (dunes, palms and an oasis). A page opened without a seed starts in a random one.
 - **Light as the main character.** A flickering beacon, a brazier on every tower, flaming arrows, cannon flashes and chain lightning, with moving shadows.
-- **A miniature look.** The scene is drawn at about half resolution, then given an ordered dither, a depth-aware tilt-shift blur, a vignette and film grain.
+- **A miniature look.** The scene gets an ordered dither, a depth-aware tilt-shift blur, a vignette and film grain. On a phone or tablet it is drawn at about half resolution. With a mouse it is drawn at one pixel per screen point, with a lighter blur, dither and grain.
 - **No asset files.** Every model, texture and sound is generated in code.
 - **Small comforts.** The first time each monster appears, a line says what it does. Tower menus show what the next level brings. The wave plate shows the gold for calling a wave early. Your best wave and your mute setting are remembered.
 
@@ -163,6 +163,7 @@ URL flags, for example `index.html#seed=4&fps=1`:
 | `nodof=1` | Turn off the tilt-shift blur |
 | `noscale=1` | Turn off automatic resolution scaling |
 | `noopt=1` | Refresh every shadow map every frame and blur every pixel, for comparing speed |
+| `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera |
 | `manual=1` | Do not start the loop (used by `record.js`) |
 
 ## License
