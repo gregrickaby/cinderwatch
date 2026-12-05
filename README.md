@@ -54,7 +54,7 @@ The game needs no input. Your first command puts you in charge, and the AI comma
 | `+` and `-`, or the buttons in the corner | Zoom in and out |
 | Drag the ground, arrow keys or `W` `A` `S` `D` | Move the view |
 | Double-click the ground | Zoom in there; again to zoom back out |
-| `F`, `0`, or the Follow the fight button | Hand the view back to the camera |
+| `F`, `0`, or the Reset view button | Return the view to the whole battlefield, where the camera holds still. On a touch screen the button says Follow the fight and hands the view back to the camera |
 | `Esc` | Close the menu |
 | Gamepad | Stick or D-pad selects a pad, A opens and confirms, B closes, X upgrades, Y calls the next wave |
 

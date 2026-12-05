@@ -69,3 +69,8 @@ const HASH = (() => {
   } catch (e) {}
   return o;
 })();
+const isDesktop = (() => {
+  const mq = window.matchMedia && matchMedia('(pointer: fine) and (hover: hover)'); let d = !!(mq && mq.matches);
+  if (mq && mq.addEventListener) mq.addEventListener('change', e => { d = e.matches; });
+  return () => HASH.desk === '0' ? false : HASH.desk === '1' ? true : d;
+})();
