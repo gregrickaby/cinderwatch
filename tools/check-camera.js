@@ -30,10 +30,10 @@ async function run(size, hash, expr) {
 }
 (async () => {
   const fails = [];
-  for (const k of ['k=4', 'level=2&k=4']) {
+  for (const k of ['k=6', 'level=2&k=6']) {
     const a = await run('1440,900', 'desk=1&' + k, MOTION); if (a.drift > 1e-4) fails.push('desktop camera moved by ' + a.drift.toExponential(2) + ' (' + k + ')'); if (!a.mons) fails.push('no monsters walked (' + k + ')'); if (!a.boss) fails.push('no boss during the measured window (' + k + ')');
   }
-  const t = await run('1440,900', 'desk=0&k=4', MOTION); if (!(t.drift > 1e-2)) fails.push('touch camera did not move (drift ' + t.drift + ')');
+  const t = await run('1440,900', 'desk=0&k=6', MOTION); if (!(t.drift > 1e-2)) fails.push('touch camera did not move (drift ' + t.drift + ')');
   const seen = new Set(), biomes = new Set();
   for (const s of ['1440,900', '1920,1080', '1920,1200', '2560,1080']) for (let l = 0; l < 10; l++) { const r = await run(s, 'desk=1&seed=' + (l + 1) + '&board=' + l + '&biome=' + (l % 5), FIT); seen.add(r.sig); biomes.add(r.biome); if (r.bad.length) fails.push(s + ' board ' + l + ': ' + r.bad.join('; ')); }
   if (seen.size !== 10 || biomes.size !== 5 || biomes.has(undefined)) fails.push('boards did not vary: ' + seen.size + ' layouts, ' + biomes.size + ' biomes');

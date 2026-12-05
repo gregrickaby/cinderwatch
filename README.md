@@ -21,7 +21,7 @@ A handful of firelit towers hold the great beacon of a ruined keep against endle
   - war drummers that speed up everything near them, and necromancers that raise more skeletons
   - bog toads, mummies that burst into scarabs, and brood mothers that burst into spiders
   - trolls that heal, stone golems that shrug off arrows, and gargoyles and glowing wisps in the air
-- **A boss on every fifth wave, one per land**: the Bone Giant, the Frost Jotun that freezes towers, the Brood Queen, the Magma Colossus and the Buried King, with the Ogre waiting on a second visit to Ashen Pass. Each land also favors its own monsters, and tints some of them to match.
+- **A boss on every seventh wave, one per land**: the Bone Giant, the Frost Jotun that freezes towers, the Brood Queen, the Magma Colossus and the Buried King, with the Ogre waiting on a second visit to Ashen Pass. Each land also favors its own monsters, and tints some of them to match.
 - **Battlefields that rebuild themselves.** After each boss the slab crumbles away and a new one, with a different road, assembles out of the dark.
 - **Five lands.** Each new battlefield is in the next one: Ashen Pass, Frostfall (snow, a frozen stream and falling snow), Mirefen (bog pools, willows, glowing mushrooms and fireflies), Emberscar (a lava river, charred trees and ash) and Duskmesa (dunes, palms and an oasis). A page opened without a seed starts in a random one.
 - **Light as the main character.** A flickering beacon, a brazier on every tower, flaming arrows, cannon flashes and chain lightning, with moving shadows.
@@ -149,7 +149,7 @@ node tools/balance.js 1-8 90
 node tools/balance.js 1-8 60 level=5
 ```
 
-`balance.js` lets the AI commander play each seed headless, without drawing, until its first defeat or the time limit in game minutes (90 minutes takes well under a minute per seed). It reports the wave each seed reached, how much damage each tower deals at level 3 and on each level 4 path, and for every battlefield the lives lost to regular waves and to the boss, how often the boss got through, and the unspent gold at the start of waves 2 to 4 and before the boss. `B=1` adds a line per battlefield, `V=1` a line per wave, `FILE=other.html` tests another build, and `LCAP=14` splits the later battlefields further. On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`. With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land and boss; other values pair them differently from a real run.
+`balance.js` lets the AI commander play each seed headless, without drawing, until its first defeat or the time limit in game minutes (90 minutes takes well under a minute per seed). It reports the wave each seed reached, how much damage each tower deals at level 3 and on each level 4 path, and for every battlefield the lives lost to regular waves and to the boss, how often the boss got through, and the unspent gold at the start of waves 2 to 6 and before the boss, and the share of towers at level 3 or higher at wave 5 and at the boss. `score-balance.js baseline.txt run.txt` compares two runs battlefield by battlefield. `B=1` adds a line per battlefield, `V=1` a line per wave, `FILE=other.html` tests another build, and `LCAP=14` splits the later battlefields further. On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`. With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land and boss; other values pair them differently from a real run.
 
 URL flags, for example `index.html#seed=4&fps=1`:
 
@@ -157,7 +157,7 @@ URL flags, for example `index.html#seed=4&fps=1`:
 | --- | --- |
 | `seed=N` | Fix the battlefield and the run (starts in Ashen Pass) |
 | `biome=NAME` | Start in `ashen`, `frost`, `fen`, `ember` or `dunes` |
-| `level=N`, `k=N` | Start at a later battlefield or wave |
+| `level=N`, `k=N` | Start at a later battlefield or wave; `k=6` starts with the boss wave next |
 | `ff=S` | Fast-forward S seconds before the first frame |
 | `fps=1` | Show frame rate and draw calls |
 | `nodof=1` | Turn off the tilt-shift blur |
