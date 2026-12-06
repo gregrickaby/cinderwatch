@@ -18,7 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   if (mobile) { await metrics(vw, vh); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
   const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
   const tap = async (x, y, hold = 60) => { await touch('touchStart', [[x, y]]); await sleep(hold); await touch('touchEnd', []); };
-  await send('Page.navigate', { url: process.env.PAGE || 'file://' + ROOT + '/index.html#' + hash });
+  await send('Page.navigate', { url: process.env.PAGE || 'file://' + ROOT + '/dist/index.html#' + hash });
   await sleep(600);
   for (const op of args) {
     const k = op.slice(0, op.indexOf(':')), v = op.slice(op.indexOf(':') + 1);

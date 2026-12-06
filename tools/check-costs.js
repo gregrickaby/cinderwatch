@@ -1,7 +1,7 @@
 // Cost check: upgrade and path costs scale with the battlefield (build cost does not), the menu shows the scaled price, and the sell refund counts what was paid.
 // Usage: node tools/check-costs.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'index.html'));
+const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'));
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const GL = process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

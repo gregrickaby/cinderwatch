@@ -1,7 +1,7 @@
 // Progress check: the top panel stacks the board name over "Battlefield N · Wave K/7", the HUD panels fit on screen (desktop and phone), and after a defeat it keeps the old board until the new one rises.
 // Usage: node tools/check-progress.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'index.html'));
+const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'));
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const GL = process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -4,7 +4,7 @@
 const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const ROOT = path.dirname(__dirname);
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2);
-const FILE = path.resolve(process.env.FILE || path.join(ROOT, 'index.html')), LCAP = +(process.env.LCAP || 9);
+const FILE = path.resolve(process.env.FILE || path.join(ROOT, 'dist', 'index.html')), LCAP = +(process.env.LCAP || 9);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const GL = process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

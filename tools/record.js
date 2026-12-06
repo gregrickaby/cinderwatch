@@ -66,7 +66,7 @@ const PAGE = `(() => {
   const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception.description); return r.result.result.value; };
   await send('Runtime.enable'); await send('Page.enable'); await send('Runtime.addBinding', { name: '__emit' });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: 'file://' + ROOT + '/index.html#seed=' + seed + '&manual=1&noscale=1' });
+  await send('Page.navigate', { url: 'file://' + ROOT + '/dist/index.html#seed=' + seed + '&manual=1&noscale=1' });
   await sleep(1500);
   if (process.env.PRE) await ev(process.env.PRE + '; 1');
   console.log('canvas', await ev(PAGE));
