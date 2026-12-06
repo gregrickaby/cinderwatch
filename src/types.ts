@@ -748,7 +748,7 @@ export interface PropFns {
   vent(S: Soup, rng: Rng): void
   jar(S: Soup, rng: Rng): void
   icicles(S: Soup, rng: Rng, len: number, n: number, maxH: number): void
-  drift(S: Soup, rng: Rng, r: number, col: RGB): void
+  drift(S: Soup, r: number, col: RGB): void
   crystal(S: Soup, rng: Rng, col: RGB, emis: number): void
 }
 

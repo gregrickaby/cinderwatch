@@ -243,7 +243,7 @@ function tryStream(rng: Rng, road: Road): Stream | null {
   return null
 }
 
-function choosePads(_rng: Rng, road: Road, stream: Stream) {
+function choosePads(road: Road, stream: Stream) {
   const { poly, L, kx } = road,
     cand: LayoutPad[] = []
   const off = ROAD_HALF + 2.0
@@ -302,7 +302,7 @@ export function genLayout(seed: number): Layout | null {
     if (!road) continue
     const stream = tryStream(rng, road)
     if (!stream) continue
-    const pads = choosePads(rng, road, stream)
+    const pads = choosePads(road, stream)
     if (!pads) continue
     let minx = 99,
       maxx = -99,

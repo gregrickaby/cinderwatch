@@ -424,7 +424,7 @@ Object.assign(PROP, {
       })
     }
   },
-  drift(S: Soup, _rng: Rng, r: number, col: RGB) {
+  drift(S: Soup, r: number, col: RGB) {
     S.ico(r, 0, r * 0.04, 0, col, {
       sc: [1.25, 0.3, 0.85],
       d: 2,
@@ -459,7 +459,7 @@ Object.assign(BIOME_DRESS, {
       snow = B.bio.coverCol
     for (let k = 0; k < 30; k++) {
       const r = rng.range(0.5, 1.25)
-      drop((T: Soup) => PROP.drift(T, rng, r, snow), r * 0.35, {
+      drop((T: Soup) => PROP.drift(T, r, snow), r * 0.35, {
         roadMin: 0.5,
         ao: null,
         steep: true,
