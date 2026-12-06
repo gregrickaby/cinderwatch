@@ -4,16 +4,18 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 
 ## Layout
 
-- `src/*.js` are joined in name order into `index.html` by `tools/build.py`. Edit `src/`, then rebuild. Commit `index.html` with every source change.
+- `index.html` is the Vite source page. `src/*.js` are ES modules; `src/90-main.js` is the entry. `npm run build` writes one self-contained `dist/index.html` (not committed), which Pages, Android and iOS CI build and ship.
+- `tools/*.js` are CommonJS (`tools/package.json`) and load `dist/index.html` in headless Chrome unless `FILE=` says otherwise.
 - `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`). `HASH` (`src/00-util.js`) reads `#key=value` flags such as `level=`, `k=`, `cam=`, `desk=`.
 
 ## Checks
 
-- Fast: `python3 tools/build.py`, then any `tools/check-*.js` script (each prints `ok` or what failed).
+- Fast: `npm run build`, then any `tools/check-*.js` script (each prints `ok` or what failed).
+- Regression gate (phase 3, no logic change): `V=1 B=1 node tools/balance.js 1-8 40` must match `docs/balance/pre-vite-1-8.txt` byte for byte. Runs are deterministic.
 - Balance: `V=1 B=1 node tools/balance.js <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against PR #3 with `node tools/score-balance.js docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the PR #3 reference) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
-- CI builds only the Android and iOS apps. Never run those builds locally.
+- CI builds the Pages site and the Android and iOS apps. Never run those builds locally.
 
 ## Game rules
 
@@ -31,4 +33,4 @@ From `~/.claude/templates/game-agents.md`, where they fit an upstream codebase w
 
 ## Commits
 
-- Plain conventional commits, no trailers. Rebuild `index.html` in the same commit as the `src/` change.
+- Plain conventional commits, no trailers. `dist/` is never committed.

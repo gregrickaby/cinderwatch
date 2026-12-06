@@ -30,3 +30,7 @@
 - 2026-12-05 [USER] Board name in the top panel: "Tell me what the name of the board is". Format picked: "Name + number", e.g. "Duskmesa 4 · Wave 1/7".
 - 2026-12-05 [USER] Top panel: "Maybe it should read Emberscar at the top, then below \"Battlefield 8 - Wave 3/7\" (centered and stacked)". Line 1 board name, line 2 "Battlefield N · Wave K/7", line 3 the timer line, all centered.
 - 2026-12-05 [USER] Sell value at battlefield 8 (guard sells for 48, upgrade costs 215): "Keep as is". Refund stays 60% of gold paid; build cost stays unscaled.
+- 2026-12-05 [USER] Phase 3 (repo standard) coverage: "95% on logic only". Thresholds stay 95%; coverage counts game logic files. Render, audio and UI drawing files are excluded and checked by the `tools/check-*.js` browser scripts.
+- 2026-12-05 [USER] Phase 3 build: "Single-file Vite build". `vite-plugin-singlefile` makes one `dist/index.html`; Pages, Android and iOS CI build it. Built `index.html` leaves git.
+- 2026-12-05 [USER] Phase 3 three.js: "the latest version". Replace the vendored r170 file with npm `three` at the latest release.
+- 2026-12-05 [USER] Phase 3 TypeScript: "strict, as the template".

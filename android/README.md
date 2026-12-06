@@ -41,7 +41,7 @@ cd android
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/cinderwatch-debug.apk
 ```
 
-Run `python3 tools/build.py` first if you changed anything in `src/`; the app takes `index.html` as it is.
+Run `npm ci && npm run build` first; the app takes `dist/index.html` as it is.
 
 ### Signing
 
@@ -75,4 +75,4 @@ Debug builds show the game's frame rate counter (the `fps=1` flag) at the bottom
 | `app/src/main/java/.../MainActivity.java` | The activity: WebView setup, full screen, back button, pause and resume |
 | `app/src/main/AndroidManifest.xml` | App and activity settings |
 | `app/src/main/res/` | Theme colors and the launcher icon (the favicon's pixel flame) |
-| `app/build.gradle.kts` | Build settings, signing, and the step that copies `../index.html` into the app |
+| `app/build.gradle.kts` | Build settings, signing, and the step that copies `../dist/index.html` into the app |

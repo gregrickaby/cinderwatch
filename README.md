@@ -85,29 +85,33 @@ Touch was tested with Chrome's phone emulation, not on real phones. Gamepad inpu
 
 ## Run it
 
-Open `index.html`. It works from `file://` with no server, no build step and no network.
+Play it online at https://gregrickaby.github.io/cinderwatch/, or build it and open `dist/index.html`. The build is one file that works from `file://` with no server and no network.
+
+To develop, run `npm ci` and `npm run dev`.
 
 ### As an Android app
 
-`android/` holds a small app that plays the same `index.html` full screen and offline, installed from an APK without Google Play. See [android/README.md](android/README.md) to build and install it.
+`android/` holds a small app that plays the same `dist/index.html` full screen and offline, installed from an APK without Google Play. See [android/README.md](android/README.md) to build and install it.
 
 ### As an iOS app
 
-`ios/` holds the same kind of app for iPhone and iPad, an Xcode project around the same `index.html`. See [ios/README.md](ios/README.md) to build it and get it onto a device.
+`ios/` holds the same kind of app for iPhone and iPad, an Xcode project around the same `dist/index.html`. See [ios/README.md](ios/README.md) to build it and get it onto a device.
 
 ## Build it
 
 ```bash
-python3 tools/build.py
+npm ci
+npm run build
 ```
 
-This joins `src/*.js` into `index.html` and inlines three.js from `vendor/`.
+Vite bundles `src/*.js` and three.js into one `dist/index.html`. It needs Node 26 (see `.nvmrc`). `npm run dev` serves the game with hot reload, and `npm run preview` serves the built file.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | The built game |
+| `index.html` | The page shell Vite builds from |
+| `dist/index.html` | The built game, one file (not committed) |
 | `src/00-util.js` | Math, random numbers, noise |
 | `src/10-gfx.js` | Procedural textures, the lit material, the geometry builder |
 | `src/20-post.js` | Renderer and post-processing |
@@ -151,7 +155,7 @@ node tools/balance.js 1-8 60 level=5
 
 `balance.js` lets the AI commander play each seed headless, without drawing, until its first defeat or the time limit in game minutes (90 minutes takes well under a minute per seed). It reports the wave each seed reached, how much damage each tower deals at level 3 and on each level 4 path, and for every battlefield the lives lost to regular waves and to the boss, how often the boss got through, and the unspent gold at the start of waves 2 to 6 and before the boss, and the share of towers at level 3 or higher at wave 5 and at the boss. `score-balance.js baseline.txt run.txt` compares two runs battlefield by battlefield. `B=1` adds a line per battlefield, `V=1` a line per wave, `FILE=other.html` tests another build, and `LCAP=14` splits the later battlefields further. On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`. With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land and boss; other values pair them differently from a real run.
 
-URL flags, for example `index.html#seed=4&fps=1`:
+URL flags, for example `dist/index.html#seed=4&fps=1`:
 
 | Flag | Effect |
 | --- | --- |
@@ -168,4 +172,4 @@ URL flags, for example `index.html#seed=4&fps=1`:
 
 ## License
 
-[MIT](LICENSE). The build includes [three.js](https://threejs.org) r170, also MIT ([notice](vendor/LICENSE-three.txt)).
+[MIT](LICENSE). The build includes [three.js](https://threejs.org) r170, also MIT, installed from npm.

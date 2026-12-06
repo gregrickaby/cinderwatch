@@ -33,7 +33,7 @@ Game controllers and keyboards connected to the device work as they do in Safari
 You need a Mac with Xcode 15 or newer.
 
 ```bash
-python3 tools/build.py     # only if you changed src/; the app takes index.html as it is
+npm ci && npm run build     # the app takes dist/index.html as it is
 open ios/Cinderwatch.xcodeproj
 ```
 
@@ -57,4 +57,4 @@ Debug builds show the game's frame rate counter (the `fps=1` flag) and, on iOS 1
 | `Cinderwatch/AppDelegate.swift` | App and scene setup, keeping the screen on |
 | `Cinderwatch/Info.plist` | App settings: orientations, launch screen, status bar |
 | `Cinderwatch/Assets.xcassets` | The app icon (the favicon's pixel flame) and the launch screen color |
-| `Cinderwatch.xcodeproj` | The Xcode project; `../index.html` is one of its resources |
+| `Cinderwatch.xcodeproj` | The Xcode project; `../dist/index.html` is one of its resources |
