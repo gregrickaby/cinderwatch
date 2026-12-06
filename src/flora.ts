@@ -1,4 +1,4 @@
-import { C, HPI, PI, TAU, mixC, mulC, sat, vnoise } from './00-util'
+import { C, HPI, PI, TAU, mixC, mulC, sat, vnoise } from './util'
 import {
   COL,
   L_PLAIN,
@@ -12,9 +12,9 @@ import {
   gCyl,
   gDome,
   gOct,
-} from './10-gfx'
-import { BH, ROAD_HALF } from './30-layout'
-import { BIOME_DRESS, PROP } from './32-props'
+} from './gfx'
+import { BH, ROAD_HALF } from './layout'
+import { BIOME_DRESS, PROP } from './props'
 import type { DressCtx, RGB, Rng, Vec3 } from './types'
 
 function ribbon(S: Soup, a: Vec3, b: Vec3, c: Vec3, d: Vec3, col: RGB, sw: number[]) {

@@ -4,9 +4,9 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 
 ## Layout
 
-- `index.html` is the Vite source page. `src/*.ts` are strict TypeScript ES modules; `src/90-main.ts` is the entry and `src/types.ts` holds the shared types. `npm run build` writes one self-contained `dist/index.html` (not committed), which Pages, Android and iOS CI build and ship.
+- `index.html` is the Vite source page. `src/*.ts` are strict TypeScript ES modules; `src/main.ts` is the entry and `src/types.ts` holds the shared types. `npm run build` writes one self-contained `dist/index.html` (not committed), which Pages, Android and iOS CI build and ship.
 - `tools/*.js` are CommonJS (`tools/package.json`) and load `dist/index.html` in headless Chrome unless `FILE=` says otherwise.
-- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`). `HASH` (`src/00-util.ts`) reads `#key=value` flags such as `level=`, `k=`, `cam=`, `desk=`.
+- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`). `HASH` (`src/util.ts`) reads `#key=value` flags such as `level=`, `k=`, `cam=`, `desk=`.
 
 ## Checks
 

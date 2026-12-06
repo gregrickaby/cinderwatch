@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { makeRng } from './00-util'
-import { SH } from './10-gfx'
-import { R } from './20-post'
+import { makeRng } from './util'
+import { SH } from './gfx'
+import { R } from './post'
 import type { WeatherDef } from './types'
 
 export const WX = {

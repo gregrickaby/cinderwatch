@@ -27,7 +27,7 @@ import {
   smooth,
   swapRemove,
   vnoise,
-} from './00-util'
+} from './util'
 
 describe('constants', () => {
   it('derive from pi', () => {
@@ -243,7 +243,7 @@ describe('HASH and isDesktop', () => {
     vi.resetModules()
     vi.stubGlobal('location', { hash })
     if (mm !== undefined) vi.stubGlobal('matchMedia', mm)
-    return import('./00-util')
+    return import('./util')
   }
 
   it('parses flags, bare keys and encoded values', async () => {
@@ -261,7 +261,7 @@ describe('HASH and isDesktop', () => {
         throw new Error('no hash')
       },
     })
-    const m = await import('./00-util')
+    const m = await import('./util')
     expect(m.HASH).toEqual({})
   })
   it('swallows a bad escape', async () => {
@@ -286,7 +286,7 @@ describe('HASH and isDesktop', () => {
     vi.resetModules()
     vi.stubGlobal('location', { hash: '' })
     vi.stubGlobal('matchMedia', undefined)
-    expect((await import('./00-util')).isDesktop()).toBe(false)
+    expect((await import('./util')).isDesktop()).toBe(false)
   })
   it('works with a media query list that has no addEventListener', async () => {
     expect((await load('', () => ({ matches: true }))).isDesktop()).toBe(true)

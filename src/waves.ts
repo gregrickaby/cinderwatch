@@ -1,7 +1,7 @@
-import { clamp, rnd, rr } from './00-util'
-import { BIOMES } from './29-biome'
-import { G } from './60-towers'
-import { MON } from './61-monsters'
+import { clamp, rnd, rr } from './util'
+import { BIOMES } from './biome'
+import { G } from './towers'
+import { MON } from './monsters'
 import type { WaveEntry } from './types'
 
 export const WPL = 7

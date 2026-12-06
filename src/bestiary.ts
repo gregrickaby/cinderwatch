@@ -1,4 +1,4 @@
-import { C, HPI, PI, easeOut, makeRng, mulC, sat, smooth, vnoise } from './00-util'
+import { C, HPI, PI, easeOut, makeRng, mulC, sat, smooth, vnoise } from './util'
 import {
   COL,
   L_BONE,
@@ -12,9 +12,9 @@ import {
   gCyl,
   gDome,
   gOct,
-} from './10-gfx'
-import { PROP, clothPanel } from './32-props'
-import { KIT, PartBatch, SPEC, _M, setBestiaryInit, xf } from './50-rig'
+} from './gfx'
+import { PROP, clothPanel } from './props'
+import { KIT, PartBatch, SPEC, _M, setBestiaryInit, xf } from './rig'
 import type { Kit, RGB, RigEntity, Vec3 } from './types'
 
 SPEC.golem = {

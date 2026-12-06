@@ -110,26 +110,27 @@ Vite bundles `src/*.ts` and three.js into one `dist/index.html`. It needs Node 2
 
 ## Layout
 
-| Path                                                              | Contents                                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `index.html`                                                      | The page shell Vite builds from                                                 |
-| `dist/index.html`                                                 | The built game, one file (not committed)                                        |
-| `src/00-util.ts`                                                  | Math, random numbers, noise                                                     |
-| `src/10-gfx.ts`                                                   | Procedural textures, the lit material, the geometry builder                     |
-| `src/20-post.ts`                                                  | Renderer and post-processing                                                    |
-| `src/29-biome.ts`                                                 | The five lands: palettes, light, weather and water settings                     |
-| `src/30-layout.ts`, `31-terrain.ts`, `32-props.ts`, `33-flora.ts` | Road, stream and pad layout, terrain, scenery, plants and props of each land    |
-| `src/40-fx.ts`, `41-weather.ts`                                   | Lights, particles, lightning, decals, snow, ash, dust and fireflies             |
-| `src/50-rig.ts`, `51-bestiary.ts`                                 | Characters built from instanced parts, debris, the models of the later monsters |
-| `src/60-towers.ts`, `61-monsters.ts`, `62-game.ts`                | Towers, monsters and the crowd, waves and the AI commander                      |
-| `src/70-pixelfont.ts`, `72-ui.ts`                                 | Pixel font, HUD, menus, input                                                   |
-| `src/80-audio.ts`                                                 | Synthesized sound                                                               |
-| `src/84-cam-state.ts`, `85-camera.ts`, `86-sfx.ts`                | Camera state and controls, positional sound effects                             |
-| `src/types.ts`                                                    | Shared types                                                                    |
-| `src/90-main.ts`                                                  | Camera follow and main loop                                                     |
-| `tools/`                                                          | Build script and test tools                                                     |
-| `android/`                                                        | The Android app                                                                 |
-| `ios/`                                                            | The iOS app                                                                     |
+| Path                                                  | Contents                                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `index.html`                                          | The page shell Vite builds from                                                          |
+| `dist/index.html`                                     | The built game, one file (not committed)                                                 |
+| `src/util.ts`                                         | Math, random numbers, noise                                                              |
+| `src/gfx.ts`                                          | Procedural textures, the lit material, the geometry builder                              |
+| `src/post.ts`                                         | Renderer and post-processing                                                             |
+| `src/biome.ts`                                        | The five lands: palettes, light, weather and water settings                              |
+| `src/layout.ts`, `terrain.ts`, `props.ts`, `flora.ts` | Road, stream and pad layout, terrain, scenery, plants and props of each land             |
+| `src/fx.ts`, `weather.ts`                             | Lights, particles, lightning, decals, snow, ash, dust and fireflies                      |
+| `src/rig.ts`, `bestiary.ts`                           | Characters built from instanced parts, debris, the models of the later monsters          |
+| `src/towers.ts`, `monsters.ts`, `game.ts`             | Towers, monsters and the crowd, waves and the AI commander                               |
+| `src/waves.ts`, `economy.ts`, `combat.ts`             | Wave budgets, tower and upgrade costs, monster hits, slow, burn and poison (unit tested) |
+| `src/pixelfont.ts`, `ui.ts`                           | Pixel font, HUD, menus, input                                                            |
+| `src/audio.ts`                                        | Synthesized sound                                                                        |
+| `src/cam-state.ts`, `camera.ts`, `sfx.ts`             | Camera state and controls, positional sound effects                                      |
+| `src/types.ts`                                        | Shared types                                                                             |
+| `src/main.ts`                                         | Camera follow and main loop                                                              |
+| `tools/`                                              | Browser checks and balance tools                                                         |
+| `android/`                                            | The Android app                                                                          |
+| `ios/`                                                | The iOS app                                                                              |
 
 ## Development tools
 

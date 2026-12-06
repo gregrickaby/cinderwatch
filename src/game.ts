@@ -1,30 +1,12 @@
-import { damp, dist2, easeOut, lerp, rnd, rr, sat } from './00-util'
-import { R } from './20-post'
-import { setBiomeLook, updateBiomeLook } from './29-biome'
-import { PATH_STEP } from './30-layout'
-import { buildBoard, disposeBoard, setBoardCasting } from './31-terrain'
-import {
-  FX,
-  LT,
-  addFlame,
-  clearFX,
-  fxDust,
-  fxEmbers,
-  fxSmoke,
-  lightFlash,
-  removeFlame,
-} from './40-fx'
-import { KIT, SPEC, clearDebris, rigHuman, shatter } from './50-rig'
-import {
-  G,
-  TOWER,
-  TOWER_KINDS,
-  TOWER_PATHS,
-  Tower,
-  baseUpgradeCost,
-  upgradeCost,
-} from './60-towers'
-import { MON, removeMonster, rigMonster, spawnMonster } from './61-monsters'
+import { damp, dist2, easeOut, lerp, rnd, rr, sat } from './util'
+import { R } from './post'
+import { setBiomeLook, updateBiomeLook } from './biome'
+import { PATH_STEP } from './layout'
+import { buildBoard, disposeBoard, setBoardCasting } from './terrain'
+import { FX, LT, addFlame, clearFX, fxDust, fxEmbers, fxSmoke, lightFlash, removeFlame } from './fx'
+import { KIT, SPEC, clearDebris, rigHuman, shatter } from './rig'
+import { G, TOWER, TOWER_KINDS, TOWER_PATHS, Tower, baseUpgradeCost, upgradeCost } from './towers'
+import { MON, removeMonster, rigMonster, spawnMonster } from './monsters'
 import {
   ROSTER,
   WPL,
@@ -35,9 +17,9 @@ import {
   waveLabel,
   waveMenu,
   waveNumber,
-} from './63-waves'
-import { UI } from './72-ui'
-import { sfx } from './86-sfx'
+} from './waves'
+import { UI } from './ui'
+import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
 export { WPL, progressLabel }

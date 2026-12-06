@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Tower } from './60-towers'
+import type { Tower } from './towers'
 
 async function load() {
   vi.resetModules()
-  const eco = await import('./64-economy')
-  const { G, TOWER } = await import('./60-towers')
+  const eco = await import('./economy')
+  const { G, TOWER } = await import('./towers')
   G.level = 0
   const tower = (kind: string, lvl: number) => ({ kind, lvl, def: TOWER[kind] }) as unknown as Tower
   return { ...eco, G, tower }
@@ -91,9 +91,9 @@ describe('upgradeCost', () => {
   })
 })
 
-describe('re-export from 60-towers', () => {
+describe('re-export from towers', () => {
   it('exposes the same functions', async () => {
-    const t = await import('./60-towers')
+    const t = await import('./towers')
     expect(t.upgradeCost).toBe(c.upgradeCost)
     expect(t.baseUpgradeCost).toBe(c.baseUpgradeCost)
   })
@@ -102,8 +102,8 @@ describe('re-export from 60-towers', () => {
 describe('sellTower', () => {
   it('refunds 60 percent of spent, rounded, and removes the tower', async () => {
     vi.resetModules()
-    const { sellTower } = await import('./62-game')
-    const { G } = await import('./60-towers')
+    const { sellTower } = await import('./game')
+    const { G } = await import('./towers')
     G.phase = 'play'
     G.gold = 10
     const sell = vi.fn<() => void>()
@@ -117,8 +117,8 @@ describe('sellTower', () => {
 
   it('ignores missing, dead, and out-of-play sells', async () => {
     vi.resetModules()
-    const { sellTower } = await import('./62-game')
-    const { G } = await import('./60-towers')
+    const { sellTower } = await import('./game')
+    const { G } = await import('./towers')
     G.gold = 10
     G.phase = 'play'
     const sell = vi.fn<() => void>()

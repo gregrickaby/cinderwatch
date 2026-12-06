@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
-import { PI, TAU, angDamp, clamp, damp, dist2, lerp, rnd, rr, sat, swapRemove } from './00-util'
-import { PATH_STEP, ROAD_HALF } from './30-layout'
-import { pathAt, pathNear } from './31-terrain'
+import { PI, TAU, angDamp, clamp, damp, dist2, lerp, rnd, rr, sat, swapRemove } from './util'
+import { PATH_STEP, ROAD_HALF } from './layout'
+import { pathAt, pathNear } from './terrain'
 import {
   FX,
   LT,
@@ -16,14 +16,14 @@ import {
   fxTimed,
   lightFlash,
   removeFlame,
-} from './40-fx'
-import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatter } from './50-rig'
-import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './51-bestiary'
-import { G, type Tower, _ap, _tm, _tq, _ts, _tv } from './60-towers'
-import { hitMonster } from './65-combat'
-import { UI } from './72-ui'
-import { CAM } from './84-cam-state'
-import { sfx } from './86-sfx'
+} from './fx'
+import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatter } from './rig'
+import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './bestiary'
+import { G, type Tower, _ap, _tm, _tq, _ts, _tv } from './towers'
+import { hitMonster } from './combat'
+import { UI } from './ui'
+import { CAM } from './cam-state'
+import { sfx } from './sfx'
 import type { Footman, MonDef, Monster, PathOut, XYZ } from './types'
 
 export const MON: Record<string, MonDef> = {
@@ -1970,4 +1970,4 @@ function leak(m: Monster) {
   sfx('leak', B.gate.x, B.gate.z, 1)
   removeMonster(m)
 }
-export { slowMonster, hitMonster, burnMonster, poisonMonster } from './65-combat'
+export { slowMonster, hitMonster, burnMonster, poisonMonster } from './combat'

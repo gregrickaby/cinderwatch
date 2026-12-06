@@ -13,7 +13,7 @@ import {
   rr,
   smooth,
   vnoise,
-} from './00-util'
+} from './util'
 import {
   COL,
   L_COBBLE,
@@ -28,10 +28,10 @@ import {
   litMaterial,
   makeDetailTextures,
   setSoupRng,
-} from './10-gfx'
-import { applyBiomePalette, biomeFor } from './29-biome'
-import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './30-layout'
-import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './32-props'
+} from './gfx'
+import { applyBiomePalette, biomeFor } from './biome'
+import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './layout'
+import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './props'
 import type {
   Board,
   Chunk,

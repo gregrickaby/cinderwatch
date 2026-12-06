@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BH, PATH_STEP, genLayout } from './30-layout'
+import { BH, PATH_STEP, genLayout } from './layout'
 
 const seeds = Array.from({ length: 50 }, (_, i) => i + 1)
 const layouts = seeds.map((s) => genLayout(s))

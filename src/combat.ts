@@ -1,8 +1,8 @@
-import { lerp, rnd, rr } from './00-util'
-import { pathAt } from './31-terrain'
-import { fxSparks, fxTimed } from './40-fx'
-import { G, type Tower, _ap } from './60-towers'
-import { killMonster } from './61-monsters'
+import { lerp, rnd, rr } from './util'
+import { pathAt } from './terrain'
+import { fxSparks, fxTimed } from './fx'
+import { G, type Tower, _ap } from './towers'
+import { killMonster } from './monsters'
 import type { Monster } from './types'
 
 export function slowMonster(m: Monster, f: number, t: number) {

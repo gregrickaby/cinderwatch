@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { HASH, isDesktop, setDesktopChangeHandler } from './00-util'
-import { SH } from './10-gfx'
-import { scheduleShadows } from './40-fx'
-import { G } from './60-towers'
+import { HASH, isDesktop, setDesktopChangeHandler } from './util'
+import { SH } from './gfx'
+import { scheduleShadows } from './fx'
+import { G } from './towers'
 import type { RMats, RState, RTargets } from './types'
 
 export const R: RState = {

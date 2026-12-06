@@ -1,4 +1,4 @@
-import { G, TOWER_PATHS, type Tower } from './60-towers'
+import { G, TOWER_PATHS, type Tower } from './towers'
 
 export const COST_K = 0.35
 export function costMul() {

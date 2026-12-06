@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import { C, HASH, damp, isDesktop, lerp, mulC, rnd, rr, sat, smooth, swapRemove } from './00-util'
-import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './10-gfx'
-import { R, initRenderer, renderFrame, resizeRenderer } from './20-post'
-import { BIOME, BIOMES } from './29-biome'
-import { BH } from './30-layout'
-import { MAT, buildBoard, initMaterials } from './31-terrain'
-import { _upv } from './32-props'
+import { C, HASH, damp, isDesktop, lerp, mulC, rnd, rr, sat, smooth, swapRemove } from './util'
+import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './gfx'
+import { R, initRenderer, renderFrame, resizeRenderer } from './post'
+import { BIOME, BIOMES } from './biome'
+import { BH } from './layout'
+import { MAT, buildBoard, initMaterials } from './terrain'
+import { _upv } from './props'
 import {
   FX,
   LT,
@@ -19,11 +19,11 @@ import {
   updateFX,
   updateLights,
   updateTorchLights,
-} from './40-fx'
-import { initWeather } from './41-weather'
-import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './50-rig'
-import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './60-towers'
-import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './61-monsters'
+} from './fx'
+import { initWeather } from './weather'
+import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
+import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './towers'
+import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './monsters'
 import {
   AI,
   WPL,
@@ -36,14 +36,14 @@ import {
   updatePhase,
   updateWaves,
   upgradeTower,
-} from './62-game'
-import { PX } from './70-pixelfont'
-import { UI } from './72-ui'
-import { AU } from './80-audio'
-import { CAM } from './84-cam-state'
-import { camZoomAt } from './85-camera'
-import './33-flora'
-import './51-bestiary'
+} from './game'
+import { PX } from './pixelfont'
+import { UI } from './ui'
+import { AU } from './audio'
+import { CAM } from './cam-state'
+import { camZoomAt } from './camera'
+import './flora'
+import './bestiary'
 import type { Phase, RGB, TorchCand, Vec3 } from './types'
 
 const _cr = new THREE.Vector3(),

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import type * as Util from './00-util'
+import type * as Util from './util'
 
 // Drives genLayout with rngs that real seeds never produce, to reach its
 // rejection and null paths.
 const state = vi.hoisted(() => ({ mode: 'const' as 'const' | 'wide', pad: 3 }))
 
-vi.mock('./00-util', async (orig) => {
+vi.mock('./util', async (orig) => {
   const m = await orig<typeof Util>()
   return {
     ...m,
@@ -31,7 +31,7 @@ vi.mock('./00-util', async (orig) => {
   }
 })
 
-import { genLayout } from './30-layout'
+import { genLayout } from './layout'
 
 describe('genLayout with stubbed rngs', () => {
   it('returns null when no attempt yields a road', () => {

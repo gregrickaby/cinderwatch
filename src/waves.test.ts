@@ -3,9 +3,9 @@ import type { Board } from './types'
 
 async function load() {
   vi.resetModules()
-  const waves = await import('./63-waves')
-  const { G } = await import('./60-towers')
-  const { BIOMES } = await import('./29-biome')
+  const waves = await import('./waves')
+  const { G } = await import('./towers')
+  const { BIOMES } = await import('./biome')
   G.B = { bio: BIOMES[0] } as unknown as Board
   G.level = 0
   G.k = 0

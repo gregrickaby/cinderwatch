@@ -1,7 +1,7 @@
-import { clamp } from './00-util'
-import { R } from './20-post'
-import { G } from './60-towers'
-import { CAM } from './84-cam-state'
+import { clamp } from './util'
+import { R } from './post'
+import { G } from './towers'
+import { CAM } from './cam-state'
 
 function camGrab() {
   if (!CAM.man) {

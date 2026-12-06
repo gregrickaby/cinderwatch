@@ -14,11 +14,11 @@ import {
   rr,
   smooth,
   swapRemove,
-} from './00-util'
-import { COL, L_BONE, L_CLOTH, L_METAL, L_PLAIN, L_WOOD, Soup, gDome, gTorus } from './10-gfx'
-import { R } from './20-post'
-import { MAT } from './31-terrain'
-import { clothPanel } from './32-props'
+} from './util'
+import { COL, L_BONE, L_CLOTH, L_METAL, L_PLAIN, L_WOOD, Soup, gDome, gTorus } from './gfx'
+import { R } from './post'
+import { MAT } from './terrain'
+import { clothPanel } from './props'
 import type {
   Debris,
   DebrisOpts,

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { PI, TAU, damp, dist2, lerp, n1, rnd, rr, swapRemove } from './00-util'
-import { SH } from './10-gfx'
-import { R } from './20-post'
-import { CAM } from './84-cam-state'
+import { PI, TAU, damp, dist2, lerp, n1, rnd, rr, swapRemove } from './util'
+import { SH } from './gfx'
+import { R } from './post'
+import { CAM } from './cam-state'
 import type {
   Emitter,
   Flame,

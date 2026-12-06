@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { C, HPI, PI, TAU, clamp, dist2, lerp, mixC, mulC } from './00-util'
+import { C, HPI, PI, TAU, clamp, dist2, lerp, mixC, mulC } from './util'
 import {
   COL,
   L_BONE,
@@ -15,9 +15,9 @@ import {
   WHITE,
   gCyl,
   gTorus,
-} from './10-gfx'
-import { BH, PATH_STEP, ROAD_HALF } from './30-layout'
-import { MAT } from './31-terrain'
+} from './gfx'
+import { BH, PATH_STEP, ROAD_HALF } from './layout'
+import { MAT } from './terrain'
 import type {
   Board,
   ClothOpts,

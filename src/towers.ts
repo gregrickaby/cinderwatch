@@ -19,7 +19,7 @@ import {
   sat,
   smooth,
   swapRemove,
-} from './00-util'
+} from './util'
 import {
   COL,
   L_CLOTH,
@@ -33,10 +33,10 @@ import {
   Soup,
   gOct,
   soupRng,
-} from './10-gfx'
-import { R } from './20-post'
-import { MAT, pathAt } from './31-terrain'
-import { PROP, clothPanel } from './32-props'
+} from './gfx'
+import { R } from './post'
+import { MAT, pathAt } from './terrain'
+import { PROP, clothPanel } from './props'
 import {
   FX,
   LT,
@@ -51,11 +51,11 @@ import {
   fxTimed,
   lightFlash,
   removeFlame,
-} from './40-fx'
-import { KIT, SPEC, addDebris, rigHuman } from './50-rig'
-import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './61-monsters'
-import { baseUpgradeCost, upgradeCost } from './64-economy'
-import { sfx } from './86-sfx'
+} from './fx'
+import { KIT, SPEC, addDebris, rigHuman } from './rig'
+import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './monsters'
+import { baseUpgradeCost, upgradeCost } from './economy'
+import { sfx } from './sfx'
 import type {
   Archer,
   Arrow,

@@ -1,26 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Tower } from './60-towers'
+import type { Tower } from './towers'
 import type { Monster } from './types'
-import type * as Util from './00-util'
+import type * as Util from './util'
 
 type Fn = (...args: unknown[]) => unknown
 
-vi.mock('./00-util', async (importOriginal) => ({
+vi.mock('./util', async (importOriginal) => ({
   ...(await importOriginal<typeof Util>()),
   rnd: vi.fn<() => number>(() => 0),
 }))
-vi.mock('./40-fx', () => ({ fxTimed: vi.fn<Fn>(), fxSparks: vi.fn<Fn>() }))
-vi.mock('./31-terrain', () => ({ pathAt: vi.fn<Fn>(() => ({ tx: 1, tz: 0 })) }))
-vi.mock('./61-monsters', () => ({ killMonster: vi.fn<Fn>() }))
+vi.mock('./fx', () => ({ fxTimed: vi.fn<Fn>(), fxSparks: vi.fn<Fn>() }))
+vi.mock('./terrain', () => ({ pathAt: vi.fn<Fn>(() => ({ tx: 1, tz: 0 })) }))
+vi.mock('./monsters', () => ({ killMonster: vi.fn<Fn>() }))
 
 async function load() {
   vi.resetModules()
-  const combat = await import('./65-combat')
-  const { G } = await import('./60-towers')
-  const util = await import('./00-util')
-  const fx = await import('./40-fx')
-  const terrain = await import('./31-terrain')
-  const mons = await import('./61-monsters')
+  const combat = await import('./combat')
+  const { G } = await import('./towers')
+  const util = await import('./util')
+  const fx = await import('./fx')
+  const terrain = await import('./terrain')
+  const mons = await import('./monsters')
   G.t = 12
   return { ...combat, G, rnd: vi.mocked(util.rnd), fx, terrain, kill: vi.mocked(mons.killMonster) }
 }

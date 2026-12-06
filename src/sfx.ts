@@ -1,7 +1,7 @@
-import { clamp } from './00-util'
-import { R } from './20-post'
-import { AU } from './80-audio'
-import { CAM } from './84-cam-state'
+import { clamp } from './util'
+import { R } from './post'
+import { AU } from './audio'
+import { CAM } from './cam-state'
 
 export function sfx(name: string, x: number, z: number, gain = 1, p = 0) {
   if (!AU.ready) return

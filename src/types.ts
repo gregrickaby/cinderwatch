@@ -1,8 +1,8 @@
 import type * as THREE from 'three'
-import type { makeRng } from './00-util'
-import type { Soup } from './10-gfx'
-import type { PartBatch } from './50-rig'
-import type { Tower } from './60-towers'
+import type { makeRng } from './util'
+import type { Soup } from './gfx'
+import type { PartBatch } from './rig'
+import type { Tower } from './towers'
 
 export type RGB = [number, number, number]
 export type Vec3 = [number, number, number]

@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { C } from './00-util'
-import { COL, SH } from './10-gfx'
-import { R } from './20-post'
-import { MAT } from './31-terrain'
-import { FX, LT } from './40-fx'
-import { WX, setWeather } from './41-weather'
+import { C } from './util'
+import { COL, SH } from './gfx'
+import { R } from './post'
+import { MAT } from './terrain'
+import { FX, LT } from './fx'
+import { WX, setWeather } from './weather'
 import type { Biome, Board, Look } from './types'
 
 const COL0 = Object.assign({}, COL)

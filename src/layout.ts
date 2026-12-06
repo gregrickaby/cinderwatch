@@ -1,4 +1,4 @@
-import { HPI, PI, angDiff, dist2, makeRng, sat } from './00-util'
+import { HPI, PI, angDiff, dist2, makeRng, sat } from './util'
 import type { Layout, LayoutPad, Pt2, Rng, Road, Stream, StreamCross } from './types'
 
 export const BH = 18,

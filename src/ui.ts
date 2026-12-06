@@ -1,23 +1,15 @@
 import * as THREE from 'three'
-import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './00-util'
-import { R, resizeRenderer } from './20-post'
-import { fxTimed } from './40-fx'
-import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './60-towers'
-import { MON } from './61-monsters'
-import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './62-game'
-import { PX } from './70-pixelfont'
-import { AU } from './80-audio'
-import { CAM } from './84-cam-state'
-import {
-  camPan,
-  camReset,
-  camZoomAt,
-  camZoomBy,
-  camZoomMin,
-  camZoomNow,
-  camZoomTo,
-} from './85-camera'
-import { sfx } from './86-sfx'
+import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './util'
+import { R, resizeRenderer } from './post'
+import { fxTimed } from './fx'
+import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './towers'
+import { MON } from './monsters'
+import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './game'
+import { PX } from './pixelfont'
+import { AU } from './audio'
+import { CAM } from './cam-state'
+import { camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo } from './camera'
+import { sfx } from './sfx'
 import type {
   Pad,
   PlateOpts,

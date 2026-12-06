@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { C, HPI, TAU, clamp, dist2, h2, lerp, makeRng, pfbm, smooth, vnoise } from './00-util'
+import { C, HPI, TAU, clamp, dist2, h2, lerp, makeRng, pfbm, smooth, vnoise } from './util'
 import type { GeoData, RGB, Rng, SoupMergeOpts, SoupOpts, TriPt, Vec3 } from './types'
 
 export const L_DIRT = 0,
