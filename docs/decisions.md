@@ -21,3 +21,4 @@
 - 2026-12-05 [USER] Gold sink: "Scale with battlefield". Upgrade and path costs grow with the battlefield number; early game unchanged.
 - 2026-12-05 [USER] Upgrade level label: "Menu text + on tower". "Lv 2/4" text in the tower menu, plus a small level badge over each tower.
 - 2026-12-05 [USER] Difficulty: "Bot first, then tune". Build the stronger bot, measure where it loses, then tune so a good player loses around battlefield 4-6.
+- 2026-12-05 [USER] Stronger bot missed (focus upgrades: seeds 1-48 median 9 -> 10, held-out 49-72 10 -> 9; stop-loss spent): "Keep old bot, move on". The AI commander is unchanged; the cost curve and difficulty are sized from the old bot (`wpl7-48.txt` plus `bot1-49-72.txt`), and Greg judges by playing.
