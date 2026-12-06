@@ -16,6 +16,7 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the PR #3 reference) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
 - CI builds the Pages site and the Android and iOS apps. Never run those builds locally.
+- A Pages run that fails in `deploy-pages` with 'try again later' is GitHub's side. Start a fresh run with `gh workflow run Pages --ref main`; a failed-only rerun fails on a duplicate artifact.
 
 ## Game rules
 
