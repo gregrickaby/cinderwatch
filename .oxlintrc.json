@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "es2024": true },
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "android/**",
+    "ios/**",
+    "media/**",
+    "docs/balance/**",
+    "tools/shots/**"
+  ],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "oxc/erasing-op": "off"
+  },
+  "overrides": [
+    {
+      "files": ["tools/**/*.js"],
+      "env": { "node": true },
+      "globals": { "require": "readonly", "module": "writable", "__dirname": "readonly" },
+      "rules": { "no-console": "off" }
+    }
+  ]
+}
