@@ -27,3 +27,4 @@
 - 2026-12-05 [USER] Upgrade cue: "Keeping within the theme/ashtecit of the game, could you add an subtle indicator above each tower when its ready to be upgraded? It should disapear when i click on the tower". Comes back: "Next level only". Platforms: "Desktop and mobile".
 - 2026-12-05 [USER] Upgrade cue look: "A. Cinder chevron". A 7x5 amber up-chevron from the menu upgrade icon, 2.4 s brighten-and-lift cycle.
 - 2026-12-05 [USER] Progress readout (game is endless): "Battlefield + wave of 7". The top panel reads "Battlefield 4 · Wave 3/7" instead of the running wave total.
+- 2026-12-05 [USER] Board name in the top panel: "Tell me what the name of the board is". Format picked: "Name + number", e.g. "Duskmesa 4 · Wave 1/7".

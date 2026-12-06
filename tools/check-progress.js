@@ -1,4 +1,4 @@
-// Progress check: the top panel reads "Battlefield N · Wave K/7", and the HUD panels fit on screen (desktop and phone).
+// Progress check: the top panel reads "<board name> N · Wave K/7", the HUD panels fit on screen (desktop and phone), and after a defeat it keeps the old board until the new one rises.
 // Usage: node tools/check-progress.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'index.html'));
@@ -6,8 +6,8 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const GL = process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, seen = [], orig = c.PX.text; c.PX.text = function (ctx, str) { seen.push(String(str)); return orig.apply(this, arguments); };
-  c.tick(1 / 30, false); c.PX.text = orig; const cv = UI.ctx.canvas, wr = UI.waveRect;
-  return { phase: G.phase, level: G.level, k: G.k, texts: seen.filter(x => /Battlefield|Wave/.test(x)), W: cv.width, plates: UI.hud.map(h => [h.id, h.x, h.x + h.w]) }; })()`;
+  c.tick(1 / 30, false); const texts = seen.filter(x => /Wave/.test(x)), cv = UI.ctx.canvas, out = { phase: G.phase, name: G.B.bio.name, level: G.level, k: G.k, texts, W: cv.width, plates: UI.hud.map(h => [h.id, h.x, h.x + h.w]) };
+  c.setPhase('defeat'); for (let i = 0; i < 400 && G.phase !== 'crumble'; i++) c.step(1 / 30); seen.length = 0; c.tick(1 / 30, false); out.crumble = seen.filter(x => / · Wave /.test(x)); c.PX.text = orig; return out; })()`;
 async function run(hash, size) {
   const port = 9300 + Math.floor(Math.random() * 500), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-prog-'));
   const ch = spawn(CHROME, GL.concat(['--window-size=' + size, '--force-device-scale-factor=1', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, '--mute-audio', 'about:blank']), { stdio: 'ignore' });
@@ -26,10 +26,11 @@ async function run(hash, size) {
 }
 (async () => {
   const fails = [];
-  for (const [hash, size] of [['desk=1&level=3', '1440,900'], ['desk=0&level=3', '390,844'], ['desk=0&level=11', '390,844']]) {
-    const r = await run(hash, size), tag = ' (' + hash + ' ' + size + ')', want = 'Battlefield ' + (r.level + 1) + ' · Wave ' + Math.max(1, r.k) + '/7';
+  for (const [hash, size] of [['desk=1&level=3', '1440,900'], ['desk=0&level=3', '390,844'], ['desk=0&level=11&biome=ashen', '390,844']]) {
+    const r = await run(hash, size), tag = ' (' + hash + ' ' + size + ')', want = r.name + ' ' + (r.level + 1) + ' · Wave ' + Math.max(1, r.k) + '/7';
     if (!r.texts.includes(want)) fails.push('no "' + want + '" in ' + JSON.stringify(r.texts) + tag);
     if (r.texts.some(x => /^Wave \d+$/.test(x))) fails.push('running wave total still drawn' + tag);
+    if (!r.crumble.length || !r.crumble[0].startsWith(r.name + ' ' + (r.level + 1) + ' ')) fails.push('after defeat the panel reads ' + JSON.stringify(r.crumble) + ', want the old board ' + r.name + ' ' + (r.level + 1) + tag);
     for (const [id, x0, x1] of r.plates) if (x0 < 0 || x1 > r.W) fails.push(id + ' panel off screen ' + x0 + '-' + x1 + ' of ' + r.W + tag);
   }
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok'); if (fails.length) process.exitCode = 1;
