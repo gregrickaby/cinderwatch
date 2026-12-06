@@ -140,7 +140,7 @@ function aiThink(dt) {
   for (const t of towers) {
     if (t.state !== 'active' || t.lvl >= 3) continue;
     const pi = t.lvl === 2 ? aiPath(t, air, armor, swarm) : undefined, c = upgradeCost(t, pi), use = sat(t.recent / 60);
-    let sc = (.5 + use * .9 + (t.lvl === 0 ? .12 : 0)) * (N >= 4 ? 1.25 : .7) * (empty.length === 0 ? 1.6 : 1) * (110 / c);
+    let sc = (.5 + use * .9 + (t.lvl === 0 ? .12 : 0)) * (N >= 4 ? 1.25 : .7) * (empty.length === 0 ? 1.6 : 1) * (110 / baseUpgradeCost(t, pi));
     if (t.lvl === 2 && towers.some(o => o.lvl < 2 && o.state === 'active')) sc *= .75;
     if (t.kind === 'archer') sc *= 1 + air * .06; if (t.kind === 'spire') sc *= 1 + armor * .05;
     opts.push({ sc, cost: c, act: 'up', t, pi });

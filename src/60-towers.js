@@ -35,7 +35,10 @@ for (const kind of TOWER_KINDS) for (const p of TOWER_PATHS[kind]) {
   for (const k in p) if (!(k in d) || (!Array.isArray(b[k]) && k !== 'cost')) d[k] = p[k];
   d.cost = b.cost.concat([p.cost]); PATH_DEF[p.key] = d;
 }
-function upgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
+const COST_K = .35;
+function costMul() { return 1 + COST_K * Math.max(0, G.level - 3); }
+function baseUpgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
+function upgradeCost(t, pi) { const c = baseUpgradeCost(t, pi), m = costMul(); return m === 1 ? c : Math.round(c * Math.round(m * 100) / 500) * 5; }
 
 function blueprint(kind, lvl4, path) {
   const lvl = Math.min(lvl4, 2), pieces = [], mounts = {};
@@ -326,8 +329,8 @@ class Tower {
   }
   upgrade(pi = 0) {
     if (this.lvl >= 3 || this.state !== 'active') return false;
-    this.lvl++; if (this.lvl === 3) { const P = TOWER_PATHS[this.kind][pi] || TOWER_PATHS[this.kind][0]; this.path = P.key; this.def = PATH_DEF[P.key]; this.heat = 0; this.beamT = null; }
-    this.spent += this.def.cost[this.lvl]; for (const m of this.men) m.lvlUp = true; this.begin(); return true;
+    const paid = upgradeCost(this, pi); this.lvl++; if (this.lvl === 3) { const P = TOWER_PATHS[this.kind][pi] || TOWER_PATHS[this.kind][0]; this.path = P.key; this.def = PATH_DEF[P.key]; this.heat = 0; this.beamT = null; }
+    this.spent += paid; for (const m of this.men) m.lvlUp = true; this.begin(); return true;
   }
   sell() {
     this.alive = false; this.em.alive = false; this.em.on = 0; LT.emitters[this.idx] = null; this.pad.tower = null;

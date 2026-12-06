@@ -2989,7 +2989,10 @@ for (const kind of TOWER_KINDS) for (const p of TOWER_PATHS[kind]) {
   for (const k in p) if (!(k in d) || (!Array.isArray(b[k]) && k !== 'cost')) d[k] = p[k];
   d.cost = b.cost.concat([p.cost]); PATH_DEF[p.key] = d;
 }
-function upgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
+const COST_K = .35;
+function costMul() { return 1 + COST_K * Math.max(0, G.level - 3); }
+function baseUpgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
+function upgradeCost(t, pi) { const c = baseUpgradeCost(t, pi), m = costMul(); return m === 1 ? c : Math.round(c * Math.round(m * 100) / 500) * 5; }
 
 function blueprint(kind, lvl4, path) {
   const lvl = Math.min(lvl4, 2), pieces = [], mounts = {};
@@ -3280,8 +3283,8 @@ class Tower {
   }
   upgrade(pi = 0) {
     if (this.lvl >= 3 || this.state !== 'active') return false;
-    this.lvl++; if (this.lvl === 3) { const P = TOWER_PATHS[this.kind][pi] || TOWER_PATHS[this.kind][0]; this.path = P.key; this.def = PATH_DEF[P.key]; this.heat = 0; this.beamT = null; }
-    this.spent += this.def.cost[this.lvl]; for (const m of this.men) m.lvlUp = true; this.begin(); return true;
+    const paid = upgradeCost(this, pi); this.lvl++; if (this.lvl === 3) { const P = TOWER_PATHS[this.kind][pi] || TOWER_PATHS[this.kind][0]; this.path = P.key; this.def = PATH_DEF[P.key]; this.heat = 0; this.beamT = null; }
+    this.spent += paid; for (const m of this.men) m.lvlUp = true; this.begin(); return true;
   }
   sell() {
     this.alive = false; this.em.alive = false; this.em.on = 0; LT.emitters[this.idx] = null; this.pad.tower = null;
@@ -4156,7 +4159,7 @@ function aiThink(dt) {
   for (const t of towers) {
     if (t.state !== 'active' || t.lvl >= 3) continue;
     const pi = t.lvl === 2 ? aiPath(t, air, armor, swarm) : undefined, c = upgradeCost(t, pi), use = sat(t.recent / 60);
-    let sc = (.5 + use * .9 + (t.lvl === 0 ? .12 : 0)) * (N >= 4 ? 1.25 : .7) * (empty.length === 0 ? 1.6 : 1) * (110 / c);
+    let sc = (.5 + use * .9 + (t.lvl === 0 ? .12 : 0)) * (N >= 4 ? 1.25 : .7) * (empty.length === 0 ? 1.6 : 1) * (110 / baseUpgradeCost(t, pi));
     if (t.lvl === 2 && towers.some(o => o.lvl < 2 && o.state === 'active')) sc *= .75;
     if (t.kind === 'archer') sc *= 1 + air * .06; if (t.kind === 'spire') sc *= 1 + armor * .05;
     opts.push({ sc, cost: c, act: 'up', t, pi });
@@ -5106,7 +5109,7 @@ const UI = (() => {
         const t = m.tower, d = t.def, P = TOWER_PATHS[t.kind], refund = Math.round(t.spent * .6), ready = t.state === 'active', iw9 = 9 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const st = statLine(d, t.lvl, t.kind), lvl = 'Lv ' + (t.lvl + 1) + '/4', sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund;
         let lit = null; const fkey = U.gp.active && m.focus < 2 ? m.focus : null;
-        const label = p => (tch ? '' : (P.indexOf(p) + 1) + ' ') + p.short, bwp = Math.max(...P.map(p => tw(label(p)) + 8 * s + tw('' + p.cost))) + 12 * s;
+        const label = p => (tch ? '' : (P.indexOf(p) + 1) + ' ') + p.short, bwp = Math.max(...P.map(p => tw(label(p)) + 8 * s + tw('' + upgradeCost(t, P.indexOf(p))))) + 12 * s;
         const info = i => { if (i === null) return tch ? ['Level 4: pick a path.', 'Tap one to see it,', 'then tap it again to buy.'] : ['Level 4: pick a path.', 'Hover one to see it,', 'or press 1 or 2.']; const p = P[i]; return [p.desc[0], p.desc[1], statLine(PATH_DEF[p.key], 3, t.kind)]; };
         let textW = Math.max(tw(d.name) + 6 * s + SW + tw(lvl), tw(st)); for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l));
         const wP = Math.max(bwp * 2 + 3 * s, textW) + mp * 2, hP = mp * 2 + LH * 5 + 8 * s + bh * 2 + 3 * s, [px, py] = place(wP, hP);
@@ -5116,12 +5119,12 @@ const UI = (() => {
         text(st, px + mp, py + mp + LH + s, COLR.tx);
         const by = py + mp + LH * 5 + 8 * s, bwf = Math.floor((wP - mp * 2 - 3 * s) / 2);
         P.forEach((p, i) => {
-          const can = ready && G.gold >= p.cost, bx = px + mp + i * (bwf + 3 * s);
+          const pc = upgradeCost(t, i), can = ready && G.gold >= pc, bx = px + mp + i * (bwf + 3 * s);
           const r = button(bx, by, bwf, bh, 'path' + i, can, () => { if (U.touch && m.psel !== i) { m.psel = i; sfx('uiHover', t.x, t.z, .8); } else doUpgrade(t, i); }, null, m.psel === i);
           if (r.lit && (!tch || m.psel === i)) lit = i;
-          const lw = tw(label(p)) + 3 * s + 8 * s + tw('' + p.cost), lx = bx + Math.round((bwf - lw) / 2);
+          const lw = tw(label(p)) + 3 * s + 8 * s + tw('' + pc), lx = bx + Math.round((bwf - lw) / 2);
           text(label(p), lx, by + by0 + r.dy, can ? COLR.tx : COLR.dim); const cx0 = lx + tw(label(p)) + 3 * s;
-          PX.icon(c, 'coin', cx0, by + by0 + r.dy, s, can ? 1 : .5); text('' + p.cost, cx0 + 10 * s, by + by0 + r.dy, can ? COLR.amber : COLR.red);
+          PX.icon(c, 'coin', cx0, by + by0 + r.dy, s, can ? 1 : .5); text('' + pc, cx0 + 10 * s, by + by0 + r.dy, can ? COLR.amber : COLR.red);
         });
         const vi = lit !== null ? lit : m.psel !== null ? m.psel : fkey; m.pview = vi;
         const ls = info(vi), iy = py + mp + LH * 2 + 4 * s;
@@ -5130,7 +5133,7 @@ const UI = (() => {
         PX.icon(c, 'sell', px + mp + bwf + 7 * s, sy + by0 + r.dy, s); text(sl, px + mp + bwf + 7 * s + iw9 + 3 * s, sy + by0 + r.dy, m.sellArm ? COLR.ember : COLR.tx);
         text(t.kills + ' kills', px + mp, sy + by0, COLR.dim);
       } else {
-        const t = m.tower, d = t.def, maxed = t.lvl >= 3, upc = maxed ? 0 : d.cost[t.lvl + 1], can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1; m.pview = null;
+        const t = m.tower, d = t.def, maxed = t.lvl >= 3, upc = upgradeCost(t), can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1; m.pview = null;
         const ul = maxed ? 'Max level' : 'Upgrade ' + upc, sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund, iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw('Confirm +' + refund)) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const st = statLine(d, t.lvl, t.kind), lvl = 'Lv ' + L1 + '/4';
         const nx = maxed ? t.kills + ' kills' : 'Next: ' + statLine(d, L1, t.kind).toLowerCase();
@@ -5981,7 +5984,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { AU.setPaused(document.hidden); UI.dropTouches(); if (!document.hidden) { _last = performance.now(); UI.keepAwake(); } });
   window.addEventListener('blur', () => UI.dropTouches());
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(resizeRenderer, 60));
-  window.__cw = { WPL, G, R, CAM, UI, LT, FX, AI, PX, MON, step, setPhase, spawnMonster, hitMonster, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl, pi) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { G.gold += 999; upgradeTower(t, false, l === 2 ? (pi || 0) : undefined); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
+  window.__cw = { WPL, TOWER, TOWER_KINDS, TOWER_PATHS, upgradeCost, buildTower, upgradeTower, sellTower, G, R, CAM, UI, LT, FX, AI, PX, MON, step, setPhase, spawnMonster, hitMonster, MAT, tick(dt, render) { R.frameDt = dt; step(dt); R.fade = 1; applyCamera(); if (render) renderFrame(); UI.draw(); }, bench(n = 40) { const gl = R.renderer.getContext(), px = new Uint8Array(4); applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t0 = performance.now(); for (let i = 0; i < n; i++) { applyCamera(); renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / n).toFixed(2); }, build(i, kind, lvl, pi) { const pad = G.B.pads[i]; if (pad.tower) return; G.gold += 999; const t = buildTower(pad, kind, false); for (let k = 0; k < 90; k++) step(1 / 30); for (let l = 0; l < (lvl || 0); l++) { const up = l === 2 ? (pi || 0) : undefined; G.gold += 999 + upgradeCost(t, up); upgradeTower(t, false, up); for (let k = 0; k < 90; k++) step(1 / 30); } return t.kind + t.lvl; } };
   if (HASH.k) G.k = +HASH.k;
   if (HASH.ff) { const n = Math.round(+HASH.ff * 30); for (let i = 0; i < n; i++) step(1 / 30); CAM.sx = CAM.fx; CAM.sz = CAM.fz; R.fade = 1; }
   if (HASH.phase) setPhase(HASH.phase);

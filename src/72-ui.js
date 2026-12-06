@@ -390,7 +390,7 @@ const UI = (() => {
         const t = m.tower, d = t.def, P = TOWER_PATHS[t.kind], refund = Math.round(t.spent * .6), ready = t.state === 'active', iw9 = 9 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const st = statLine(d, t.lvl, t.kind), lvl = 'Lv ' + (t.lvl + 1) + '/4', sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund;
         let lit = null; const fkey = U.gp.active && m.focus < 2 ? m.focus : null;
-        const label = p => (tch ? '' : (P.indexOf(p) + 1) + ' ') + p.short, bwp = Math.max(...P.map(p => tw(label(p)) + 8 * s + tw('' + p.cost))) + 12 * s;
+        const label = p => (tch ? '' : (P.indexOf(p) + 1) + ' ') + p.short, bwp = Math.max(...P.map(p => tw(label(p)) + 8 * s + tw('' + upgradeCost(t, P.indexOf(p))))) + 12 * s;
         const info = i => { if (i === null) return tch ? ['Level 4: pick a path.', 'Tap one to see it,', 'then tap it again to buy.'] : ['Level 4: pick a path.', 'Hover one to see it,', 'or press 1 or 2.']; const p = P[i]; return [p.desc[0], p.desc[1], statLine(PATH_DEF[p.key], 3, t.kind)]; };
         let textW = Math.max(tw(d.name) + 6 * s + SW + tw(lvl), tw(st)); for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l));
         const wP = Math.max(bwp * 2 + 3 * s, textW) + mp * 2, hP = mp * 2 + LH * 5 + 8 * s + bh * 2 + 3 * s, [px, py] = place(wP, hP);
@@ -400,12 +400,12 @@ const UI = (() => {
         text(st, px + mp, py + mp + LH + s, COLR.tx);
         const by = py + mp + LH * 5 + 8 * s, bwf = Math.floor((wP - mp * 2 - 3 * s) / 2);
         P.forEach((p, i) => {
-          const can = ready && G.gold >= p.cost, bx = px + mp + i * (bwf + 3 * s);
+          const pc = upgradeCost(t, i), can = ready && G.gold >= pc, bx = px + mp + i * (bwf + 3 * s);
           const r = button(bx, by, bwf, bh, 'path' + i, can, () => { if (U.touch && m.psel !== i) { m.psel = i; sfx('uiHover', t.x, t.z, .8); } else doUpgrade(t, i); }, null, m.psel === i);
           if (r.lit && (!tch || m.psel === i)) lit = i;
-          const lw = tw(label(p)) + 3 * s + 8 * s + tw('' + p.cost), lx = bx + Math.round((bwf - lw) / 2);
+          const lw = tw(label(p)) + 3 * s + 8 * s + tw('' + pc), lx = bx + Math.round((bwf - lw) / 2);
           text(label(p), lx, by + by0 + r.dy, can ? COLR.tx : COLR.dim); const cx0 = lx + tw(label(p)) + 3 * s;
-          PX.icon(c, 'coin', cx0, by + by0 + r.dy, s, can ? 1 : .5); text('' + p.cost, cx0 + 10 * s, by + by0 + r.dy, can ? COLR.amber : COLR.red);
+          PX.icon(c, 'coin', cx0, by + by0 + r.dy, s, can ? 1 : .5); text('' + pc, cx0 + 10 * s, by + by0 + r.dy, can ? COLR.amber : COLR.red);
         });
         const vi = lit !== null ? lit : m.psel !== null ? m.psel : fkey; m.pview = vi;
         const ls = info(vi), iy = py + mp + LH * 2 + 4 * s;
@@ -414,7 +414,7 @@ const UI = (() => {
         PX.icon(c, 'sell', px + mp + bwf + 7 * s, sy + by0 + r.dy, s); text(sl, px + mp + bwf + 7 * s + iw9 + 3 * s, sy + by0 + r.dy, m.sellArm ? COLR.ember : COLR.tx);
         text(t.kills + ' kills', px + mp, sy + by0, COLR.dim);
       } else {
-        const t = m.tower, d = t.def, maxed = t.lvl >= 3, upc = maxed ? 0 : d.cost[t.lvl + 1], can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1; m.pview = null;
+        const t = m.tower, d = t.def, maxed = t.lvl >= 3, upc = upgradeCost(t), can = !maxed && G.gold >= upc && t.state === 'active', refund = Math.round(t.spent * .6), L1 = t.lvl + 1; m.pview = null;
         const ul = maxed ? 'Max level' : 'Upgrade ' + upc, sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund, iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw('Confirm +' + refund)) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const st = statLine(d, t.lvl, t.kind), lvl = 'Lv ' + L1 + '/4';
         const nx = maxed ? t.kills + ' kills' : 'Next: ' + statLine(d, L1, t.kind).toLowerCase();
