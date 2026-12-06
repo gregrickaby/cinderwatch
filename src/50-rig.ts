@@ -1125,8 +1125,6 @@ export function rigBat(e: RigEntity, K: Kit = KIT.bat, wx = 0.06, wy = 0.02) {
 
 const DEB: Debris[] = []
 export const _dq = new THREE.Quaternion(),
-  _dax = new THREE.Vector3(),
-  _dp = new THREE.Vector3(),
   _ds = new THREE.Vector3(),
   _dm = new THREE.Matrix4()
 export function addDebris(
