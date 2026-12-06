@@ -14,3 +14,5 @@
 - 2026-12-05 [USER, via the approved plan] Waves 5-6 use the old wave-4 roster, but their budget and enemy health keep growing with the wave number (`34 + 25*(k-1)`), so they build toward the boss.
 - 2026-12-05 [USER] Seeds 9-24 showed the 7-wave build is easier than PR #3 (median battlefield 9 vs 5.5; battlefield-1 boss through 0 of 16 vs 10 of 16): "Retune now as a new slice".
 - 2026-12-05 [PROPOSED] Slice 5 result: keep only the boss health bump on L1-L4 (factor +1.08, +.78, +.48, +.18; none from L5). The late-growth term overfit to seeds 1-24 and was reverted. On 48 seeds vs PR #3: median battlefield 9 vs 9.5; bosses match on L0, L2, L3; L1 is 50% vs 58%; the L4 boss stays easier (0 of 35 vs 8 of 38). `score-balance.js` fails L1 and L4 on these numbers; shipped anyway because the stop-loss was spent, pending Greg's playtest.
+- 2026-12-05 [USER] Desktop look (Slice 2): "I love the new look."
+- 2026-12-05 [USER] Playtest: "too much money piles up, the game got a little bit boring i was able to max out 4 things and never lost." The late gold sink moves up from the backlog, and difficulty for a human player is too low.
