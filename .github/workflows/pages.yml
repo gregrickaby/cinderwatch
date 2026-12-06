@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'media/**', '.github/workflows/pages.yml']
+    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'media/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,8 +23,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
       - name: Stage the game
-        run: mkdir -p site && cp -r index.html media site/ && touch site/.nojekyll
+        run: mkdir -p site && cp dist/index.html site/ && cp -r media site/ && touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

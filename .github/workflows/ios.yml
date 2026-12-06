@@ -2,9 +2,9 @@ name: iOS
 
 on:
   push:
-    paths: ['index.html', 'ios/**', '.github/workflows/ios.yml']
+    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'ios/**', '.github/workflows/ios.yml']
   pull_request:
-    paths: ['index.html', 'ios/**', '.github/workflows/ios.yml']
+    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'ios/**', '.github/workflows/ios.yml']
   release:
     types: [published]
   workflow_dispatch:
@@ -17,6 +17,15 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
 
       - name: Build for the simulator
         run: >

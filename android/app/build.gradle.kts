@@ -4,11 +4,17 @@ plugins {
     id("com.android.application")
 }
 
-// The game itself is the repository's built index.html. It is copied into the
+// The game itself is the repository's built dist/index.html. It is copied into the
 // APK's assets at build time, so the app always ships the current web build.
 val gameAssets = layout.buildDirectory.dir("generated/gameAssets")
+val webBuild = rootProject.file("../dist/index.html")
+val checkWebBuild = tasks.register("checkWebBuild") {
+    val target = webBuild
+    doLast { check(target.exists()) { "Missing ${target.path}: run npm ci && npm run build first" } }
+}
 val copyGame = tasks.register<Copy>("copyGame") {
-    from(rootProject.file("../index.html"))
+    dependsOn(checkWebBuild)
+    from(webBuild)
     into(gameAssets)
 }
 
