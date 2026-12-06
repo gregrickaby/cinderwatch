@@ -28,3 +28,5 @@
 - 2026-12-05 [USER] Upgrade cue look: "A. Cinder chevron". A 7x5 amber up-chevron from the menu upgrade icon, 2.4 s brighten-and-lift cycle.
 - 2026-12-05 [USER] Progress readout (game is endless): "Battlefield + wave of 7". The top panel reads "Battlefield 4 · Wave 3/7" instead of the running wave total.
 - 2026-12-05 [USER] Board name in the top panel: "Tell me what the name of the board is". Format picked: "Name + number", e.g. "Duskmesa 4 · Wave 1/7".
+- 2026-12-05 [USER] Top panel: "Maybe it should read Emberscar at the top, then below \"Battlefield 8 - Wave 3/7\" (centered and stacked)". Line 1 board name, line 2 "Battlefield N · Wave K/7", line 3 the timer line, all centered.
+- 2026-12-05 [USER] Sell value at battlefield 8 (guard sells for 48, upgrade costs 215): "Keep as is". Refund stays 60% of gold paid; build cost stays unscaled.
