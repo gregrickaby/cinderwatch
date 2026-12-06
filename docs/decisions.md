@@ -34,3 +34,5 @@
 - 2026-12-05 [USER] Phase 3 build: "Single-file Vite build". `vite-plugin-singlefile` makes one `dist/index.html`; Pages, Android and iOS CI build it. Built `index.html` leaves git.
 - 2026-12-05 [USER] Phase 3 three.js: "the latest version". Replace the vendored r170 file with npm `three` at the latest release.
 - 2026-12-05 [USER] Phase 3 TypeScript: "strict, as the template".
+- 2026-12-06 [USER] Slice 4 coverage list: `51-bestiary` only builds enemy meshes: "Drop it (Recommended)". It leaves the 95% coverage list.
+- 2026-12-06 [USER] Slice 4 headless AI run: "Balance gate (Recommended)". The AI run stays in `tools/balance.js 1-8 40`; no Node test boots the game.
