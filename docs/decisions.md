@@ -16,3 +16,4 @@
 - 2026-12-05 [PROPOSED] Slice 5 result: keep only the boss health bump on L1-L4 (factor +1.08, +.78, +.48, +.18; none from L5). The late-growth term overfit to seeds 1-24 and was reverted. On 48 seeds vs PR #3: median battlefield 9 vs 9.5; bosses match on L0, L2, L3; L1 is 50% vs 58%; the L4 boss stays easier (0 of 35 vs 8 of 38). `score-balance.js` fails L1 and L4 on these numbers; shipped anyway because the stop-loss was spent, pending Greg's playtest.
 - 2026-12-05 [USER] Desktop look (Slice 2): "I love the new look."
 - 2026-12-05 [USER] Playtest: "too much money piles up, the game got a little bit boring i was able to max out 4 things and never lost." The late gold sink moves up from the backlog, and difficulty for a human player is too low.
+- 2026-12-05 [USER] Next phase answers: got to "level 5?" without losing; "late upgrades should cost more"; show the upgrade level, "each item should read 1/4 or whatever"; a stronger balance bot: "sure".
