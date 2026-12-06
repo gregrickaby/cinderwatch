@@ -36,3 +36,4 @@
 - 2026-12-05 [USER] Phase 3 TypeScript: "strict, as the template".
 - 2026-12-06 [USER] Slice 4 coverage list: `51-bestiary` only builds enemy meshes: "Drop it (Recommended)". It leaves the 95% coverage list.
 - 2026-12-06 [USER] Slice 4 headless AI run: "Balance gate (Recommended)". The AI run stays in `tools/balance.js 1-8 40`; no Node test boots the game.
+- 2026-12-06 [USER] Phase 3 slice 5 look after three r187: "Looks great". Phase 3 exit met.
