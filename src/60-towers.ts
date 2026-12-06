@@ -1229,7 +1229,7 @@ function aimPoint(m: Monster, dt: number, out: PathOut) {
     return out
   }
   const B = G.B,
-    adv = m.blocked ? 0 : m.spdNow * dt,
+    adv = m.spdNow * dt,
     s2 = Math.min(B.L - 0.1, m.s + adv)
   pathAt(B, s2, out)
   out.x += -out.tz * m.lat
@@ -1279,7 +1279,6 @@ export class Tower {
   declare recoil: number
   declare charge: number
   declare spin: number
-  declare hover: number
   declare appear: number
   declare path?: string
   declare mounts: Mounts
@@ -1363,7 +1362,6 @@ export class Tower {
     this.recoil = 0
     this.charge = 0
     this.spin = rnd() * 6
-    this.hover = 0
     this.appear = 0
     this.begin()
   }

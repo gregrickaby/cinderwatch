@@ -1000,7 +1000,6 @@ export interface Monster extends RigEntity {
   _x0?: number
   _z0?: number
   endT?: number
-  blocked?: boolean
   shockAt?: number
   type: string
   def: MonDef
