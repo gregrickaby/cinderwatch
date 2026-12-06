@@ -3,7 +3,17 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'media/**', '.github/workflows/pages.yml']
+    paths:
+      [
+        'index.html',
+        'src/**',
+        'package.json',
+        'package-lock.json',
+        '.nvmrc',
+        'vite.config.ts',
+        'media/**',
+        '.github/workflows/pages.yml',
+      ]
   workflow_dispatch:
 
 permissions:

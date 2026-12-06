@@ -1,22 +1,60 @@
-import * as THREE from 'three';
-import { makeRng } from './00-util.js';
-import { SH } from './10-gfx.js';
-import { R } from './20-post.js';
+import * as THREE from 'three'
+import { makeRng } from './00-util.js'
+import { SH } from './10-gfx.js'
+import { R } from './20-post.js'
 
-
-export const WX = { mesh: null, u: null, fade: 1 };
+export const WX = { mesh: null, u: null, fade: 1 }
 export function initWeather() {
-  const N = 2600, g = new THREE.InstancedBufferGeometry(), rng = makeRng(4242), seed = new Float32Array(N * 4);
-  for (let i = 0; i < N; i++) { seed[i * 4] = rng(); seed[i * 4 + 1] = rng(); seed[i * 4 + 2] = rng(); seed[i * 4 + 3] = (i + .5) / N; }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = N;
-  const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() });
-  const u = WX.u = {
-    uTime: SH.uTime, uLightPos: { value: R.lightPos }, uLightCol: { value: R.lightCol }, uAmb: v3(), uFade: { value: 1 }, uN: v2(),
-    uVelA: v3(), uVelB: v3(), uSwayA: v2(), uSwayB: v2(), uSizeA: v2(), uSizeB: v2(), uColA: v4(), uColB: v4(), uAlA: v3(), uAlB: v3(), uYA: v2(), uYB: v2(),
-  };
+  const N = 2600,
+    g = new THREE.InstancedBufferGeometry(),
+    rng = makeRng(4242),
+    seed = new Float32Array(N * 4)
+  for (let i = 0; i < N; i++) {
+    seed[i * 4] = rng()
+    seed[i * 4 + 1] = rng()
+    seed[i * 4 + 2] = rng()
+    seed[i * 4 + 3] = (i + 0.5) / N
+  }
+  g.setAttribute(
+    'position',
+    new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
+  )
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 4))
+  g.instanceCount = N
+  const v2 = () => ({ value: new THREE.Vector2() }),
+    v3 = () => ({ value: new THREE.Vector3() }),
+    v4 = () => ({ value: new THREE.Vector4() })
+  const u = (WX.u = {
+    uTime: SH.uTime,
+    uLightPos: { value: R.lightPos },
+    uLightCol: { value: R.lightCol },
+    uAmb: v3(),
+    uFade: { value: 1 },
+    uN: v2(),
+    uVelA: v3(),
+    uVelB: v3(),
+    uSwayA: v2(),
+    uSwayB: v2(),
+    uSizeA: v2(),
+    uSizeB: v2(),
+    uColA: v4(),
+    uColB: v4(),
+    uAlA: v3(),
+    uAlB: v3(),
+    uYA: v2(),
+    uYB: v2(),
+  })
   const m = new THREE.ShaderMaterial({
-    uniforms: u, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
+    uniforms: u,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquation: THREE.AddEquation,
     vertexShader: `attribute vec4 iSeed; varying vec4 vCol; varying vec2 vUv; varying float vAdd;
 uniform float uTime; uniform float uFade; uniform vec3 uLightPos[12]; uniform vec3 uLightCol[12]; uniform vec3 uAmb; uniform vec2 uN;
 uniform vec3 uVelA; uniform vec3 uVelB; uniform vec2 uSwayA; uniform vec2 uSwayB; uniform vec2 uSizeA; uniform vec2 uSizeB; uniform vec4 uColA; uniform vec4 uColB; uniform vec3 uAlA; uniform vec3 uAlB; uniform vec2 uYA; uniform vec2 uYB;
@@ -39,12 +77,27 @@ void main(){
 }`,
     fragmentShader: `precision highp float; varying vec4 vCol; varying vec2 vUv; varying float vAdd;
 void main(){ float a = smoothstep(1.0, 0.25, length(vUv)) * vCol.a; gl_FragColor = vec4(vCol.rgb * a, a * (1.0 - vAdd)); }`,
-  });
-  WX.mesh = new THREE.Mesh(g, m); WX.mesh.frustumCulled = false; WX.mesh.renderOrder = 4; R.scene.add(WX.mesh);
+  })
+  WX.mesh = new THREE.Mesh(g, m)
+  WX.mesh.frustumCulled = false
+  WX.mesh.renderOrder = 4
+  R.scene.add(WX.mesh)
 }
 export function setWeather(w, instant) {
-  const u = WX.u;
-  u.uN.value.fromArray(w.n); u.uVelA.value.fromArray(w.velA); u.uVelB.value.fromArray(w.velB); u.uSwayA.value.fromArray(w.swayA); u.uSwayB.value.fromArray(w.swayB);
-  u.uSizeA.value.fromArray(w.sizeA); u.uSizeB.value.fromArray(w.sizeB); u.uColA.value.fromArray(w.colA); u.uColB.value.fromArray(w.colB); u.uAlA.value.fromArray(w.alA); u.uAlB.value.fromArray(w.alB); u.uYA.value.fromArray(w.yA); u.uYB.value.fromArray(w.yB);
-  WX.fade = instant ? 1 : 0; u.uFade.value = WX.fade;
+  const u = WX.u
+  u.uN.value.fromArray(w.n)
+  u.uVelA.value.fromArray(w.velA)
+  u.uVelB.value.fromArray(w.velB)
+  u.uSwayA.value.fromArray(w.swayA)
+  u.uSwayB.value.fromArray(w.swayB)
+  u.uSizeA.value.fromArray(w.sizeA)
+  u.uSizeB.value.fromArray(w.sizeB)
+  u.uColA.value.fromArray(w.colA)
+  u.uColB.value.fromArray(w.colB)
+  u.uAlA.value.fromArray(w.alA)
+  u.uAlB.value.fromArray(w.alB)
+  u.uYA.value.fromArray(w.yA)
+  u.uYB.value.fromArray(w.yB)
+  WX.fade = instant ? 1 : 0
+  u.uFade.value = WX.fade
 }

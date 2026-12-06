@@ -1,8 +1,8 @@
-import {defineConfig} from 'vite'
-import {viteSingleFile} from 'vite-plugin-singlefile'
+import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
 export default defineConfig({
   base: './',
-  build: {modulePreload: false},
-  plugins: [viteSingleFile()]
+  build: { modulePreload: false },
+  plugins: [viteSingleFile()],
 })

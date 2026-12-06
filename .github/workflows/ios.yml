@@ -2,9 +2,29 @@ name: iOS
 
 on:
   push:
-    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'ios/**', '.github/workflows/ios.yml']
+    paths:
+      [
+        'index.html',
+        'src/**',
+        'package.json',
+        'package-lock.json',
+        '.nvmrc',
+        'vite.config.ts',
+        'ios/**',
+        '.github/workflows/ios.yml',
+      ]
   pull_request:
-    paths: ['index.html', 'src/**', 'package.json', 'package-lock.json', '.nvmrc', 'vite.config.ts', 'ios/**', '.github/workflows/ios.yml']
+    paths:
+      [
+        'index.html',
+        'src/**',
+        'package.json',
+        'package-lock.json',
+        '.nvmrc',
+        'vite.config.ts',
+        'ios/**',
+        '.github/workflows/ios.yml',
+      ]
   release:
     types: [published]
   workflow_dispatch:

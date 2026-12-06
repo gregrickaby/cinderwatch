@@ -1,10 +1,18 @@
 // Cost check: upgrade and path costs scale with the battlefield (build cost does not), the menu shows the scaled price, and the sell refund counts what was paid.
 // Usage: node tools/check-costs.js   (prints one line: ok, or what failed)
-const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const FILE = path.resolve(process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'));
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const GL = process.platform === 'darwin' ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { spawn } = require('child_process')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+const FILE = path.resolve(
+  process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'),
+)
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const GL =
+  process.platform === 'darwin'
+    ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
+    : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, out = { level: G.level, phase: G.phase, kinds: {} };
   UI.setManual(true); const orig = c.PX.text, seen = []; c.PX.text = function (ctx, str) { seen.push(String(str)); return orig.apply(this, arguments); };
   const settle = () => { for (let k = 0; k < 90; k++) c.step(1 / 30); };
@@ -17,38 +25,125 @@ const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, out = { level: G.leve
     const g1 = G.gold; c.upgradeTower(t, false, 1); r.paid.push(g1 - G.gold); settle(); r.spent = t.spent; r.upAfter = c.upgradeCost(t);
     const g2 = G.gold; c.sellTower(t); r.refund = G.gold - g2; out.kinds[kind] = r;
   }
-  c.PX.text = orig; return out; })()`;
+  c.PX.text = orig; return out; })()`
 async function run(hash, size) {
-  const port = 9300 + Math.floor(Math.random() * 500), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lvl-'));
-  const ch = spawn(CHROME, GL.concat(['--window-size=' + size, '--force-device-scale-factor=1', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, '--mute-audio', 'about:blank']), { stdio: 'ignore' });
+  const port = 9300 + Math.floor(Math.random() * 500),
+    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lvl-'))
+  const ch = spawn(
+    CHROME,
+    GL.concat([
+      '--window-size=' + size,
+      '--force-device-scale-factor=1',
+      '--remote-debugging-port=' + port,
+      '--user-data-dir=' + prof,
+      '--mute-audio',
+      'about:blank',
+    ]),
+    { stdio: 'ignore' },
+  )
   try {
-    let ws = null; for (let i = 0; i < 80 && !ws; i++) { await sleep(150); try { const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); const pg = j.find(t => t.type === 'page'); if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl); } catch (e) { } }
-    if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)');
-    await new Promise(r => ws.addEventListener('open', r));
-    let id = 0; const pend = new Map();
-    ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
-    const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-    const ev = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception.description.slice(0, 300)); return r.result.result.value; };
-    await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url: 'file://' + FILE + '#seed=1&manual=1&noscale=1&' + hash });
-    for (let i = 0; i < 80; i++) { await sleep(250); try { if (await ev('!!(window.__cw && __cw.G.B)')) break; } catch (e) { } }
-    const out = await ev(BODY); ws.close(); return out;
-  } finally { ch.kill(); await sleep(200); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } }
+    let ws = null
+    for (let i = 0; i < 80 && !ws; i++) {
+      await sleep(150)
+      try {
+        const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+        const pg = j.find((t) => t.type === 'page')
+        if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
+      } catch (e) {}
+    }
+    if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
+    await new Promise((r) => ws.addEventListener('open', r))
+    let id = 0
+    const pend = new Map()
+    ws.addEventListener('message', (ev) => {
+      const m = JSON.parse(ev.data)
+      if (m.id && pend.has(m.id)) {
+        pend.get(m.id)(m)
+        pend.delete(m.id)
+      }
+    })
+    const send = (method, params = {}) =>
+      new Promise((r) => {
+        const i = ++id
+        pend.set(i, r)
+        ws.send(JSON.stringify({ id: i, method, params }))
+      })
+    const ev = async (e) => {
+      const r = await send('Runtime.evaluate', {
+        expression: e,
+        returnByValue: true,
+        awaitPromise: true,
+      })
+      if (r.result.exceptionDetails)
+        throw new Error(r.result.exceptionDetails.exception.description.slice(0, 300))
+      return r.result.result.value
+    }
+    await send('Runtime.enable')
+    await send('Page.enable')
+    await send('Page.navigate', { url: 'file://' + FILE + '#seed=1&manual=1&noscale=1&' + hash })
+    for (let i = 0; i < 80; i++) {
+      await sleep(250)
+      try {
+        if (await ev('!!(window.__cw && __cw.G.B)')) break
+      } catch (e) {}
+    }
+    const out = await ev(BODY)
+    ws.close()
+    return out
+  } finally {
+    ch.kill()
+    await sleep(200)
+    try {
+      fs.rmSync(prof, { recursive: true, force: true })
+    } catch (e) {}
+  }
 }
-(async () => {
-  const fails = [];
-  for (const [level, mul] of [[0, 1], [6, 2.05], [10, 3.45]]) {
-    const r = await run('desk=1&level=' + level, '1440,900'), tag = ' (L' + level + ')', f = x => mul === 1 ? x : Math.round(x * Math.round(mul * 100) / 500) * 5;
-    if (r.phase !== 'play') { fails.push('phase was ' + r.phase + tag); continue; }
+;(async () => {
+  const fails = []
+  for (const [level, mul] of [
+    [0, 1],
+    [6, 2.05],
+    [10, 3.45],
+  ]) {
+    const r = await run('desk=1&level=' + level, '1440,900'),
+      tag = ' (L' + level + ')',
+      f = (x) => (mul === 1 ? x : Math.round((x * Math.round(mul * 100)) / 500) * 5)
+    if (r.phase !== 'play') {
+      fails.push('phase was ' + r.phase + tag)
+      continue
+    }
     for (const kind in r.kinds) {
-      const k = r.kinds[kind], tg = ' ' + kind + tag;
-      k.up.forEach(([got, base], i) => { if (got !== f(base)) fails.push('upgrade ' + (i + 1) + ' cost ' + got + ' not ' + f(base) + tg); if (!k.menu[i].includes('Upgrade ' + f(base))) fails.push('menu lacks Upgrade ' + f(base) + tg); if (k.paid[i] !== f(base)) fails.push('paid ' + k.paid[i] + ' not ' + f(base) + tg); });
-      k.path.forEach(([got, base], i) => { if (got !== f(base)) fails.push('path ' + i + ' cost ' + got + ' not ' + f(base) + tg); if (!k.menu[2].includes('' + f(base))) fails.push('path menu lacks ' + f(base) + tg); });
-      if (k.paid[2] !== f(k.path[1][1])) fails.push('path paid ' + k.paid[2] + ' not ' + f(k.path[1][1]) + tg);
-      if (k.upAfter !== 0) fails.push('maxed cost ' + k.upAfter + tg);
-      const spent = k.build + k.up.reduce((a, [, b]) => a + f(b), 0) + f(k.path[1][1]);
-      if (k.spent !== spent) fails.push('spent ' + k.spent + ' not ' + spent + tg);
-      if (k.refund !== Math.round(.6 * spent)) fails.push('refund ' + k.refund + ' not ' + Math.round(.6 * spent) + tg);
+      const k = r.kinds[kind],
+        tg = ' ' + kind + tag
+      k.up.forEach(([got, base], i) => {
+        if (got !== f(base))
+          fails.push('upgrade ' + (i + 1) + ' cost ' + got + ' not ' + f(base) + tg)
+        if (!k.menu[i].includes('Upgrade ' + f(base)))
+          fails.push('menu lacks Upgrade ' + f(base) + tg)
+        if (k.paid[i] !== f(base)) fails.push('paid ' + k.paid[i] + ' not ' + f(base) + tg)
+      })
+      k.path.forEach(([got, base], i) => {
+        if (got !== f(base)) fails.push('path ' + i + ' cost ' + got + ' not ' + f(base) + tg)
+        if (!k.menu[2].includes('' + f(base))) fails.push('path menu lacks ' + f(base) + tg)
+      })
+      if (k.paid[2] !== f(k.path[1][1]))
+        fails.push('path paid ' + k.paid[2] + ' not ' + f(k.path[1][1]) + tg)
+      if (k.upAfter !== 0) fails.push('maxed cost ' + k.upAfter + tg)
+      const spent = k.build + k.up.reduce((a, [, b]) => a + f(b), 0) + f(k.path[1][1])
+      if (k.spent !== spent) fails.push('spent ' + k.spent + ' not ' + spent + tg)
+      if (k.refund !== Math.round(0.6 * spent))
+        fails.push('refund ' + k.refund + ' not ' + Math.round(0.6 * spent) + tg)
     }
   }
-  console.log(fails.length ? 'FAIL ' + fails.slice(0, 6).join(' | ') + (fails.length > 6 ? ' | +' + (fails.length - 6) + ' more' : '') : 'ok'); if (fails.length) process.exitCode = 1;
-})().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
+  console.log(
+    fails.length
+      ? 'FAIL ' +
+          fails.slice(0, 6).join(' | ') +
+          (fails.length > 6 ? ' | +' + (fails.length - 6) + ' more' : '')
+      : 'ok',
+  )
+  if (fails.length) process.exitCode = 1
+})().catch((e) => {
+  console.log('FAIL ' + e.message)
+  process.exit(1)
+})
