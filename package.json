@@ -1,0 +1,32 @@
+{
+  "name": "@gregrickaby/cinderwatch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A self-playing 3D isometric tower defense that runs in the browser, in Android and in iOS.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gregrickaby/cinderwatch.git"
+  },
+  "author": "Greg Rickaby",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/gregrickaby/cinderwatch/issues"
+  },
+  "homepage": "https://gregrickaby.github.io/cinderwatch/",
+  "engines": {
+    "node": "^26.14.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}
