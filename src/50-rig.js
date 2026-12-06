@@ -280,8 +280,7 @@ function humanKit(style, cap) {
     )
   } else {
     const sk = COL.ogre,
-      sdk = COL.ogreD,
-      o = () => ({ jit: 0.06, d: 1 })
+      sdk = COL.ogreD
     k.pelvis = new PartBatch(
       (S) => {
         S.ico(0.2, 0, 0, 0, sdk, { sc: [1.15, 0.6, 0.95], d: 1 })

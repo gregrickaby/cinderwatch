@@ -469,12 +469,12 @@ export const PROP = {
       )
     }
   },
-  signpost(S, rng) {
+  signpost(S) {
     S.box(0.1, 1.7, 0.1, 0, 0.85, 0, COL.woodD, { l: L_WOOD, r: [0, 0, 0.06] })
     S.box(0.8, 0.2, 0.05, 0.28, 1.45, 0.06, COL.woodL, { l: L_WOOD, r: [0, 0.2, -0.08] })
     S.box(0.7, 0.18, 0.05, -0.22, 1.15, 0.06, COL.wood, { l: L_WOOD, r: [0, -0.25, 0.1] })
   },
-  gibbet(S, rng) {
+  gibbet(S) {
     S.box(0.16, 3.0, 0.16, 0, 1.5, 0, COL.woodD, { l: L_WOOD })
     S.box(1.2, 0.13, 0.13, 0.5, 2.9, 0, COL.woodD, { l: L_WOOD })
     S.seg([0, 2.2, 0], [0.6, 2.85, 0], 0.05, 0.05, COL.wood, { l: L_WOOD, n: 4 })
@@ -517,7 +517,7 @@ export const PROP = {
       r *= 0.74
     }
   },
-  statue(S, rng) {
+  statue(S) {
     const c = COL.stone,
       m = () => ({ l: L_ROCK })
     S.box(1.1, 0.6, 1.1, 0, 0.3, 0, COL.stoneD, { l: L_MASON })
@@ -1056,7 +1056,7 @@ export function scatterProps(B) {
   }
   drop((T) => PROP.towerRuin(T, rng), 2.9, { far: 3.6 })
   drop((T) => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 })
-  drop((T) => PROP.statue(T, rng), 1.2, { near: 6, far: 2.4 })
+  drop((T) => PROP.statue(T), 1.2, { near: 6, far: 2.4 })
   drop((T) => PROP.ribcage(T, rng), 2.4, { far: 2.8 })
   for (let k = 0; k < 3; k++) {
     const len = rng.range(4, 7)
@@ -1127,11 +1127,11 @@ export function scatterProps(B) {
   }
   {
     const p = beside(B.L * 0.3, B.L * 0.7, 0.8, 0.3)
-    if (p) drop((T) => PROP.signpost(T, rng), 0.3, { at: p, ry: -p[2] })
+    if (p) drop((T) => PROP.signpost(T), 0.3, { at: p, ry: -p[2] })
   }
   {
     const p = beside(12, B.L * 0.6, 1.3, 0.6)
-    if (p) drop((T) => PROP.gibbet(T, rng), 0.6, { at: p, ry: -p[2] + HPI })
+    if (p) drop((T) => PROP.gibbet(T), 0.6, { at: p, ry: -p[2] + HPI })
   }
   for (const pad of B.pads) {
     if (rng() < 0.35) continue

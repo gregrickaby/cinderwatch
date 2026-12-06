@@ -279,7 +279,7 @@ export const UI = (() => {
         if (!U.touch)
           try {
             R.canvas.setPointerCapture(e.pointerId)
-          } catch (_) {}
+          } catch {}
       }
       if (g && g.mode === 'pan') camPan(x - p.x, y - p.y)
       p.x = x
@@ -296,7 +296,7 @@ export const UI = (() => {
         U.panEnd = performance.now()
         try {
           R.canvas.releasePointerCapture(e.pointerId)
-        } catch (_) {}
+        } catch {}
       }
       if (U.ptrs.size === 0) {
         if (g && g.mode === 'tap' && e.type === 'pointerup' && tapOk(g, p)) onTap(p.x, p.y, g.btn)
@@ -381,7 +381,7 @@ export const UI = (() => {
     try {
       if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true
       G.best = +localStorage.getItem('cinderwatch.best7') || 0
-    } catch (e) {}
+    } catch {}
     window.addEventListener('keyup', (e) => {
       U.keys.delete(e.code)
     })
@@ -482,7 +482,7 @@ export const UI = (() => {
           },
           () => {},
         )
-    } catch (e) {}
+    } catch {}
   }
   U.dropTouches = () => {
     U.ptrs.clear()
@@ -508,7 +508,7 @@ export const UI = (() => {
       m.setAttribute('content', c)
       try {
         window.scrollTo(0, 0)
-      } catch (e) {}
+      } catch {}
       resizeRenderer()
     }, 40)
   }
@@ -516,7 +516,7 @@ export const UI = (() => {
     AU.setMuted(b)
     try {
       localStorage.setItem('cinderwatch.muted', b ? '1' : '0')
-    } catch (e) {}
+    } catch {}
   }
   function fullscreenOK() {
     const d = document
@@ -537,13 +537,13 @@ export const UI = (() => {
         })
         if (r && r.catch) r.catch(() => {})
       }
-    } catch (e) {}
+    } catch {}
   }
   function buzz(p) {
     if (U.touch && navigator.vibrate) {
       try {
         navigator.vibrate(p)
-      } catch (e) {}
+      } catch {}
     }
   }
   function inRect(r, x, y, min = 0) {
@@ -1525,7 +1525,7 @@ export const UI = (() => {
             kind,
             m.sel === kind,
           )
-          const [iw, ih] = PX.iconSize(d.icon)
+          const [iw] = PX.iconSize(d.icon)
           PX.icon(
             c,
             d.icon,

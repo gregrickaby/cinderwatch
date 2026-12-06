@@ -143,7 +143,7 @@ function startWave() {
     G.best = waveNumber()
     try {
       localStorage.setItem('cinderwatch.best7', '' + G.best)
-    } catch (e) {}
+    } catch {}
   }
   G.waveT = 0
   G.spawning = true
@@ -171,7 +171,6 @@ function endWave() {
 }
 export function updateWaves(dt) {
   if (G.phase !== 'play') return
-  const B = G.B
   if (G.spawning) {
     G.waveT += dt
     while (G.queue.length && G.queue[0].t <= G.waveT) {
@@ -219,7 +218,7 @@ export function callWaveEarly() {
   return false
 }
 
-function padCoverage(pad, range, air) {
+function padCoverage(pad, range) {
   const B = G.B
   let c = 0
   const r2 = range * range

@@ -36,7 +36,7 @@ async function run(hash, touch, body) {
         const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
         const pg = j.find((t) => t.type === 'page')
         if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-      } catch (e) {}
+      } catch {}
     }
     if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
     await new Promise((r) => ws.addEventListener('open', r))
@@ -74,7 +74,7 @@ async function run(hash, touch, body) {
       await sleep(250)
       try {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
-      } catch (e) {}
+      } catch {}
     }
     const mouse = (type, x, y, o = {}) =>
       send(
@@ -99,7 +99,7 @@ async function run(hash, touch, body) {
     await sleep(200)
     try {
       fs.rmSync(prof, { recursive: true, force: true })
-    } catch (e) {}
+    } catch {}
   }
 }
 const READY = `(() => { const c = __cw; c.UI.setManual(true); for (let i = 0; i < 600 && c.G.phase !== 'play'; i++) c.tick(1 / 30, false); c.tick(1 / 30, false); return c.G.phase; })()`

@@ -37,7 +37,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       const j = await r.json()
       const pg = j.find((t) => t.type === 'page')
       if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-    } catch (e) {}
+    } catch {}
   }
   await new Promise((r) => ws.addEventListener('open', r))
   let id = 0
@@ -252,6 +252,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await sleep(200)
   try {
     fs.rmSync(prof, { recursive: true, force: true })
-  } catch (e) {}
+  } catch {}
   process.exit(0)
 })()

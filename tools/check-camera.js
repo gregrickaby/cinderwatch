@@ -43,7 +43,7 @@ async function run(size, hash, expr) {
         const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
         const pg = j.find((t) => t.type === 'page')
         if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-      } catch (e) {}
+      } catch {}
     }
     if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
     await new Promise((r) => ws.addEventListener('open', r))
@@ -79,7 +79,7 @@ async function run(size, hash, expr) {
       await sleep(250)
       try {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
-      } catch (e) {}
+      } catch {}
     }
     const out = await ev(expr)
     ws.close()
@@ -89,7 +89,7 @@ async function run(size, hash, expr) {
     await sleep(200)
     try {
       fs.rmSync(prof, { recursive: true, force: true })
-    } catch (e) {}
+    } catch {}
   }
 }
 ;(async () => {

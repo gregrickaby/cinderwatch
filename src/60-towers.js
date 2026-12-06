@@ -1388,7 +1388,6 @@ export class Tower {
     const mt = this.mounts,
       S = new Soup(),
       wd = COL.woodD,
-      w = COL.wood,
       iron = COL.iron
     S.cyl(0.2, 0.1, 0, 0.05, 0, iron, { n: 8, l: L_METAL })
     S.cyl(0.09, 0.38, 0, 0.24, 0, wd, { n: 6, l: L_WOOD })

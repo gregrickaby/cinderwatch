@@ -188,7 +188,7 @@ export const AU = (function () {
         v.out.disconnect()
         v.tail.disconnect()
         if (v.wet) v.wet.disconnect()
-      } catch (e) {}
+      } catch {}
     }
     if (v.last) v.last.onended = done
     else done()
@@ -935,7 +935,7 @@ export const AU = (function () {
       lp = flt(d, 'lowpass', 4200),
       g = gn(lp, 0)
     const o = osc('sawtooth', 110 * k, t, 0.46, g),
-      o2 = osc('square', 221 * k, t, 0.46, gn(g, 0.25))
+      _o2 = osc('square', 221 * k, t, 0.46, gn(g, 0.25))
     sw(o.frequency, t, 108 * k, 116 * k, 0.45)
     g.gain.setValueAtTime(0.0001, t)
     g.gain.linearRampToValueAtTime(0.13, t + 0.04)
@@ -1007,7 +1007,7 @@ export const AU = (function () {
     V = v
     try {
       df[0](v.out, t, cl(+p || 0, 0, 1))
-    } catch (e) {}
+    } catch {}
     finishVoice(v)
     ends.push(t + df[4])
   }
@@ -1075,7 +1075,7 @@ export const AU = (function () {
       try {
         g.disconnect()
         out.disconnect()
-      } catch (e) {}
+      } catch {}
     }
   }
   function setAmbience(fire, wind, tension) {
@@ -1257,10 +1257,10 @@ export const AU = (function () {
         ctx = new AC()
         build()
         ctx.onstatechange = sync
-      } catch (e) {
+      } catch {
         try {
           if (ctx && ctx.close) ctx.close()
-        } catch (e2) {}
+        } catch {}
         ctx = null
         api.ready = false
         return false

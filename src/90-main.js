@@ -131,8 +131,7 @@ function applyCamera() {
   R.dofD = (BH - _ct.x) * _cd.x - _ct.y * _cd.y + (BH - _ct.z) * _cd.z
 }
 function updateCamera(dt) {
-  const B = G.B,
-    fixed = isDesktop() && !CAM.man
+  const fixed = isDesktop() && !CAM.man
   let wx = 0,
     wz = 0,
     ws = 7,

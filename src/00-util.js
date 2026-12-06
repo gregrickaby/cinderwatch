@@ -148,7 +148,7 @@ export const HASH = (() => {
       const [k, v] = kv.split('=')
       o[k] = v === undefined ? '1' : decodeURIComponent(v)
     }
-  } catch (e) {}
+  } catch {}
   return o
 })()
 let onDesktopChange = null
