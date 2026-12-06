@@ -37,26 +37,26 @@ A handful of firelit towers hold the great beacon of a ruined keep against endle
 
 The game needs no input. Your first command puts you in charge, and the AI commander stays out until you hand the battle back.
 
-| Input | Action |
-| --- | --- |
-| Hover a pad or tower | Highlight it and show its range |
-| Click or tap an empty pad | Open the build menu |
-| Click or tap a tower | Upgrade or sell |
-| `1` to `4` | Pick a tower kind; in a level 3 tower's menu, `1` or `2` picks its path |
-| `U` | Upgrade the hovered or selected tower (at level 3 it opens the path choice) |
-| `X` | Sell the selected tower (press twice, or click Sell twice, to confirm) |
-| `Space` | Call the next wave early |
-| `C`, or click the commander plate | Hand command back to the AI, or take it |
-| `M` | Mute (remembered for next time) |
-| `P` | Pause; you can still look around and build |
-| `Tab` | Game speed: 1x, 2x, 3x |
-| Mouse wheel or trackpad pinch | Zoom toward the pointer |
-| `+` and `-`, or the buttons in the corner | Zoom in and out |
-| Drag the ground, arrow keys or `W` `A` `S` `D` | Move the view |
-| Double-click the ground | Zoom in there; again to zoom back out |
-| `F`, `0`, or the Reset view button | Return the view to the whole battlefield, where the camera holds still. On a touch screen the button says Follow the fight and hands the view back to the camera |
-| `Esc` | Close the menu |
-| Gamepad | Stick or D-pad selects a pad, A opens and confirms, B closes, X upgrades, Y calls the next wave |
+| Input                                          | Action                                                                                                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover a pad or tower                           | Highlight it and show its range                                                                                                                                  |
+| Click or tap an empty pad                      | Open the build menu                                                                                                                                              |
+| Click or tap a tower                           | Upgrade or sell                                                                                                                                                  |
+| `1` to `4`                                     | Pick a tower kind; in a level 3 tower's menu, `1` or `2` picks its path                                                                                          |
+| `U`                                            | Upgrade the hovered or selected tower (at level 3 it opens the path choice)                                                                                      |
+| `X`                                            | Sell the selected tower (press twice, or click Sell twice, to confirm)                                                                                           |
+| `Space`                                        | Call the next wave early                                                                                                                                         |
+| `C`, or click the commander plate              | Hand command back to the AI, or take it                                                                                                                          |
+| `M`                                            | Mute (remembered for next time)                                                                                                                                  |
+| `P`                                            | Pause; you can still look around and build                                                                                                                       |
+| `Tab`                                          | Game speed: 1x, 2x, 3x                                                                                                                                           |
+| Mouse wheel or trackpad pinch                  | Zoom toward the pointer                                                                                                                                          |
+| `+` and `-`, or the buttons in the corner      | Zoom in and out                                                                                                                                                  |
+| Drag the ground, arrow keys or `W` `A` `S` `D` | Move the view                                                                                                                                                    |
+| Double-click the ground                        | Zoom in there; again to zoom back out                                                                                                                            |
+| `F`, `0`, or the Reset view button             | Return the view to the whole battlefield, where the camera holds still. On a touch screen the button says Follow the fight and hands the view back to the camera |
+| `Esc`                                          | Close the menu                                                                                                                                                   |
+| Gamepad                                        | Stick or D-pad selects a pad, A opens and confirms, B closes, X upgrades, Y calls the next wave                                                                  |
 
 Browsers keep audio off until a gesture, so the first click, tap or key press turns the sound on.
 
@@ -64,18 +64,18 @@ Browsers keep audio off until a gesture, so the first click, tap or key press tu
 
 The game plays in portrait and in landscape, and follows the screen when it turns.
 
-| Touch | Action |
-| --- | --- |
-| Tap an empty pad | Open the build menu |
-| Tap a tower in the menu | Show what it does and its range; tap it again to build |
-| Tap a built tower | Upgrade, or sell (sell asks for a second tap); at level 3, tap a path to see it and tap it again to take it |
-| Tap the wave plate | Call the next wave early |
-| Tap the commander plate | Hand command back to the AI, or take it |
-| Drag | Move the view |
-| Pinch, or the + and - buttons | Zoom, out to the whole battlefield |
-| Double-tap the ground | Zoom in there; again to zoom back out |
-| Follow the fight | Hand the view back to the camera |
-| The buttons along the bottom | Pause, game speed, sound, zoom and, where the browser allows it, full screen |
+| Touch                         | Action                                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Tap an empty pad              | Open the build menu                                                                                         |
+| Tap a tower in the menu       | Show what it does and its range; tap it again to build                                                      |
+| Tap a built tower             | Upgrade, or sell (sell asks for a second tap); at level 3, tap a path to see it and tap it again to take it |
+| Tap the wave plate            | Call the next wave early                                                                                    |
+| Tap the commander plate       | Hand command back to the AI, or take it                                                                     |
+| Drag                          | Move the view                                                                                               |
+| Pinch, or the + and - buttons | Zoom, out to the whole battlefield                                                                          |
+| Double-tap the ground         | Zoom in there; again to zoom back out                                                                       |
+| Follow the fight              | Hand the view back to the camera                                                                            |
+| The buttons along the bottom  | Pause, game speed, sound, zoom and, where the browser allows it, full screen                                |
 
 The layout keeps clear of notches and home indicators, buttons are sized for fingers, the screen is asked to stay awake while the game is open, and sound stops when the page is in the background. Added to the home screen, it opens full screen.
 
@@ -106,26 +106,28 @@ npm run build
 
 Vite bundles `src/*.js` and three.js into one `dist/index.html`. It needs Node 26 (see `.nvmrc`). `npm run dev` serves the game with hot reload, and `npm run preview` serves the built file.
 
+`npm run check` runs oxlint and checks formatting with oxfmt, and `npm run format` fixes formatting. CI runs `npm run check` and the build on every push to `main`.
+
 ## Layout
 
-| Path | Contents |
-| --- | --- |
-| `index.html` | The page shell Vite builds from |
-| `dist/index.html` | The built game, one file (not committed) |
-| `src/00-util.js` | Math, random numbers, noise |
-| `src/10-gfx.js` | Procedural textures, the lit material, the geometry builder |
-| `src/20-post.js` | Renderer and post-processing |
-| `src/29-biome.js` | The five lands: palettes, light, weather and water settings |
-| `src/30-layout.js`, `31-terrain.js`, `32-props.js`, `33-flora.js` | Road, stream and pad layout, terrain, scenery, plants and props of each land |
-| `src/40-fx.js`, `41-weather.js` | Lights, particles, lightning, decals, snow, ash, dust and fireflies |
-| `src/50-rig.js`, `51-bestiary.js` | Characters built from instanced parts, debris, the models of the later monsters |
-| `src/60-towers.js`, `61-monsters.js`, `62-game.js` | Towers, monsters and the crowd, waves and the AI commander |
-| `src/70-pixelfont.js`, `72-ui.js` | Pixel font, HUD, menus, input |
-| `src/80-audio.js` | Synthesized sound |
-| `src/90-main.js` | Camera and main loop |
-| `tools/` | Build script and test tools |
-| `android/` | The Android app |
-| `ios/` | The iOS app |
+| Path                                                              | Contents                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `index.html`                                                      | The page shell Vite builds from                                                 |
+| `dist/index.html`                                                 | The built game, one file (not committed)                                        |
+| `src/00-util.js`                                                  | Math, random numbers, noise                                                     |
+| `src/10-gfx.js`                                                   | Procedural textures, the lit material, the geometry builder                     |
+| `src/20-post.js`                                                  | Renderer and post-processing                                                    |
+| `src/29-biome.js`                                                 | The five lands: palettes, light, weather and water settings                     |
+| `src/30-layout.js`, `31-terrain.js`, `32-props.js`, `33-flora.js` | Road, stream and pad layout, terrain, scenery, plants and props of each land    |
+| `src/40-fx.js`, `41-weather.js`                                   | Lights, particles, lightning, decals, snow, ash, dust and fireflies             |
+| `src/50-rig.js`, `51-bestiary.js`                                 | Characters built from instanced parts, debris, the models of the later monsters |
+| `src/60-towers.js`, `61-monsters.js`, `62-game.js`                | Towers, monsters and the crowd, waves and the AI commander                      |
+| `src/70-pixelfont.js`, `72-ui.js`                                 | Pixel font, HUD, menus, input                                                   |
+| `src/80-audio.js`                                                 | Synthesized sound                                                               |
+| `src/90-main.js`                                                  | Camera and main loop                                                            |
+| `tools/`                                                          | Build script and test tools                                                     |
+| `android/`                                                        | The Android app                                                                 |
+| `ios/`                                                            | The iOS app                                                                     |
 
 ## Development tools
 
@@ -157,18 +159,18 @@ node tools/balance.js 1-8 60 level=5
 
 URL flags, for example `dist/index.html#seed=4&fps=1`:
 
-| Flag | Effect |
-| --- | --- |
-| `seed=N` | Fix the battlefield and the run (starts in Ashen Pass) |
-| `biome=NAME` | Start in `ashen`, `frost`, `fen`, `ember` or `dunes` |
-| `level=N`, `k=N` | Start at a later battlefield or wave; `k=6` starts with the boss wave next |
-| `ff=S` | Fast-forward S seconds before the first frame |
-| `fps=1` | Show frame rate and draw calls |
-| `nodof=1` | Turn off the tilt-shift blur |
-| `noscale=1` | Turn off automatic resolution scaling |
-| `noopt=1` | Refresh every shadow map every frame and blur every pixel, for comparing speed |
-| `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera |
-| `manual=1` | Do not start the loop (used by `record.js`) |
+| Flag               | Effect                                                                         |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `seed=N`           | Fix the battlefield and the run (starts in Ashen Pass)                         |
+| `biome=NAME`       | Start in `ashen`, `frost`, `fen`, `ember` or `dunes`                           |
+| `level=N`, `k=N`   | Start at a later battlefield or wave; `k=6` starts with the boss wave next     |
+| `ff=S`             | Fast-forward S seconds before the first frame                                  |
+| `fps=1`            | Show frame rate and draw calls                                                 |
+| `nodof=1`          | Turn off the tilt-shift blur                                                   |
+| `noscale=1`        | Turn off automatic resolution scaling                                          |
+| `noopt=1`          | Refresh every shadow map every frame and blur every pixel, for comparing speed |
+| `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera  |
+| `manual=1`         | Do not start the loop (used by `record.js`)                                    |
 
 ## License
 
