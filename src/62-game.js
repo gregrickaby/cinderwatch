@@ -7,7 +7,7 @@ Object.assign(G, {
 const WPL = 7;
 function waveNumber() { return G.level * WPL + (G.phase === 'rise' ? 1 : Math.max(1, G.k)); }
 function waveLabel() { return 'Wave ' + (G.phase === 'rise' ? 1 : Math.max(1, G.k)) + '/' + WPL; }
-function progressLabel() { return G.B.bio.name + ' ' + (G.level + 1) + ' · ' + waveLabel(); }
+function progressLabel() { return 'Battlefield ' + (G.level + 1) + ' · ' + waveLabel(); }
 const ROSTER = {
   skel: [4, 3, 6, .5, 1, 5], rat: [1.7, 5, 9, .2, 2, 3], bat: [4.2, 3, 5, .35, 2, 1.3], ghoul: [5.5, 2, 4, .4, 2, 2],
   slime: [9.5, 1, 3, .9, 3, 2], spider: [3, 3, 6, .25, 3, 2], scarab: [1.9, 5, 8, .18, 2, 0], knight: [12.5, 1, 3, .5, 4, 2], wolf: [5.5, 2, 4, .35, 4, 1.6], bomber: [6, 1, 2, .8, 4, 1.2],
