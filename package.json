@@ -12,7 +12,9 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
-    "check": "npm run typecheck && npm run lint && npm run format:check"
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run format:check"
   },
   "repository": {
     "type": "git",
@@ -31,11 +33,13 @@
     "@evilmartians/lefthook": "^2.3.1",
     "@types/node": "^26.6.11",
     "@types/three": "^0.170.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "three": "^0.170.0"
