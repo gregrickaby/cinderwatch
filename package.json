@@ -11,7 +11,8 @@
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "npm run lint && npm run format:check"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
+    "check": "npm run typecheck && npm run lint && npm run format:check"
   },
   "repository": {
     "type": "git",
@@ -28,8 +29,11 @@
   },
   "devDependencies": {
     "@evilmartians/lefthook": "^2.3.1",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.170.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4"
   },
