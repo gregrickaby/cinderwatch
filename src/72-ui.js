@@ -4,7 +4,7 @@ const UI = (() => {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,
     touch: false, ptrs: new Map(), gest: null, lastTap: { t: -9, x: 0, y: 0 }, waveRect: null, followRect: null, menuRect: null, wake: null, panning: false, panEnd: -9e3,
-    hud: [], badges: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
+    hud: [], tips: [], tip: null, keys: new Set(), sndArmed: false, vvT: 0, vvN: 0,
   };
   const COLR = { bg: 'rgba(9,11,17,0.86)', bg2: 'rgba(24,27,38,0.94)', bd: '#5d4c35', bdHi: '#e8b04a', tx: '#efe4cd', dim: '#a79e8a', amber: '#e8b04a', ember: '#ff8a3c', cold: '#8fc7ff', red: '#e5553c', dark: '#0b0d14', ok: '#9fd08a' };
   const _pv = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -247,16 +247,9 @@ const UI = (() => {
   }
 
   function draw() {
-    const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s, SW = 27 * s;
+    const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
     const pix = Math.max(1, Math.round(R.dh / R.ih));
-    U.badges.length = 0;
-    if (G.phase === 'play') for (const t of G.towers) {
-      if (!t.alive || t.state !== 'active' || (U.menu && U.menu.tower === t)) continue;
-      const p = proj(t.x, t.y + Math.min(3.6, t.mounts.top) + .35, t.z), l = (t.lvl + 1) + '/4', w = tw(l) + 4 * s, h = LH + 2 * s;
-      if (p.x < w / 2 || p.x > W - w / 2 || p.y < h || p.y > H) continue;
-      plate(p.x - w / 2, p.y - h, w, h, { bg: 'rgba(9,11,17,0.7)' }); text(l, p.x, p.y - h + s + 1, COLR.dim, { align: 'c' }); U.badges.push({ idx: t.idx, lvl: t.lvl, x: p.x, y: p.y });
-    }
     for (const b of G.hbars) {
       const p = proj(b.x, b.y, b.z), w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
@@ -392,11 +385,11 @@ const UI = (() => {
         let lit = null; const fkey = U.gp.active && m.focus < 2 ? m.focus : null;
         const label = p => (tch ? '' : (P.indexOf(p) + 1) + ' ') + p.short, bwp = Math.max(...P.map(p => tw(label(p)) + 8 * s + tw('' + upgradeCost(t, P.indexOf(p))))) + 12 * s;
         const info = i => { if (i === null) return tch ? ['Level 4: pick a path.', 'Tap one to see it,', 'then tap it again to buy.'] : ['Level 4: pick a path.', 'Hover one to see it,', 'or press 1 or 2.']; const p = P[i]; return [p.desc[0], p.desc[1], statLine(PATH_DEF[p.key], 3, t.kind)]; };
-        let textW = Math.max(tw(d.name) + 6 * s + SW + tw(lvl), tw(st)); for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l));
+        let textW = Math.max(tw(d.name) + 6 * s + tw(lvl), tw(st)); for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l));
         const wP = Math.max(bwp * 2 + 3 * s, textW) + mp * 2, hP = mp * 2 + LH * 5 + 8 * s + bh * 2 + 3 * s, [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
         plate(px, py, wP, hP); text(d.name, px + mp, py + mp - s, COLR.amber);
-        for (let i = 0; i < 4; i++) PX.icon(c, i <= t.lvl ? 'star' : 'starEmpty', px + wP - mp - (4 - i) * 6 * s, py + mp, s); text(lvl, px + wP - mp - SW, py + mp - s, COLR.dim, { align: 'r' });
+        text(lvl, px + wP - mp, py + mp - s, COLR.dim, { align: 'r' });
         text(st, px + mp, py + mp + LH + s, COLR.tx);
         const by = py + mp + LH * 5 + 8 * s, bwf = Math.floor((wP - mp * 2 - 3 * s) / 2);
         P.forEach((p, i) => {
@@ -418,10 +411,10 @@ const UI = (() => {
         const ul = maxed ? 'Max level' : 'Upgrade ' + upc, sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund, iw9 = 9 * s, bw3 = Math.max(tw(ul), tw(sl), tw('Confirm +' + refund)) + iw9 + 11 * s, bh = (tch ? 24 : 15) * s, by0 = Math.round((bh - LH) / 2);
         const st = statLine(d, t.lvl, t.kind), lvl = 'Lv ' + L1 + '/4';
         const nx = maxed ? t.kills + ' kills' : 'Next: ' + statLine(d, L1, t.kind).toLowerCase();
-        const wP = Math.max(bw3 * 2 + 3 * s, tw(d.name) + 8 * s + SW + tw(lvl), tw(st), tw(nx)) + mp * 2, hP = mp * 2 + LH * 3 + 6 * s + bh, [px, py] = place(wP, hP);
+        const wP = Math.max(bw3 * 2 + 3 * s, tw(d.name) + 6 * s + tw(lvl), tw(st), tw(nx)) + mp * 2, hP = mp * 2 + LH * 3 + 6 * s + bh, [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
         plate(px, py, wP, hP); text(d.name, px + mp, py + mp - s, COLR.amber);
-        for (let i = 0; i < 4; i++) PX.icon(c, i <= t.lvl ? 'star' : 'starEmpty', px + wP - mp - (4 - i) * 6 * s, py + mp, s); text(lvl, px + wP - mp - SW, py + mp - s, COLR.dim, { align: 'r' });
+        text(lvl, px + wP - mp, py + mp - s, COLR.dim, { align: 'r' });
         text(st, px + mp, py + mp + LH + s, COLR.tx); text(nx, px + mp, py + mp + LH * 2 + 2 * s, maxed ? COLR.dim : COLR.ok);
         const by = py + mp + LH * 3 + 6 * s, bwf = Math.floor((wP - mp * 2 - 3 * s) / 2);
         let r = button(px + mp, by, bwf, bh, 'up', can, () => doUpgrade(t), null, false);

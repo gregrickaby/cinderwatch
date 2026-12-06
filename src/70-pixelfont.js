@@ -389,20 +389,6 @@ const PX = (() => {
       '.oBBBBbo.',
       '..ooooo..',
     ],
-    star: [
-      '..Y..',
-      'YGGGG',
-      '.GGG.',
-      'GG.Gg',
-      'G...g',
-    ],
-    starEmpty: [
-      '..s..',
-      'sssss',
-      '.sss.',
-      'ss.ss',
-      's...s',
-    ],
   };
 
   const iconMeta = {};
