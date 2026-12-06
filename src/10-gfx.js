@@ -1,5 +1,8 @@
+import * as THREE from 'three';
+import { C, HPI, TAU, clamp, dist2, h2, lerp, makeRng, pfbm, smooth, vnoise } from './00-util.js';
 
-const L_DIRT = 0, L_ROCK = 1, L_MASON = 2, L_WOOD = 3, L_COBBLE = 4, L_METAL = 5, L_SLATE = 6, L_CLOTH = 7, L_PLAIN = 8, L_BONE = 9, L_THATCH = 10;
+
+export const L_DIRT = 0, L_ROCK = 1, L_MASON = 2, L_WOOD = 3, L_COBBLE = 4, L_METAL = 5, L_SLATE = 6, L_CLOTH = 7, L_PLAIN = 8, L_BONE = 9, L_THATCH = 10;
 const TEX_LAYERS = 11, TEX_N = 64;
 
 function pnoise2(x, y, perX, perY, s = 0) {
@@ -10,7 +13,7 @@ function pnoise2(x, y, perX, perY, s = 0) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-function makeDetailTextures() {
+export function makeDetailTextures() {
   const N = TEX_N, data = new Uint8Array(N * N * 4 * TEX_LAYERS);
   const put = (layer, x, y, r, g, b, h) => {
     const i = ((layer * N + y) * N + x) * 4;
@@ -117,14 +120,14 @@ function makeDetailTextures() {
 
 THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('max( pow( lightDistance, decayExponent ), 0.01 )', '( pow( lightDistance, decayExponent ) + 1.6 )');
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.split('RE_Direct( directLight,').join('if ( directLight.visible ) RE_Direct( directLight,');
-const SH = {
+export const SH = {
   uTime: { value: 0 }, uTexA: { value: null }, uTexH: { value: null }, uBump: { value: 0.055 },
   uSky: { value: new THREE.Color(0.012, 0.022, 0.045) }, uWind: { value: 1 },
   uCover: { value: new THREE.Vector4(0, 0.55, 0.3, 0.5) }, uCoverCol: { value: new THREE.Vector3(1, 1, 1) }, uCoverP: { value: new THREE.Vector4(0.7, 0.6, 0.0, 0.0) },
   uWat: { value: new THREE.Vector4(0, 1, 1, 0) }, uWatA: { value: new THREE.Vector3(0.012, 0.02, 0.03) }, uWatB: { value: new THREE.Vector3(0.3, 0.4, 0.5) },
 };
 
-function litMaterial(kind, params = {}) {
+export function litMaterial(kind, params = {}) {
   const mat = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: kind !== 'water', roughness: 1, metalness: 0 }, params));
   const inst = kind === 'inst', water = kind === 'water', world = !inst && !water;
   mat.customProgramCacheKey = () => 'cw-' + kind;
@@ -230,7 +233,7 @@ ${inst ? 'totalEmissiveRadiance += vec3(1.0, 0.8, 0.55) * vFlash * 0.55;' : ''}`
   return mat;
 }
 
-const ZERO3 = [0, 0, 0], WHITE = [1, 1, 1];
+export const ZERO3 = [0, 0, 0], WHITE = [1, 1, 1];
 const GEO_CACHE = {};
 function baseGeo(key, make) {
   let e = GEO_CACHE[key];
@@ -238,18 +241,19 @@ function baseGeo(key, make) {
   return e;
 }
 const gBox = () => baseGeo('box', () => new THREE.BoxGeometry(1, 1, 1));
-const gCyl = (n = 8, rt = 1, open = false) => baseGeo('cyl' + n + '_' + rt + (open ? 'o' : ''), () => new THREE.CylinderGeometry(rt, 1, 1, n, 1, open));
+export const gCyl = (n = 8, rt = 1, open = false) => baseGeo('cyl' + n + '_' + rt + (open ? 'o' : ''), () => new THREE.CylinderGeometry(rt, 1, 1, n, 1, open));
 const gIco = (d = 1) => baseGeo('ico' + d, () => new THREE.IcosahedronGeometry(1, d));
 const gSph = (w = 8, h = 6) => baseGeo('sph' + w + '_' + h, () => new THREE.SphereGeometry(1, w, h));
-const gDome = (w = 8, h = 4) => baseGeo('dome' + w + '_' + h, () => new THREE.SphereGeometry(1, w, h, 0, TAU, 0, HPI));
-const gOct = () => baseGeo('oct', () => new THREE.OctahedronGeometry(1, 0));
-const gTorus = (n = 10, t = 0.2, m = 5) => baseGeo('tor' + n + '_' + t + '_' + m, () => new THREE.TorusGeometry(1, t, m, n));
+export const gDome = (w = 8, h = 4) => baseGeo('dome' + w + '_' + h, () => new THREE.SphereGeometry(1, w, h, 0, TAU, 0, HPI));
+export const gOct = () => baseGeo('oct', () => new THREE.OctahedronGeometry(1, 0));
+export const gTorus = (n = 10, t = 0.2, m = 5) => baseGeo('tor' + n + '_' + t + '_' + m, () => new THREE.TorusGeometry(1, t, m, n));
 
-const _sv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _sn = new THREE.Vector3(), _snv = new THREE.Vector3();
-const _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _ss = new THREE.Vector3(), _sm = new THREE.Matrix4(), _sp = new THREE.Vector3();
-let soupRng = makeRng(777);
+export const _sv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _sn = new THREE.Vector3(), _snv = new THREE.Vector3();
+export const _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _ss = new THREE.Vector3(), _sm = new THREE.Matrix4(), _sp = new THREE.Vector3();
+export let soupRng = makeRng(777);
+export function setSoupRng(r) { soupRng = r; }
 
-class Soup {
+export class Soup {
   constructor() { this.P = []; this.N = []; this.K = []; this.U = []; this.S = []; }
   get verts() { return this.P.length / 3; }
   clear() { this.P.length = this.N.length = this.K.length = this.U.length = this.S.length = 0; return this; }
@@ -360,7 +364,7 @@ class Soup {
   }
 }
 
-const COL = {
+export const COL = {
   stone: C(0x767b88), stoneD: C(0x4c505c), stoneL: C(0x9499a4), basalt: C(0x30323c), basaltL: C(0x454856),
   earth: C(0x54473c), earthD: C(0x352d27), grass: C(0x55583f), grassD: C(0x3f4231), moss: C(0x48553a),
   road: C(0x8a8176), roadD: C(0x5e574e), mud: C(0x43362b),

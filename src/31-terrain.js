@@ -1,6 +1,13 @@
+import * as THREE from 'three';
+import { C, TAU, clamp, dist2, fbm, h2, lerp, makeRng, mixC, mulC, rr, smooth, vnoise } from './00-util.js';
+import { COL, L_COBBLE, L_DIRT, L_PLAIN, L_ROCK, SH, Soup, _sa, _sb, _sn, litMaterial, makeDetailTextures, setSoupRng } from './10-gfx.js';
+import { applyBiomePalette, biomeFor } from './29-biome.js';
+import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './30-layout.js';
+import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './32-props.js';
 
-const MAT = {};
-function initMaterials() {
+
+export const MAT = {};
+export function initMaterials() {
   const tex = makeDetailTextures(); SH.uTexA.value = tex.albedo; SH.uTexH.value = tex.height;
   MAT.world = litMaterial('world');
   MAT.inst = litMaterial('inst');
@@ -40,11 +47,11 @@ void main(){
   });
 }
 
-function buildBoard(seed, index) {
+export function buildBoard(seed, index) {
   let lay = null, ls = seed;
   while (!lay) { lay = genLayout(ls); ls += 101; }
   const bio = biomeFor(index), RL = bio.relief; applyBiomePalette(bio);
-  const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
+  const rng = makeRng(seed * 9176 + 11); setSoupRng(makeRng(seed * 131 + 5));
   const sd = (seed * 53) % 997;
   const P = lay.pts, n = P.length, L = lay.L, kx = lay.kx, zc = lay.cave.z;
   const px = new Float32Array(n), pz = new Float32Array(n), py = new Float32Array(n), tx = new Float32Array(n), tz = new Float32Array(n);
@@ -324,13 +331,13 @@ function buildBoard(seed, index) {
   return B;
 }
 
-function pathAt(B, s, out) {
+export function pathAt(B, s, out) {
   const f = clamp(s / PATH_STEP, 0, B.n - 1.0001), i = Math.floor(f), t = f - i;
   out.x = lerp(B.px[i], B.px[i + 1], t); out.z = lerp(B.pz[i], B.pz[i + 1], t); out.y = lerp(B.py[i], B.py[i + 1], t);
   out.tx = lerp(B.tx[i], B.tx[i + 1], t); out.tz = lerp(B.tz[i], B.tz[i + 1], t);
   return out;
 }
-function pathNear(B, x, z, s0, win = 14) {
+export function pathNear(B, x, z, s0, win = 14) {
   const i0 = clamp(Math.round(s0 / PATH_STEP), 0, B.n - 1); let best = 1e9, bi = i0;
   for (let i = Math.max(0, i0 - win); i <= Math.min(B.n - 1, i0 + win); i++) { const d = dist2(x, z, B.px[i], B.pz[i]); if (d < best) { best = d; bi = i; } }
   let s = bi * PATH_STEP;
@@ -408,8 +415,8 @@ function finalizeBoard(B) {
   B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
 }
 
-function setBoardCasting(B, moving) { B.caster.visible = !moving; for (const p of B.pieces) if (p.kind === 'chunk' || p.kind === 'cave') p.mesh.castShadow = moving; }
-function disposeBoard(B) {
+export function setBoardCasting(B, moving) { B.caster.visible = !moving; for (const p of B.pieces) if (p.kind === 'chunk' || p.kind === 'cave') p.mesh.castShadow = moving; }
+export function disposeBoard(B) {
   B.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   if (B.group.parent) B.group.parent.remove(B.group);
 }

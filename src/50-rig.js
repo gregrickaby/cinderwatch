@@ -1,6 +1,14 @@
+import * as THREE from 'three';
+import { C, HPI, PI, TAU, easeIn, easeInOut, easeOut, lerp, makeRng, mixC, mulC, rr, smooth, swapRemove } from './00-util.js';
+import { COL, L_BONE, L_CLOTH, L_METAL, L_PLAIN, L_WOOD, Soup, gDome, gTorus } from './10-gfx.js';
+import { R } from './20-post.js';
+import { MAT } from './31-terrain.js';
+import { clothPanel } from './32-props.js';
+let bestiaryInit = null;
+export function setBestiaryInit(fn) { bestiaryInit = fn; }
 
 let RIG_CAPTURE = null;
-class PartBatch {
+export class PartBatch {
   constructor(build, cap, o = {}) {
     const S = new Soup(); build(S); const geo = S.build();
     this.cap = cap; this.n = 0;
@@ -28,17 +36,17 @@ class PartBatch {
   }
 }
 PartBatch.all = [];
-function beginParts() { for (const b of PartBatch.all) b.n = 0; }
-function endParts() { for (const b of PartBatch.all) b.end(); }
+export function beginParts() { for (const b of PartBatch.all) b.n = 0; }
+export function endParts() { for (const b of PartBatch.all) b.end(); }
 
 const _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rv = new THREE.Vector3(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4();
-const _M = []; for (let i = 0; i < 28; i++) _M.push(new THREE.Matrix4());
-function xf(out, parent, px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
+export const _M = []; for (let i = 0; i < 28; i++) _M.push(new THREE.Matrix4());
+export function xf(out, parent, px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
   _rq.setFromEuler(_re.set(rx, ry, rz, 'XYZ')); _rm.compose(_rv.set(px, py, pz), _rq, _rs.set(sx, sy, sz));
   if (parent) out.multiplyMatrices(parent, _rm); else out.copy(_rm); return out;
 }
 
-const KIT = {};
+export const KIT = {};
 function humanKit(style, cap) {
   const k = {}, limb = cap * 2;
   if (style === 'skel' || style === 'giant') {
@@ -98,7 +106,7 @@ function humanKit(style, cap) {
   return k;
 }
 
-function initKits() {
+export function initKits() {
   const iron = COL.iron, rust = mixC(COL.ironL, C(0x7a4a2a), .45);
   KIT.skel = humanKit('skel', 96);
   KIT.foot = humanKit('foot', 40);
@@ -156,16 +164,16 @@ function initKits() {
   KIT.goo = new PartBatch(S => { S.ico(.08, 0, 0, 0, COL.slime, { d: 1, rough: .3, emis: .08 }); }, 200, { shadow: false, rad: .06 });
   KIT.rubble = new PartBatch(S => { S.rock(.14, 0, 0, 0, COL.stone, {}); }, 160, { rad: .1 });
   KIT.plank = new PartBatch(S => { S.box(.12, .6, .05, 0, 0, 0, COL.wood, { l: L_WOOD }); }, 100, { rad: .08 });
-  initBestiary();
+  bestiaryInit();
 }
 
-const SPEC = {
+export const SPEC = {
   skel: { hip: .6, pelvisH: .12, torsoH: .46, shX: .21, shY: .42, uArm: .27, lArm: .29, hipX: .085, uLeg: .29, lLeg: .3, stride: .62, lean: .12, stoop: .1, eyeX: .058, eyeY: .185, eyeZ: .15, top: 1.42 },
   foot: { hip: .59, pelvisH: .1, torsoH: .46, shX: .23, shY: .4, uArm: .27, lArm: .27, hipX: .09, uLeg: .29, lLeg: .29, stride: .55, lean: .06, stoop: 0, eyeX: 0, eyeY: 0, eyeZ: 0, top: 1.4 },
   ogre: { hip: .43, pelvisH: .08, torsoH: .5, shX: .3, shY: .43, uArm: .25, lArm: .3, hipX: .12, uLeg: .21, lLeg: .21, stride: .5, lean: .1, stoop: .14, eyeX: .055, eyeY: .125, eyeZ: .15, top: 1.2 },
 };
-const RIGOUT = { headM: _M[3], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
-function rigHuman(kit, sp, e) {
+export const RIGOUT = { headM: _M[3], handR: new THREE.Vector3(), handL: new THREE.Vector3(), tip: new THREE.Vector3(), torch: new THREE.Vector3() };
+export function rigHuman(kit, sp, e) {
   const s = e.scale || 1, mv = e.mv, ph = e.ph, fl = e.flash || 0, tint = e.tint || null, fz = e.flinch || 0;
   const sw = Math.sin(ph) * sp.stride * mv, cw = Math.cos(ph);
   let twist = Math.sin(ph) * .12 * mv, lean = sp.lean * mv + sp.stoop, lunge = 0, dip = 0;
@@ -216,7 +224,7 @@ function rigHuman(kit, sp, e) {
   kit.uLeg.put(M10, fl, tint); kit.lLeg.put(M11, fl, tint); kit.uLeg.put(M12, fl, tint); kit.lLeg.put(M13, fl, tint);
   return M3;
 }
-function rigRat(e) {
+export function rigRat(e) {
   const K = KIT.rat, ph = e.ph, s = e.scale || 1, fl = e.flash || 0, mv = e.mv;
   const M0 = xf(_M[0], null, e.x, e.y + (.2 + Math.abs(Math.sin(ph * 2)) * .035 * mv) * s, e.z, Math.sin(ph * 2) * .07 * mv - (e.flinch || 0) * .5, e.yaw, 0, s, s, s);
   K.body.put(M0, fl, e.tint);
@@ -228,7 +236,7 @@ function rigRat(e) {
   K.tail.put(xf(_M[9], T1, 0, 0, -.24, -.2, Math.sin(ph + 2.2) * .6, 0, .8, .8, 1), fl, e.tint);
   return M0;
 }
-function rigSlime(e) {
+export function rigSlime(e) {
   const s = e.scale || 1, h = e.hop || 0, fl = e.flash || 0;
   let sy = 1, y = 0;
   if (h < .22) sy = 1 - .3 * easeOut(h / .22);
@@ -239,7 +247,7 @@ function rigSlime(e) {
   const M0 = xf(_M[0], null, e.x, e.y + y * s, e.z, 0, e.yaw, 0, s * sx, s * sy, s * sx);
   KIT.slime.body.put(M0, fl, e.tint); return M0;
 }
-function rigBat(e, K = KIT.bat, wx = .06, wy = .02) {
+export function rigBat(e, K = KIT.bat, wx = .06, wy = .02) {
   const s = e.scale || 1, fl = e.flash || 0, f = Math.sin(e.ph), tint = e.tint || null;
   const M0 = xf(_M[0], null, e.x, e.y + Math.sin(e.ph * .5) * .08, e.z, -.25 + (e.flinch || 0) * .8, e.yaw, Math.sin(e.ph * .25) * .15, s, s, s);
   K.body.put(M0, fl, tint);
@@ -250,17 +258,17 @@ function rigBat(e, K = KIT.bat, wx = .06, wy = .02) {
 
 const DEB = [];
 const _dq = new THREE.Quaternion(), _dax = new THREE.Vector3(), _dp = new THREE.Vector3(), _ds = new THREE.Vector3(), _dm = new THREE.Matrix4();
-function addDebris(batch, mat, tint, vx, vy, vz, spin, life, o = {}) {
+export function addDebris(batch, mat, tint, vx, vy, vz, spin, life, o = {}) {
   if (DEB.length > 520) return null;
   const d = { batch, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), vx, vy, vz, w: new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(), ws: spin, life, max: life, tint: tint ? tint.slice() : null, rad: o.rad || batch.rad, rest: false, coin: o.coin || 0, bounce: o.bounce === undefined ? .32 : o.bounce, flash: o.flash || 0, goo: o.goo || 0, hold: o.hold || 0 };
   mat.decompose(d.p, d.q, d.s); d.rad *= Math.max(d.s.x, d.s.y); DEB.push(d); return d;
 }
-function shatter(rigFn, e, impulse, o = {}) {
+export function shatter(rigFn, e, impulse, o = {}) {
   const ix = impulse[0], iy = impulse[1], iz = impulse[2], spread = o.spread === undefined ? 1.6 : o.spread;
   RIG_CAPTURE = (batch, mat, tint) => { addDebris(batch, mat, tint, ix + rr(-spread, spread), iy + rr(.4, 2.2) * (o.up || 1), iz + rr(-spread, spread), rr(3, 11), rr(3.2, 5.5) * (o.life || 1), { hold: o.hold ? rr(0, o.hold) : 0 }); };
   try { rigFn(e); } finally { RIG_CAPTURE = null; }
 }
-function updateDebris(dt, groundAt, onCoin) {
+export function updateDebris(dt, groundAt, onCoin) {
   for (let i = DEB.length - 1; i >= 0; i--) {
     const d = DEB[i]; d.life -= dt;
     if (d.life <= 0) { swapRemove(DEB, i); continue; }
@@ -282,4 +290,4 @@ function updateDebris(dt, groundAt, onCoin) {
     d.batch.put(_dm, d.flash, d.tint);
   }
 }
-function clearDebris() { DEB.length = 0; }
+export function clearDebris() { DEB.length = 0; }

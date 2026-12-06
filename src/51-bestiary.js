@@ -1,3 +1,8 @@
+import { C, HPI, PI, easeOut, makeRng, mulC, sat, smooth, vnoise } from './00-util.js';
+import { COL, L_BONE, L_CLOTH, L_METAL, L_PLAIN, L_ROCK, L_WOOD, SH, Soup, gCyl, gDome, gOct } from './10-gfx.js';
+import { PROP, clothPanel } from './32-props.js';
+import { KIT, PartBatch, SPEC, _M, setBestiaryInit, xf } from './50-rig.js';
+
 
 SPEC.golem = { hip: .5, pelvisH: .1, torsoH: .56, shX: .36, shY: .44, uArm: .26, lArm: .38, hipX: .15, uLeg: .22, lLeg: .24, stride: .42, lean: .1, stoop: .16, eyeX: .04, eyeY: .1, eyeZ: .16, top: 1.35 };
 
@@ -17,7 +22,7 @@ function golemKit(cap) {
   return k;
 }
 
-function initBestiary() {
+export function initBestiary() {
   const I = KIT.item, cloth = C(0x3b3048), clothL = C(0x6a4a78), wrap = C(0xcdbf9a), N = { rad: .2, shadow: false };
   KIT.golem = golemKit(8);
   I.hood = new PartBatch(S => {
@@ -133,7 +138,7 @@ function initBestiary() {
   };
 }
 
-function rigSpider(e) {
+export function rigSpider(e) {
   const K = KIT.spider, s = e.scale || 1, fl = e.flash || 0, ph = e.ph, mv = e.mv, Z = [.15, .08, 0, -.08], A = [1.0, .4, -.3, -.9];
   const M0 = xf(_M[0], null, e.x, e.y + (.19 + Math.abs(Math.sin(ph * 2)) * .015 * mv) * s, e.z, -(e.flinch || 0) * .3, e.yaw, Math.sin(ph) * .04 * mv, s, s, s);
   K.body.put(M0, fl, e.tint);
@@ -143,7 +148,7 @@ function rigSpider(e) {
   }
   return M0;
 }
-function rigWolf(e) {
+export function rigWolf(e) {
   const K = KIT.wolf, ph = e.ph, s = e.scale || 1, fl = e.flash || 0, mv = e.mv, g = Math.sin(ph * 2);
   const M0 = xf(_M[0], null, e.x, e.y + (.43 + Math.abs(g) * .06 * mv) * s, e.z, g * .1 * mv - (e.flinch || 0) * .4, e.yaw, 0, s, s, s);
   K.body.put(M0, fl, e.tint);
@@ -151,18 +156,18 @@ function rigWolf(e) {
   K.tail.put(xf(_M[8], M0, 0, .06, -.4, -.3 + g * .2 * mv, Math.sin(ph + 1) * .3, 0), fl, e.tint);
   return M0;
 }
-function rigWraith(e) {
+export function rigWraith(e) {
   const K = KIT.wraith, s = e.scale || 1, fl = e.flash || 0, t = SH.uTime.value + (e.lseed || 0);
   const M0 = xf(_M[0], null, e.x, e.y + (.22 + Math.sin(t * 2.1) * .07) * s, e.z, .16 * e.mv - (e.flinch || 0) * .4, e.yaw, Math.sin(t * 1.3) * .06, s, s, s);
   K.body.put(M0, fl, e.tint);
   for (const sd of [-1, 1]) K.arm.put(xf(_M[sd > 0 ? 1 : 2], M0, sd * .22, .84, .04, -.25 + Math.sin(t * 1.7 + sd) * .22, sd * -.25, 0), fl, e.tint);
   return M0;
 }
-function rigWisp(e) {
+export function rigWisp(e) {
   const s = (e.scale || 1) * (1 + .15 * Math.sin(SH.uTime.value * 9 + (e.lseed || 0) * 5));
   const M0 = xf(_M[0], null, e.x, e.y, e.z, 0, e.yaw, 0, s, s, s); KIT.wisp.core.put(M0, e.flash || 0, e.tint); return M0;
 }
-function rigToad(e) {
+export function rigToad(e) {
   const K = KIT.toad, s = e.scale || 1, h = e.hop || 0, fl = e.flash || 0;
   let y = 0, pitch = 0, ext = 0, sq = 1;
   if (h < .22) sq = 1 - .22 * easeOut(h / .22);
@@ -174,3 +179,5 @@ function rigToad(e) {
   K.legR.put(xf(_M[1], M0, .17, .06, -.14, -ext * .9, 0, 0), fl, e.tint); K.legL.put(xf(_M[2], M0, -.17, .06, -.14, -ext * .9, 0, 0), fl, e.tint);
   return M0;
 }
+
+setBestiaryInit(initBestiary);

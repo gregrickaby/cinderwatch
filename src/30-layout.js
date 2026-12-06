@@ -1,5 +1,7 @@
+import { HPI, PI, angDiff, dist2, makeRng, sat } from './00-util.js';
 
-const BH = 18, CHUNK = 6, NCH = 6, CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
+
+export const BH = 18, CHUNK = 6, NCH = 6, CELL = 0.5, ROAD_HALF = 1.25, PATH_STEP = 0.3;
 
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
@@ -172,7 +174,7 @@ function choosePads(rng, road, stream) {
   return pads;
 }
 
-function genLayout(seed) {
+export function genLayout(seed) {
   const rng = makeRng(seed * 7919 + 13);
   let best = null;
   for (let attempt = 0; attempt < 2500; attempt++) {

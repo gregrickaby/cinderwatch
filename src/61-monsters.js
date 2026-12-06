@@ -1,5 +1,15 @@
+import { PI, TAU, angDamp, clamp, damp, dist2, lerp, rnd, rr, sat, swapRemove } from './00-util.js';
+import { PATH_STEP, ROAD_HALF } from './30-layout.js';
+import { pathAt, pathNear } from './31-terrain.js';
+import { FX, LT, addFlame, fxBolt, fxDust, fxEmbers, fxExplosion, fxPart, fxSmoke, fxSparks, fxTimed, lightFlash, removeFlame } from './40-fx.js';
+import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatter } from './50-rig.js';
+import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './51-bestiary.js';
+import { G, _ap, _tm, _tq, _ts, _tv } from './60-towers.js';
+import { UI } from './72-ui.js';
+import { CAM, sfx } from './90-main.js';
 
-const MON = {
+
+export const MON = {
   skel: { name: 'Skeleton', hp: 34, spd: 1.35, rad: .27, mass: 1, bounty: 6, lives: 1, hitH: .75, top: 1.45, dmg: 6, atkT: .95, eye: [3.4, .9, .2], scale: 1, death: 'bones', blade: true },
   rat: { name: 'Giant rat', tip: 'Fast and frail. Comes in packs.', hp: 13, spd: 2.65, rad: .2, mass: .45, bounty: 3, lives: 1, hitH: .2, top: .5, dmg: 3, atkT: .6, eye: [3.2, .4, .3], scale: 1, death: 'fur', cat: 'swarm' },
   slime: { name: 'Slime', tip: 'Splits in two when it dies.', hp: 95, spd: .82, rad: .42, mass: 2.2, bounty: 9, lives: 1, hitH: .3, top: .75, dmg: 8, atkT: 1.2, eye: [1.8, 2.8, .4], scale: 1, death: 'goo', hop: [.95, 2.35], split: ['slimelet', 2] },
@@ -29,7 +39,7 @@ const MON = {
   king: { name: 'The Buried King', tip: 'Summons mummies to walk with him.', hp: 1250, spd: .86, rad: .92, mass: 40, bounty: 200, lives: 5, hitH: 2.2, top: 4.2, dmg: 46, atkT: 1.7, eye: [.6, 3.0, 2.6], scale: 2.7, boss: true, summon: { type: 'mummy', n: 1, every: 9, max: 99, hp: .7 }, death: 'bones', blade: true, cat: 'armor', tint: [1.2, 1.0, .55] },
 };
 
-function spawnMonster(type, o = {}) {
+export function spawnMonster(type, o = {}) {
   const B = G.B, def = MON[type], hpMul = o.hpMul || 1, bt = B.bio.tints;
   const m = {
     type, def, hp: def.hp * hpMul, maxHp: def.hp * hpMul, s: o.s === undefined ? .7 + rnd() * .5 : o.s, lat: o.lat === undefined ? rr(-.85, .85) : o.lat,
@@ -50,10 +60,10 @@ function spawnMonster(type, o = {}) {
   if (m.vis) UI.sawMonster(type);
   G.mons.push(m); return m;
 }
-function removeMonster(m) { m.dead = true; m.alive = false; if (m.flame) { removeFlame(m.flame); m.flame = null; } if (m.foe) { m.foe = null; } }
+export function removeMonster(m) { m.dead = true; m.alive = false; if (m.flame) { removeFlame(m.flame); m.flame = null; } if (m.foe) { m.foe = null; } }
 
-function slowMonster(m, f, t) { if (m.def.boss) { f *= .4; t *= .6; } if (m.def.slowRes) f *= 1 - m.def.slowRes; m.slowF = Math.max(m.slowF, f); m.slowT = Math.max(m.slowT, t); }
-function hitMonster(m, dmg, kind, dx, dz, tower, pierce = 0) {
+export function slowMonster(m, f, t) { if (m.def.boss) { f *= .4; t *= .6; } if (m.def.slowRes) f *= 1 - m.def.slowRes; m.slowF = Math.max(m.slowF, f); m.slowT = Math.max(m.slowT, t); }
+export function hitMonster(m, dmg, kind, dx, dz, tower, pierce = 0) {
   if (m.dead || m.hp <= 0) return false;
   if (m.eth) { if (kind === 'arrow' || kind === 'sword') { if (rnd() < .5) fxTimed(0, m.x + rr(-.2, .2), m.y + m.hitH + rr(-.2, .3), m.z + rr(-.2, .2), .5, .5, .5, .9, 1.8, .7, .18); return false; } dmg *= .5; }
   if (kind === 'arrow' && m.def.armor) { dmg *= lerp(m.def.armor, 1, pierce); if (rnd() < .6 - pierce * .5) { fxSparks(m.x, m.y + m.hitH, m.z, 3, 3, 2.4, 2.2, 1.6, { size: .05 }); } }
@@ -64,12 +74,12 @@ function hitMonster(m, dmg, kind, dx, dz, tower, pierce = 0) {
   if (m.hp <= 0) { killMonster(m, kind, dx, dz, tower); return true; }
   return false;
 }
-function burnMonster(m, dmg, tower, kind) {
+export function burnMonster(m, dmg, tower, kind) {
   if (m.dead || m.hp <= 0 || m.dying) return;
   m.hp -= dmg; m.hitAt = G.t; m.flash = Math.max(m.flash, .3); if (tower) { tower.dealt += dmg; tower.recent += dmg; }
   if (m.hp <= 0) killMonster(m, kind, 0, 0, tower);
 }
-function poisonMonster(m, dps, t, tower) { if (dps >= (m.poisonD || 0) || m.poisonT < .5) { m.poisonD = dps; m.poisonBy = tower; } m.poisonT = Math.max(m.poisonT || 0, t); }
+export function poisonMonster(m, dps, t, tower) { if (dps >= (m.poisonD || 0) || m.poisonT < .5) { m.poisonD = dps; m.poisonBy = tower; } m.poisonT = Math.max(m.poisonT || 0, t); }
 function dropCoins(x, y, z, bounty, n) {
   G.gold += bounty; const each = bounty / n;
   for (let i = 0; i < n; i++) {
@@ -143,13 +153,13 @@ const RIGS = {
   spider: rigSpider, scarab: rigSpider, brood: rigSpider, queen: rigSpider, wolf: rigWolf, wraith: rigWraith, toad: rigToad, wisp: rigWisp,
   gargoyle: m => rigBat(m, KIT.garg, .1, .06),
 };
-function rigMonster(m) { return RIGS[m.type](m); }
+export function rigMonster(m) { return RIGS[m.type](m); }
 const EYES = {
   skel: SKEL_EYE, knight: SKEL_EYE, giant: [.058, .185, .152, .075], ogre: OGRE_EYE, rat: [.05, .03, .42, .05], bat: [.04, .03, .16, .05], slime: [.13, .2, .44, .08], slimelet: [.13, .2, .44, .08],
   ghoul: OGRE_EYE, brute: OGRE_EYE, jotun: OGRE_EYE, golem: [.04, .1, .17, .05], colossus: [.04, .1, .17, .05], necro: SKEL_EYE, drummer: SKEL_EYE, bomber: SKEL_EYE, mummy: SKEL_EYE, king: [.058, .185, .152, .075],
   spider: BUG_EYE, scarab: BUG_EYE, brood: [.05, .055, .19, .022], queen: [.05, .055, .19, .016], wolf: [.05, .27, .63, .04], wraith: [.045, 1.04, .17, .055], toad: [.125, .345, .285, .035], gargoyle: [.045, .15, .28, .045], wisp: null,
 };
-function drawMonster(m, t) {
+export function drawMonster(m, t) {
   const M = rigMonster(m), ey = EYES[m.type], c = m.def.eye, sc = m.scale, tw = .8 + .2 * Math.sin(t * 9 + m.lseed * 7), ty = m.type;
   if (ey) {
     for (const sg of [-1, 1]) { _tv.set(sg * ey[0], ey[1], ey[2]).applyMatrix4(M); FX.add.push(_tv.x, _tv.y, _tv.z, ey[3] * sc * 1.5, ey[3] * sc * 1.5, 0, 0, c[0], c[1], c[2], tw, 0, 0, 0, 0); }
@@ -164,7 +174,7 @@ function drawMonster(m, t) {
   if (m.vis || m.fly) G.hbars.push({ x: m.x, y: m.y + m.def.top * sc / m.def.scale + .22, z: m.z, f: sat(m.hp / m.maxHp), boss: !!m.def.boss, man: false, name: m.def.boss ? m.def.name : null });
 }
 
-function spawnFootman(tower) {
+export function spawnFootman(tower) {
   const d = tower.def, lvl = tower.lvl, door = tower.w(tower.mounts.door, {});
   const used = tower.men.map(f => f.slot); let slot = 0; while (used.includes(slot)) slot++;
   const f = {
@@ -251,7 +261,7 @@ function dressFootman(f) {
   else if (f.swift) { f.weapon = I.dagger; f.shield = f.torch ? null : I.dagger; f.ahood = true; }
   else { f.weapon = I.blade; f.shield = f.torch ? null : I.shieldH; }
 }
-function drawFootman(f) {
+export function drawFootman(f) {
   dressFootman(f);
   rigHuman(KIT.foot, SPEC.foot, f);
   if (f.torch && f.flame) { const p = RIGOUT.torch; f.flame.x = p.x; f.flame.y = p.y; f.flame.z = p.z; f.lx = p.x; f.ly = p.y + .2; f.lz = p.z; }
@@ -259,7 +269,7 @@ function drawFootman(f) {
 }
 
 const _units = [];
-function updateUnits(dt) {
+export function updateUnits(dt) {
   const B = G.B, mons = G.mons, men = G.men, L = B.L, maxLatBase = ROAD_HALF + .04;
   for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; if (f.gone) { swapRemove(men, i); continue; } footmanThink(f, dt); if (f.gone) swapRemove(men, i); }
   _units.length = 0;

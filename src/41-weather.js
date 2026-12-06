@@ -1,6 +1,11 @@
+import * as THREE from 'three';
+import { makeRng } from './00-util.js';
+import { SH } from './10-gfx.js';
+import { R } from './20-post.js';
 
-const WX = { mesh: null, u: null, fade: 1 };
-function initWeather() {
+
+export const WX = { mesh: null, u: null, fade: 1 };
+export function initWeather() {
   const N = 2600, g = new THREE.InstancedBufferGeometry(), rng = makeRng(4242), seed = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) { seed[i * 4] = rng(); seed[i * 4 + 1] = rng(); seed[i * 4 + 2] = rng(); seed[i * 4 + 3] = (i + .5) / N; }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -37,7 +42,7 @@ void main(){ float a = smoothstep(1.0, 0.25, length(vUv)) * vCol.a; gl_FragColor
   });
   WX.mesh = new THREE.Mesh(g, m); WX.mesh.frustumCulled = false; WX.mesh.renderOrder = 4; R.scene.add(WX.mesh);
 }
-function setWeather(w, instant) {
+export function setWeather(w, instant) {
   const u = WX.u;
   u.uN.value.fromArray(w.n); u.uVelA.value.fromArray(w.velA); u.uVelB.value.fromArray(w.velB); u.uSwayA.value.fromArray(w.swayA); u.uSwayB.value.fromArray(w.swayB);
   u.uSizeA.value.fromArray(w.sizeA); u.uSizeB.value.fromArray(w.sizeB); u.uColA.value.fromArray(w.colA); u.uColB.value.fromArray(w.colB); u.uAlA.value.fromArray(w.alA); u.uAlB.value.fromArray(w.alB); u.uYA.value.fromArray(w.yA); u.uYB.value.fromArray(w.yB);

@@ -1,5 +1,12 @@
+import * as THREE from 'three';
+import { C, HPI, PI, TAU, clamp, dist2, lerp, mixC, mulC } from './00-util.js';
+import { COL, L_BONE, L_CLOTH, L_DIRT, L_MASON, L_METAL, L_PLAIN, L_ROCK, L_SLATE, L_WOOD, Soup, WHITE, gCyl, gTorus } from './10-gfx.js';
+import { BH, PATH_STEP, ROAD_HALF } from './30-layout.js';
+import { MAT } from './31-terrain.js';
+export const BIOME_DRESS = {};
 
-const _segq = new THREE.Quaternion(), _segd = new THREE.Vector3(), _upv = new THREE.Vector3(0, 1, 0);
+
+export const _segq = new THREE.Quaternion(), _segd = new THREE.Vector3(), _upv = new THREE.Vector3(0, 1, 0);
 Soup.prototype.seg = function (a, b, r0, r1, c, o = {}) {
   _segd.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = _segd.length(); if (len < 1e-5) return this; _segd.multiplyScalar(1 / len);
   _segq.setFromUnitVectors(_upv, _segd);
@@ -7,7 +14,7 @@ Soup.prototype.seg = function (a, b, r0, r1, c, o = {}) {
   return this.add(gCyl(o.n || 6, Math.round(clamp(r1 / r0, 0, 2.5) * 10) / 10), o);
 };
 
-function clothPanel(S, o) {
+export function clothPanel(S, o) {
   const nx = o.nx || 4, ny = o.ny || 6, rng = o.rng, sway = o.sway === undefined ? .8 : o.sway;
   const yAt = j => o.yTop - o.len * j / ny, sw = j => Math.pow(j / ny, 1.3) * sway;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -21,7 +28,7 @@ function clothPanel(S, o) {
   }
 }
 
-const PROP = {
+export const PROP = {
   barrel(S, x, y, z, s = 1, rng) {
     const c = mulC(COL.wood, .8 + .3 * rng());
     S.cyl(.2 * s, .27 * s, x, y + .135 * s, z, c, { n: 8, l: L_WOOD, rt: 1.16 });
@@ -197,7 +204,7 @@ const PROP = {
   },
 };
 
-function buildBridge(B) {
+export function buildBridge(B) {
   const i = B.ci0, x = B.px[i], z = B.pz[i], ang = Math.atan2(B.tz[i], B.tx[i]), rng = B.rng, T = new Soup();
   const y0 = B.py[i], bed = B.wlc - .5 - y0, spring = B.wlc + .08 - y0, wHalf = ROAD_HALF + .34, A = 1.3;
   const yd = u => B.py[clamp(Math.round(i + u / PATH_STEP), 0, B.n - 1)] - y0;
@@ -224,7 +231,7 @@ function buildBridge(B) {
   B.bridge = { x, z, y: y0 };
 }
 
-function buildPads(B) {
+export function buildPads(B) {
   const bright = B.bio.key === 'frost' || B.bio.key === 'dunes', top = bright ? C(0x5a6070) : C(0x8e929e), rim = bright ? C(0x363a46) : C(0x565a66), brass = mulC(COL.brass, bright ? 1.7 : 1.25);
   for (const p of B.pads) {
     const T = new Soup(), rng = B.rng;
@@ -237,7 +244,7 @@ function buildPads(B) {
   }
 }
 
-function buildKeep(B) {
+export function buildKeep(B) {
   const rng = B.rng, kx = B.kx, ky = B.keepY, oz = -12.35;
   const TG = new Soup(), TT = new Soup();
   const st = COL.stone, sdk = COL.stoneD, sl = COL.stoneL;
@@ -298,7 +305,7 @@ function buildKeep(B) {
   B.gate = { x: kx, y: ky, z: -11.4 };
 }
 
-function buildCave(B) {
+export function buildCave(B) {
   const rng = B.rng, zc = B.zc, T = new Soup(), D = new Soup();
   let i0 = 0; for (let i = 0; i < B.n; i++) if (B.px[i] >= -14.6) { i0 = i; break; }
   const y0 = B.py[i0], ox = -14.5;
@@ -317,7 +324,7 @@ function buildCave(B) {
   B.cave = { x: ox, y: y0, z: zc, s: Math.max(.6, (i0 - 5) * PATH_STEP) };
 }
 
-function scatterProps(B) {
+export function scatterProps(B) {
   const rng = B.rng, placed = [], H = B.heightAt;
   const free = (x, z, r, roadMin = .6) => {
     if (Math.abs(x) > BH - .7 - r || Math.abs(z) > BH - .7 - r) return false;

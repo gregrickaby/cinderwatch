@@ -1,5 +1,11 @@
+import * as THREE from 'three';
+import { HASH, isDesktop, setDesktopChangeHandler } from './00-util.js';
+import { SH } from './10-gfx.js';
+import { scheduleShadows } from './40-fx.js';
+import { G } from './60-towers.js';
 
-const R = {
+
+export const R = {
   renderer: null, scene: null, cam: null, canvas: null,
   dw: 2, dh: 2, iw: 2, ih: 2, maxIH: 620, maxPix: 690000, quality: 1, cssW: 2, cssH: 2, safe: [0, 0, 0, 0], lite: 0, opt: !HASH.noopt,
   viewH: 27, fitW: 45, fitTall: 33, shiftY: 0, px: 0.04,
@@ -21,7 +27,7 @@ function fsMat(frag, uniforms) {
   return new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
 }
 
-function initRenderer() {
+export function initRenderer() {
   const canvas = R.canvas = document.getElementById('gl');
   const r = R.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
   r.setPixelRatio(1);
@@ -181,7 +187,7 @@ void main(){
 }`, { tColor: { value: null }, uTex: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() }, uSub: { value: R.sub }, uGrain: { value: 0.035 }, uSeed: { value: 0 } });
 }
 
-function resizeRenderer() {
+export function resizeRenderer() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const dw = Math.max(8, Math.floor(window.innerWidth * dpr)), dh = Math.max(8, Math.floor(window.innerHeight * dpr));
   R.dw = dw; R.dh = dh; R.dpr = dpr; R.cssW = dw / dpr; R.cssH = dh / dpr;
@@ -217,7 +223,7 @@ function fsPass(mat, target) {
 }
 
 const _ivp = new THREE.Matrix4();
-function renderFrame() {
+export function renderFrame() {
   const r = R.renderer, M = R.mats, T = R.rt, cam = R.cam;
   r.info.reset();
   scheduleShadows(G.phase === 'crumble' || G.phase === 'rise');
@@ -251,3 +257,5 @@ function renderFrame() {
   u = M.up.uniforms; u.tColor.value = T.final.texture; u.uTex.value.set(R.iw, R.ih); u.uOut.value.set(R.dw, R.dh); u.uSeed.value = (SH.uTime.value * 60 % 1000) * 7.13; u.uGrain.value = dk ? 0.02 : 0.035;
   fsPass(M.up, null);
 }
+
+setDesktopChangeHandler(() => { if (R.renderer) resizeRenderer(); });

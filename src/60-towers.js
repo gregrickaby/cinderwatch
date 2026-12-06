@@ -1,16 +1,31 @@
+import * as THREE from 'three';
+import { C, HPI, PI, TAU, angDamp, angDiff, clamp, damp, dist2, easeOut, easeOutBack, lerp, mixC, mulC, rnd, rr, sat, smooth, swapRemove } from './00-util.js';
+import { COL, L_CLOTH, L_MASON, L_METAL, L_PLAIN, L_ROCK, L_SLATE, L_THATCH, L_WOOD, Soup, gOct, soupRng } from './10-gfx.js';
+import { R } from './20-post.js';
+import { MAT, pathAt } from './31-terrain.js';
+import { PROP, clothPanel } from './32-props.js';
+import { FX, LT, addFlame, fxBolt, fxDust, fxEmbers, fxExplosion, fxPart, fxSmoke, fxSparks, fxTimed, lightFlash, removeFlame } from './40-fx.js';
+import { KIT, SPEC, addDebris, rigHuman } from './50-rig.js';
+import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './61-monsters.js';
+import { sfx } from './90-main.js';
 
-const G = {
+
+export const G = {
   B: null, t: 0, gold: 0, lives: 20, maxLives: 20, wave: 0, slain: 0, level: 0, run: 1,
   towers: [], mons: [], men: [], arrows: [], shells: [], stuck: [], fields: [], hbars: [], phase: 'play',
 };
-const TOWER = {
+Object.assign(G, {
+  press: 1, bountyMul: 1, dmgMul: 1, waveKills: 0, waveLeaks: 0, leaks: 0, leakTypes: {}, slowmo: 0, bossDown: false,
+  queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
+});
+export const TOWER = {
   archer: { name: 'Archer tower', short: 'Archers', icon: 'archer', cost: [70, 90, 140], range: [6.2, 6.8, 7.4], dmg: [9, 11, 14], rate: [.85, .78, .7], n: [1, 2, 3], air: true, ground: true, light: [80, 105, 140], desc: ['Fast flaming arrows.', 'Can hit flyers.'] },
   bombard: { name: 'Bombard', short: 'Bombard', icon: 'bombard', cost: [120, 130, 190], range: [7.4, 8.0, 8.6], minRange: 2.3, dmg: [36, 60, 98], splash: [1.55, 1.8, 2.1], rate: [2.9, 2.7, 2.5], air: false, ground: true, light: [50, 62, 80], desc: ['Slow shells that burst.', 'Ground targets only.'] },
   spire: { name: 'Storm spire', short: 'Spire', icon: 'spire', cost: [110, 120, 180], range: [5.5, 6.0, 6.5], dmg: [17, 25, 35], jumps: [3, 4, 6], rate: [2.3, 2.1, 1.9], slow: [.36, .42, .48], slowT: [1.3, 1.5, 1.7], air: true, ground: true, light: [16, 20, 26], desc: ['Chain lightning that slows.', 'Can hit flyers.'] },
   guard: { name: 'Guard post', short: 'Guards', icon: 'guard', cost: [80, 90, 150], range: [3.4, 3.7, 4.0], n: [2, 3, 3], hp: [62, 90, 135], dmg: [7, 10, 15], rate: [7, 6, 5], air: false, ground: true, light: [55, 70, 90], desc: ['Footmen who block', 'and duel on the road.'] },
 };
-const TOWER_KINDS = ['archer', 'bombard', 'spire', 'guard'];
-const TOWER_PATHS = {
+export const TOWER_KINDS = ['archer', 'bombard', 'spire', 'guard'];
+export const TOWER_PATHS = {
   archer: [
     { key: 'crossbow', name: 'Crossbow tower', short: 'Crossbow', cost: 250, range: 10.2, dmg: 150, rate: 1.7, n: 1, pierce: .75, light: 95, desc: ['Long-range bolts that', 'punch through armor.'] },
     { key: 'venom', name: 'Venom archers', short: 'Venom', cost: 230, range: 7.6, dmg: 15, rate: .66, n: 3, poison: [14, 3], light: 140, desc: ['Poison arrows that keep', 'hurting for 3 seconds.'] },
@@ -28,7 +43,7 @@ const TOWER_PATHS = {
     { key: 'assassins', name: 'Assassin den', short: 'Assassins', cost: 240, n: 3, hp: 160, dmg: 26, rate: 5, range: 4.6, dodge: .35, swift: true, light: 70, desc: ['Fast blades that catch', 'spiders and cut wraiths.'] },
   ],
 };
-const PATH_DEF = {};
+export const PATH_DEF = {};
 for (const kind of TOWER_KINDS) for (const p of TOWER_PATHS[kind]) {
   const b = TOWER[kind], d = Object.assign({}, b, { base: b, path: p.key, name: p.name, short: p.short, desc: p.desc });
   for (const k in b) if (Array.isArray(b[k]) && b[k].length === 3 && typeof b[k][0] === 'number') d[k] = b[k].concat([p[k] !== undefined ? p[k] : b[k][2]]);
@@ -37,8 +52,8 @@ for (const kind of TOWER_KINDS) for (const p of TOWER_PATHS[kind]) {
 }
 const COST_K = .35;
 function costMul() { return 1 + COST_K * Math.max(0, G.level - 3); }
-function baseUpgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
-function upgradeCost(t, pi) { const c = baseUpgradeCost(t, pi), m = costMul(); return m === 1 ? c : Math.round(c * Math.round(m * 100) / 500) * 5; }
+export function baseUpgradeCost(t, pi) { return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind][pi || 0].cost : 0; }
+export function upgradeCost(t, pi) { const c = baseUpgradeCost(t, pi), m = costMul(); return m === 1 ? c : Math.round(c * Math.round(m * 100) / 500) * 5; }
 
 function blueprint(kind, lvl4, path) {
   const lvl = Math.min(lvl4, 2), pieces = [], mounts = {};
@@ -228,9 +243,9 @@ function aimPoint(m, dt, out) {
   pathAt(B, s2, out); out.x += -out.tz * m.lat; out.z += out.tx * m.lat; out.y += m.hitH; return out;
 }
 
-const _tv = new THREE.Vector3(), _tq = new THREE.Quaternion(), _tm = new THREE.Matrix4(), _tz = new THREE.Vector3(0, 0, 1), _ts = new THREE.Vector3(1, 1, 1), _ap = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
+export const _tv = new THREE.Vector3(), _tq = new THREE.Quaternion(), _tm = new THREE.Matrix4(), _tz = new THREE.Vector3(0, 0, 1), _ts = new THREE.Vector3(1, 1, 1), _ap = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 
-class Tower {
+export class Tower {
   constructor(pad, kind, idx) {
     this.pad = pad; this.kind = kind; this.idx = idx; this.lvl = 0; this.def = TOWER[kind];
     this.x = pad.x; this.y = pad.y; this.z = pad.z; this.yaw = pad.face; this.cs = Math.cos(this.yaw); this.sn = Math.sin(this.yaw);
@@ -541,7 +556,7 @@ function shootArrow(x, y, z, m, dmg, tower, o) {
   G.arrows.push({ x0: x, y0: y, z0: z, tx: q.x, ty: q.y, tz: q.z, t: 0, T, m, dmg, tower, x, y, z, dx: 0, dy: 0, dz: 1, arc: bolt ? .05 + dist * .015 : .25 + dist * .07, alive: true, lI: bolt ? 14 : 22, lCol: o && o.poison ? 0x70ff50 : bolt ? 0xb0d0ff : 0xff9040, lx: x, ly: y, lz: z, lseed: rnd() * 9, ember: 0, bolt, pierce: o && o.pierce || 0, poison: o && o.poison || null });
 }
 function arrowMatrix(x, y, z, dx, dy, dz, sc = 1) { _tq.setFromUnitVectors(_tz, _tv.set(dx, dy, dz).normalize()); return _tm.compose(_tv.set(x, y, z), _tq, _ts.set(sc, sc, sc)); }
-function updateProjectiles(dt) {
+export function updateProjectiles(dt) {
   const A = G.arrows, B = G.B;
   for (let i = A.length - 1; i >= 0; i--) {
     const a = A[i]; a.t += dt; const u = Math.min(1, a.t / a.T), m = a.m;

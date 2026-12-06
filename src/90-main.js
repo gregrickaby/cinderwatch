@@ -1,5 +1,25 @@
+import * as THREE from 'three';
+import { C, HASH, PI, clamp, damp, isDesktop, lerp, mulC, rnd, rr, sat, smooth, swapRemove } from './00-util.js';
+import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './10-gfx.js';
+import { R, initRenderer, renderFrame, resizeRenderer } from './20-post.js';
+import { BIOME, BIOMES } from './29-biome.js';
+import { BH } from './30-layout.js';
+import { MAT, buildBoard, initMaterials } from './31-terrain.js';
+import { _upv } from './32-props.js';
+import { FX, LT, collectMistLights, endFX, fxPart, fxSmoke, fxTimed, initFX, initLights, updateFX, updateLights, updateTorchLights } from './40-fx.js';
+import { initWeather } from './41-weather.js';
+import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './50-rig.js';
+import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './60-towers.js';
+import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './61-monsters.js';
+import { AI, WPL, activateBoard, aiThink, beginBattle, buildTower, sellTower, setPhase, updatePhase, updateWaves, upgradeTower } from './62-game.js';
+import { PX } from './70-pixelfont.js';
+import { UI } from './72-ui.js';
+import { AU } from './80-audio.js';
+import './33-flora.js';
+import './51-bestiary.js';
 
-const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, fx: 0, fz: 0, sx: 0, sz: 0, man: false, mx: 0, mz: 0, mzoom: 1, base: 27, aspect: 1.6, za: null };
+
+export const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, fx: 0, fz: 0, sx: 0, sz: 0, man: false, mx: 0, mz: 0, mzoom: 1, base: 27, aspect: 1.6, za: null };
 const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3(), _ct = new THREE.Vector3();
 function applyCamera() {
   const cam = R.cam, e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
@@ -47,24 +67,24 @@ function updateCamera(dt) {
 }
 
 function camGrab() { if (!CAM.man) { CAM.man = true; CAM.mx = CAM.x; CAM.mz = CAM.z; CAM.mzoom = CAM.zoom; } }
-function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / 56, CAM.base / 46); }
-function camPan(dx, dy) {
+export function camZoomMin() { return Math.min(1, CAM.base * CAM.aspect / 56, CAM.base / 46); }
+export function camPan(dx, dy) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const upp = CAM.base * CAM.aspect / CAM.mzoom / R.dw, se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), du = dx * upp, dv = -dy * upp;
   CAM.mx = clamp(CAM.mx - cy * du + sy * dv / se, -17, 17); CAM.mz = clamp(CAM.mz + sy * du + cy * dv / se, -17, 17);
 }
-function camZoomAt(f, px, py) {
+export function camZoomAt(f, px, py) {
   if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return;
   camGrab(); const z0 = CAM.mzoom, z1 = clamp(z0 * f, camZoomMin(), 3), k = 1 - z0 / z1, upp = CAM.base * CAM.aspect / z0 / R.dw;
   const a = (px - R.dw / 2) * upp * k, b = -(py - R.dh / 2) * upp * k / Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
   CAM.mx = clamp(CAM.mx + cy * a - sy * b, -17, 17); CAM.mz = clamp(CAM.mz - sy * a - cy * b, -17, 17); CAM.mzoom = z1;
 }
-function camReset() { CAM.man = false; CAM.za = null; }
-function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
-function camZoomNow() { return CAM.za ? CAM.za.to : CAM.man ? CAM.mzoom : CAM.zoom; }
-function camZoomBy(f) { camZoomTo(camZoomNow() * f); }
+export function camReset() { CAM.man = false; CAM.za = null; }
+export function camZoomTo(z, px, py, rate) { CAM.za = { to: clamp(z, camZoomMin(), 3), px: px === undefined ? R.dw / 2 : px, py: py === undefined ? R.dh / 2 : py, rate }; }
+export function camZoomNow() { return CAM.za ? CAM.za.to : CAM.man ? CAM.mzoom : CAM.zoom; }
+export function camZoomBy(f) { camZoomTo(camZoomNow() * f); }
 
-function sfx(name, x, z, gain = 1, p = 0) {
+export function sfx(name, x, z, gain = 1, p = 0) {
   if (!AU.ready) return;
   const dx = x - CAM.x, dz = z - CAM.z, u = dx * Math.cos(CAM.yaw) - dz * Math.sin(CAM.yaw);
   AU.play(name, clamp(u / ((R.viewW || 40) * .5), -1, 1) * .75, gain * clamp(1.12 - Math.hypot(dx, dz) / 46, .4, 1) * (.72 + .28 * CAM.zoom), p);

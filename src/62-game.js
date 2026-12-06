@@ -1,13 +1,21 @@
+import { clamp, damp, dist2, easeOut, lerp, rnd, rr, sat } from './00-util.js';
+import { R } from './20-post.js';
+import { BIOMES, setBiomeLook, updateBiomeLook } from './29-biome.js';
+import { PATH_STEP } from './30-layout.js';
+import { buildBoard, disposeBoard, setBoardCasting } from './31-terrain.js';
+import { FX, LT, addFlame, clearFX, fxDust, fxEmbers, fxSmoke, lightFlash, removeFlame } from './40-fx.js';
+import { KIT, SPEC, clearDebris, rigHuman, shatter } from './50-rig.js';
+import { G, TOWER, TOWER_KINDS, TOWER_PATHS, Tower, baseUpgradeCost, upgradeCost } from './60-towers.js';
+import { MON, removeMonster, rigMonster, spawnMonster } from './61-monsters.js';
+import { UI } from './72-ui.js';
+import { sfx } from './90-main.js';
 
-Object.assign(G, {
-  press: 1, bountyMul: 1, dmgMul: 1, waveKills: 0, waveLeaks: 0, leaks: 0, leakTypes: {}, slowmo: 0, bossDown: false,
-  queue: [], waveT: 0, nextIn: 0, spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
-});
 
-const WPL = 7;
+
+export const WPL = 7;
 function waveNumber() { return G.level * WPL + (G.phase === 'rise' ? 1 : Math.max(1, G.k)); }
 function waveLabel() { return 'Wave ' + (G.phase === 'rise' ? 1 : Math.max(1, G.k)) + '/' + WPL; }
-function progressLabel() { return 'Battlefield ' + (G.level + 1) + ' · ' + waveLabel(); }
+export function progressLabel() { return 'Battlefield ' + (G.level + 1) + ' · ' + waveLabel(); }
 const ROSTER = {
   skel: [4, 3, 6, .5, 1, 5], rat: [1.7, 5, 9, .2, 2, 3], bat: [4.2, 3, 5, .35, 2, 1.3], ghoul: [5.5, 2, 4, .4, 2, 2],
   slime: [9.5, 1, 3, .9, 3, 2], spider: [3, 3, 6, .25, 3, 2], scarab: [1.9, 5, 8, .18, 2, 0], knight: [12.5, 1, 3, .5, 4, 2], wolf: [5.5, 2, 4, .35, 4, 1.6], bomber: [6, 1, 2, .8, 4, 1.2],
@@ -54,7 +62,7 @@ function endWave() {
   G.press = clamp(G.press, .6, 2.2 + .05 * clamp(G.level - 4, 0, 6));
   G.gold += 24 + 9 * G.k + 10 * G.level;
 }
-function updateWaves(dt) {
+export function updateWaves(dt) {
   if (G.phase !== 'play') return;
   const B = G.B;
   if (G.spawning) {
@@ -79,19 +87,19 @@ function updateWaves(dt) {
   }
   if (G.lives <= 0 && G.phase === 'play') setPhase('defeat');
 }
-function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
+export function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
 function padCoverage(pad, range, air) {
   const B = G.B; let c = 0; const r2 = range * range;
   for (let i = 0; i < B.n; i += 2) if (dist2(pad.x, pad.z, B.px[i], B.pz[i]) < r2) c += PATH_STEP * 2;
   return c;
 }
-function buildTower(pad, kind, byPlayer) {
+export function buildTower(pad, kind, byPlayer) {
   const def = TOWER[kind]; if (pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null;
   G.gold -= def.cost[0]; UI.goldShown = Math.min(UI.goldShown, G.gold);
   const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
 }
-function upgradeTower(t, byPlayer, pi) {
+export function upgradeTower(t, byPlayer, pi) {
   if (!t || t.lvl >= 3 || t.state !== 'active' || G.phase !== 'play') return false; if (t.lvl === 2 && pi === undefined) return false;
   const c = upgradeCost(t, pi); if (G.gold < c) return false;
   G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(pi); UI.ping(t.x, t.y, t.z, byPlayer); return true;
@@ -106,13 +114,13 @@ function aiPath(t, air, armor, swarm) {
   a -= took(P[0].key) * .4; b -= took(P[1].key) * .4;
   return a + ((t.idx * 7 + G.level * 3) % 5 - 2) * .12 >= b ? 0 : 1;
 }
-function sellTower(t) {
+export function sellTower(t) {
   if (!t || !t.alive || G.phase !== 'play') return false; const refund = Math.round(t.spent * .6);
   G.gold += refund; t.sell(); const i = G.towers.indexOf(t); if (i >= 0) G.towers.splice(i, 1); return true;
 }
 
-const AI = { think: .15, wait: 0, last: '' };
-function aiThink(dt) {
+export const AI = { think: .15, wait: 0, last: '' };
+export function aiThink(dt) {
   if (G.phase !== 'play' || UI.playerActive()) return;
   AI.think -= dt; if (AI.think > 0) return; AI.think = .5;
   const B = G.B, towers = G.towers.filter(t => t.alive), empty = B.pads.filter(p => !p.tower), N = towers.length;
@@ -160,7 +168,7 @@ function aiThink(dt) {
   AI.think = N < 3 ? .12 : .8;
 }
 
-function setPhase(p) {
+export function setPhase(p) {
   G.phase = p; G.phaseT = 0;
   if (p === 'clear') { G.advance = true; UI.banner('The pass holds', 3.2, false); UI.closeMenu(); }
   if (p === 'defeat') { UI.banner('The beacon is out', 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); }
@@ -191,7 +199,7 @@ function startRise() {
   for (const p of B.pieces) { p.t = 0; p.delay = sat((p.cx + p.cz + 36) / 72) * 1.7 + rnd() * .25 + (p.kind === 'chunk' ? 0 : 2.0 + rnd() * .3); p.mesh.visible = false; }
   sfx('rise', 0, 0, 1.2); UI.banner(B.bio.name, 3.6, false);
 }
-function activateBoard(B, lit) {
+export function activateBoard(B, lit) {
   B.flames = [];
   const b = B.beacon;
   B.beaconFlame = addFlame({ x: b.x, y: b.y - .12, z: b.z, size: 2.3, layers: 3, embers: 2.6, glow: 1.1, smoke: 5, on: lit ? 1 : 0 }); B.flames.push(B.beaconFlame);
@@ -200,14 +208,14 @@ function activateBoard(B, lit) {
   FX.groundAt = B.heightAt;
   G.padCov = null;
 }
-function beginBattle(first) {
+export function beginBattle(first) {
   const B = G.B;
   G.lives = G.maxLives; G.gold = 300 + 80 * Math.min(G.level, 10) + 30 * Math.max(0, G.level - 10); G.bountyMul = 1 + .15 * Math.min(G.level, 9) + .06 * Math.max(0, G.level - 9); G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.queue = []; AI.think = .15; AI.wait = 0;
   const n = 4 + Math.min(3, G.level);
   for (let i = 0; i < n; i++) spawnMonster(i === n - 1 && G.level > 0 ? 'knight' : 'skel', { s: B.cave.s + 2.2 + i * 1.15, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
   G.phase = 'play'; G.phaseT = 0;
 }
-function updatePhase(dt) {
+export function updatePhase(dt) {
   G.phaseT += dt; const B = G.B, t = G.phaseT;
   updateBiomeLook(dt); LT.envK = damp(LT.envK, G.phase === 'crumble' ? 0 : (G.phase === 'rise' && t < 2.4 ? 0 : 1), 2, dt); LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt);
   const want = G.phase === 'defeat' ? 0 : (G.phase === 'rise' ? (t > B.igniteAt ? 1 : 0) : 1);

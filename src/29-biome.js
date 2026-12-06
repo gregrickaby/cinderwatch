@@ -1,6 +1,14 @@
+import * as THREE from 'three';
+import { C } from './00-util.js';
+import { COL, SH } from './10-gfx.js';
+import { R } from './20-post.js';
+import { MAT } from './31-terrain.js';
+import { FX, LT } from './40-fx.js';
+import { WX, setWeather } from './41-weather.js';
+
 
 const COL0 = Object.assign({}, COL);
-const BIOMES = [
+export const BIOMES = [
   {
     key: 'ashen', name: 'Ashen Pass', col: {},
     strata: [0x8f8474, 0x3c3f4c, 0x66564a, 0x767a86, 0x70503f, 0x4c4f5c, 0x9a8e7c, 0x55483e],
@@ -66,9 +74,9 @@ const BIOMES = [
     trees: [['palm', 9, 3.0, 4.6], ['tree', 2, 2.4, 3.4]], stumps: 2, rocks: 44, tufts: 150, webs: 0,
   },
 ];
-const BIOME = { start: 0 };
-function biomeFor(index) { return BIOMES[((BIOME.start + index) % BIOMES.length + BIOMES.length) % BIOMES.length]; }
-function applyBiomePalette(b) { Object.assign(COL, COL0); for (const k in b.col) COL[k] = C(b.col[k]); }
+export const BIOME = { start: 0 };
+export function biomeFor(index) { return BIOMES[((BIOME.start + index) % BIOMES.length + BIOMES.length) % BIOMES.length]; }
+export function applyBiomePalette(b) { Object.assign(COL, COL0); for (const k in b.col) COL[k] = C(b.col[k]); }
 
 const LOOK = { cur: null, to: null, bio: null };
 function lookOf(b) {
@@ -84,7 +92,7 @@ function applyLook(L) {
   SH.uSky.value.setRGB(L.sky[0], L.sky[1], L.sky[2]); c.uLift.value.set(L.lift[0], L.lift[1], L.lift[2]); c.uGrade.value.y = L.grade[0]; R.exposure = L.grade[1];
   FX.alpha.mesh.material.uniforms.uAmb.value.set(L.amb[0], L.amb[1], L.amb[2]); WX.u.uAmb.value.set(L.wamb[0], L.wamb[1], L.wamb[2]);
 }
-function setBiomeLook(B, instant) {
+export function setBiomeLook(B, instant) {
   const b = B.bio; LOOK.bio = b; LOOK.to = lookOf(b);
   if (instant || !LOOK.cur) LOOK.cur = lookOf(b);
   SH.uCover.value.fromArray(b.cover); SH.uCoverCol.value.fromArray(b.coverCol); SH.uCoverP.value.fromArray(b.coverP);
@@ -94,7 +102,7 @@ function setBiomeLook(B, instant) {
   const m = B.mirrored, p = b.moonPos; LT.moon.position.set(m ? p[2] : p[0], p[1], m ? p[0] : p[2]); LT.moon.target.position.set(0, 0, 0);
   applyLook(LOOK.cur);
 }
-function updateBiomeLook(dt) {
+export function updateBiomeLook(dt) {
   if (!LOOK.cur) return;
   const k = 1 - Math.exp(-dt * 1.6), a = LOOK.cur, b = LOOK.to;
   for (const key in a) { const x = a[key], y = b[key]; for (let i = 0; i < x.length; i++) x[i] += (y[i] - x[i]) * k; }

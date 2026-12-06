@@ -1,4 +1,4 @@
-const AU = (function () {
+export const AU = (function () {
   const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
 
   let ctx = null, sr = 44100;

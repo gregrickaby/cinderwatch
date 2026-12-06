@@ -1,5 +1,16 @@
+import * as THREE from 'three';
+import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './00-util.js';
+import { R, resizeRenderer } from './20-post.js';
+import { fxTimed } from './40-fx.js';
+import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, upgradeCost } from './60-towers.js';
+import { MON } from './61-monsters.js';
+import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './62-game.js';
+import { PX } from './70-pixelfont.js';
+import { AU } from './80-audio.js';
+import { CAM, camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo, sfx } from './90-main.js';
 
-const UI = (() => {
+
+export const UI = (() => {
   const U = {
     ctx: null, s: 3, insetTop: 0, goldShown: 0, hurt: 0, coins: [], msg: null, hover: null, menu: null, armed: null, idle: 99, mx: -1, my: -1, inside: false,
     btns: [], hotBtn: null, press: null, gp: { sel: -1, t: 0, prev: [] , active: false }, goldBump: 0, deny: 0, hintT: 0, titleT: 0, rangeMesh: null, padMesh: null, soundRect: null, cmdRect: null, manual: false, moved: 99, focus: 0, slainBump: 0, lastSlain: 0,

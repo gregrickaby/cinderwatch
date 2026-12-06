@@ -1,4 +1,4 @@
-const PX = (() => {
+export const PX = (() => {
   const LINE = 9, CAP = 7, GAP = 1, CACHE_MAX = 500;
 
   const SRC = {

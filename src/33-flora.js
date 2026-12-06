@@ -1,3 +1,8 @@
+import { C, HPI, PI, TAU, mixC, mulC, sat, vnoise } from './00-util.js';
+import { COL, L_PLAIN, L_ROCK, L_THATCH, L_WOOD, Soup, _sa, _sb, _sn, gCyl, gDome, gOct } from './10-gfx.js';
+import { BH, ROAD_HALF } from './30-layout.js';
+import { BIOME_DRESS, PROP } from './32-props.js';
+
 
 function ribbon(S, a, b, c, d, col, sw) {
   _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _sb.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]); _sn.crossVectors(_sa, _sb);
@@ -125,7 +130,7 @@ Object.assign(PROP, {
   },
 });
 
-const BIOME_DRESS = {
+Object.assign(BIOME_DRESS, {
   ashen(X) { for (let k = 0; k < 3; k++) X.drop(T => PROP.log(T, X.rng), .9, { far: 1.2 }); },
   frost(X) {
     const { B, rng, drop } = X, snow = B.bio.coverCol;
@@ -175,4 +180,4 @@ const BIOME_DRESS = {
       X.at(x, z, () => T, .7, T);
     }
   },
-};
+});
