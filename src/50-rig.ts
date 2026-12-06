@@ -41,8 +41,7 @@ export class PartBatch {
   declare n: number
   declare mesh: THREE.InstancedMesh<
     THREE.BufferGeometry<THREE.NormalBufferAttributes>,
-    THREE.MeshStandardMaterial,
-    THREE.InstancedMeshEventMap
+    THREE.MeshStandardMaterial
   >
   declare flash: THREE.InstancedBufferAttribute
   declare rad: number

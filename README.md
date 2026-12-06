@@ -176,4 +176,4 @@ URL flags, for example `dist/index.html#seed=4&fps=1`:
 
 ## License
 
-[MIT](LICENSE). The build includes [three.js](https://threejs.org) r170, also MIT, installed from npm.
+[MIT](LICENSE). The build includes [three.js](https://threejs.org) r187, also MIT, installed from npm.
