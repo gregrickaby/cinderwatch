@@ -27,7 +27,7 @@ function buildWave(k, level) {
   const hpMul = (1 + (.13 + .025 * clamp(level - 3, 0, 8)) * (kb - 1)) * (1 + .27 * level + .03 * Math.max(0, level - 8) ** 2) * (.85 + .15 * G.press);
   const menu = waveMenu(k, level), tot = menu.reduce((a, b) => a + b[1], 0);
   let t = .6;
-  if (boss) q.push({ t: 2.2, type: bossType(), hpMul: (1 + .4 * level + .05 * clamp(level - 4, 0, 5) ** 2) * (1 + .9 * clamp(1 - level / 8, 0, 1)) * Math.pow(G.press, .4) });
+  if (boss) q.push({ t: 2.2, type: bossType(), hpMul: (1 + .4 * level + .05 * clamp(level - 4, 0, 5) ** 2) * (1 + .9 * clamp(1 - level / 8, 0, 1) + 1.2 * clamp(level, 0, 1) * clamp(1.15 - .25 * level, 0, 1)) * Math.pow(G.press, .4) });
   while (budget > 0) {
     let r = rnd() * tot, type = 'skel'; for (const [ty, w] of menu) { r -= w; if (r <= 0) { type = ty; break; } }
     let R = ROSTER[type];
