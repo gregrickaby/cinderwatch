@@ -346,6 +346,20 @@ const PX = (() => {
       '.o...sscs....',
       '......ss.....',
     ],
+    chevDim: [
+      '...o...',
+      '..oGo..',
+      '.oGogo.',
+      'oGo.ogo',
+      '.o...o.',
+    ],
+    chevLit: [
+      '...o...',
+      '..oYo..',
+      '.oYoGo.',
+      'oYo.oGo',
+      '.o...o.',
+    ],
     upgrade: [
       '....Y....',
       '...YGG...',

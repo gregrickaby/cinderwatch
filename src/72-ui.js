@@ -250,6 +250,17 @@ const UI = (() => {
     const c = U.ctx, s = U.s, W = R.dw, H = R.dh, pad = 5 * s, LH = PX.LINE * s;
     c.clearRect(0, 0, W, H); U.btns.length = 0; let hot = null;
     const pix = Math.max(1, Math.round(R.dh / R.ih));
+    const mt = U.menu && U.menu.tower ? U.menu.tower : null; if (mt && mt !== U.cueMenuT && U.cues && U.cues.some(q => q.idx === mt.idx)) mt.cueSeen = mt.lvl; U.cueMenuT = mt;
+    U.cues = [];
+    if (G.phase === 'play') for (const t of G.towers) {
+      if (!t.alive || t.state !== 'active' || t.lvl >= 3 || t.cueSeen === t.lvl || (U.menu && U.menu.tower === t)) continue;
+      const cost = t.lvl === 2 ? Math.min(upgradeCost(t, 0), upgradeCost(t, 1)) : upgradeCost(t, 0);
+      if (G.gold < cost) continue;
+      const q = (G.t + t.idx * .37) % 2.4, lit = q >= 1.2, [cw, ch] = PX.iconSize('chevLit'), p = proj(t.x, t.pad.y + (t.mounts ? t.mounts.top : 2) + .45, t.z);
+      const x = p.x - cw * s / 2, y = p.y - 2 * s - ch * s - (q >= 1.2 && q < 2 ? s : 0);
+      if (x < -cw * s || x > W || y < -ch * s || y > H) continue;
+      PX.icon(c, lit ? 'chevLit' : 'chevDim', x, y, s); U.cues.push({ idx: t.idx });
+    }
     for (const b of G.hbars) {
       const p = proj(b.x, b.y, b.z), w = (b.boss ? 34 : b.man ? 8 : 9) * pix, h = (b.boss ? 2 : 1) * pix, x = Math.round(p.x - w / 2), y = Math.round(p.y);
       if (x < -w || x > W || y < 0 || y > H) continue;
@@ -271,7 +282,7 @@ const UI = (() => {
       PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? .55 + .45 * (G.lives / G.maxLives) : 1); if (st[0] === 'coin') { goldPos.x = x + iw * s / 2; goldPos.y = iy + ih * s / 2; }
       x += iw * s + 2 * s; text(st[1], x, y0 + Math.round((hS - LH) / 2) + s, st[2]); x += Math.max(tw(st[1]), tw('000')) + 6 * s;
     }
-    const wn = 'Wave ' + Math.max(1, waveNumber()), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
+    const wn = progressLabel(), callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4;
     let sub, frac = -1;
     if (G.phase === 'play') { if (!G.spawning && !G.bossWave && G.nextIn > 0) { sub = callable && (tch || over(U.waveRect ? U.waveRect.x : -1, U.waveRect ? U.waveRect.y : -1, U.waveRect ? U.waveRect.w : 0, U.waveRect ? U.waveRect.h : 0)) ? (tch ? 'Tap to call · +' : 'Call now · +') + Math.round(G.nextIn * 3) : 'Next wave in ' + Math.ceil(G.nextIn); frac = 1 - G.nextIn / 6.5; } else { const n = G.mons.length + G.queue.length; sub = n + ' on the road'; } }
     else sub = G.phase === 'defeat' ? 'The fire has died' : G.phase === 'clear' ? 'Boss defeated' : 'A new pass awaits';

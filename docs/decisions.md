@@ -24,3 +24,6 @@
 - 2026-12-05 [USER] Stronger bot missed (focus upgrades: seeds 1-48 median 9 -> 10, held-out 49-72 10 -> 9; stop-loss spent): "Keep old bot, move on". The AI commander is unchanged; the cost curve and difficulty are sized from the old bot (`wpl7-48.txt` plus `bot1-49-72.txt`), and Greg judges by playing.
 - 2026-12-05 [USER] Playtest: the always-on N/4 badge over towers: "It should only be when i click on the thing to see it's level". The world badge is removed; "Lv N/4" stays in the tower menu that a click opens.
 - 2026-12-05 [USER] Playtest: "remove those stars next to \"Lv 1/4\"". The tower menu shows only the "Lv N/4" text.
+- 2026-12-05 [USER] Upgrade cue: "Keeping within the theme/ashtecit of the game, could you add an subtle indicator above each tower when its ready to be upgraded? It should disapear when i click on the tower". Comes back: "Next level only". Platforms: "Desktop and mobile".
+- 2026-12-05 [USER] Upgrade cue look: "A. Cinder chevron". A 7x5 amber up-chevron from the menu upgrade icon, 2.4 s brighten-and-lift cycle.
+- 2026-12-05 [USER] Progress readout (game is endless): "Battlefield + wave of 7". The top panel reads "Battlefield 4 · Wave 3/7" instead of the running wave total.
