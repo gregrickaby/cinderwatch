@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Tower } from './60-towers'
+
+async function load() {
+  vi.resetModules()
+  const eco = await import('./64-economy')
+  const { G, TOWER } = await import('./60-towers')
+  G.level = 0
+  const tower = (kind: string, lvl: number) => ({ kind, lvl, def: TOWER[kind] }) as unknown as Tower
+  return { ...eco, G, tower }
+}
+
+type Ctx = Awaited<ReturnType<typeof load>>
+let c: Ctx
+
+beforeEach(async () => {
+  c = await load()
+})
+
+describe('costMul', () => {
+  it('is 1 up to level 3 and rises by 0.35 per level after', () => {
+    for (const L of [0, 1, 3]) {
+      c.G.level = L
+      expect(c.costMul()).toBe(1)
+    }
+    c.G.level = 4
+    expect(c.costMul()).toBeCloseTo(1.35)
+    c.G.level = 8
+    expect(c.costMul()).toBeCloseTo(2.75)
+    expect(c.COST_K).toBe(0.35)
+  })
+})
+
+describe('baseUpgradeCost', () => {
+  it('reads the def cost for levels 0 and 1', () => {
+    expect(c.baseUpgradeCost(c.tower('archer', 0))).toBe(90)
+    expect(c.baseUpgradeCost(c.tower('archer', 1))).toBe(140)
+  })
+
+  it('reads the path cost at level 2, default path 0', () => {
+    expect(c.baseUpgradeCost(c.tower('archer', 2))).toBe(250)
+    expect(c.baseUpgradeCost(c.tower('archer', 2), 0)).toBe(250)
+    expect(c.baseUpgradeCost(c.tower('archer', 2), 1)).toBe(230)
+  })
+
+  it('is 0 at max level', () => {
+    expect(c.baseUpgradeCost(c.tower('archer', 3))).toBe(0)
+  })
+})
+
+describe('upgradeCost', () => {
+  it('is unchanged at levels 0 to 3', () => {
+    for (const L of [0, 1, 2, 3]) {
+      c.G.level = L
+      expect(c.upgradeCost(c.tower('archer', 0))).toBe(90)
+      expect(c.upgradeCost(c.tower('archer', 1))).toBe(140)
+      expect(c.upgradeCost(c.tower('archer', 2), 0)).toBe(250)
+      expect(c.upgradeCost(c.tower('archer', 2), 1)).toBe(230)
+      expect(c.upgradeCost(c.tower('archer', 3))).toBe(0)
+    }
+  })
+
+  it('pins level 4', () => {
+    c.G.level = 4
+    expect(c.upgradeCost(c.tower('archer', 0))).toBe(120)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(190)
+    expect(c.upgradeCost(c.tower('archer', 2), 0)).toBe(340)
+    expect(c.upgradeCost(c.tower('archer', 2), 1)).toBe(310)
+    expect(c.upgradeCost(c.tower('archer', 3))).toBe(0)
+  })
+
+  it('pins level 8', () => {
+    c.G.level = 8
+    expect(c.upgradeCost(c.tower('archer', 0))).toBe(250)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(385)
+    expect(c.upgradeCost(c.tower('archer', 2), 0)).toBe(690)
+    expect(c.upgradeCost(c.tower('archer', 2), 1)).toBe(635)
+    expect(c.upgradeCost(c.tower('archer', 3))).toBe(0)
+  })
+
+  it('rounds to a multiple of 5', () => {
+    c.G.level = 4
+    expect(c.upgradeCost(c.tower('bombard', 0))).toBe(175)
+    c.G.level = 8
+    expect(c.upgradeCost(c.tower('bombard', 0))).toBe(360)
+    for (const L of [4, 5, 6, 7, 8, 9]) {
+      c.G.level = L
+      for (const kind of ['archer', 'bombard', 'spire', 'guard'])
+        for (const lvl of [0, 1, 2]) expect(c.upgradeCost(c.tower(kind, lvl))! % 5).toBe(0)
+    }
+  })
+})
+
+describe('re-export from 60-towers', () => {
+  it('exposes the same functions', async () => {
+    const t = await import('./60-towers')
+    expect(t.upgradeCost).toBe(c.upgradeCost)
+    expect(t.baseUpgradeCost).toBe(c.baseUpgradeCost)
+  })
+})
+
+describe('sellTower', () => {
+  it('refunds 60 percent of spent, rounded, and removes the tower', async () => {
+    vi.resetModules()
+    const { sellTower } = await import('./62-game')
+    const { G } = await import('./60-towers')
+    G.phase = 'play'
+    G.gold = 10
+    const sell = vi.fn<() => void>()
+    const t = { alive: true, spent: 123, sell } as never
+    G.towers = [{} as never, t]
+    expect(sellTower(t)).toBe(true)
+    expect(G.gold).toBe(10 + 74)
+    expect(sell).toHaveBeenCalledOnce()
+    expect(G.towers).toHaveLength(1)
+  })
+
+  it('ignores missing, dead, and out-of-play sells', async () => {
+    vi.resetModules()
+    const { sellTower } = await import('./62-game')
+    const { G } = await import('./60-towers')
+    G.gold = 10
+    G.phase = 'play'
+    const sell = vi.fn<() => void>()
+    expect(sellTower(null)).toBe(false)
+    expect(sellTower({ alive: false, spent: 100, sell } as never)).toBe(false)
+    G.phase = 'rise'
+    expect(sellTower({ alive: true, spent: 100, sell } as never)).toBe(false)
+    expect(G.gold).toBe(10)
+    expect(sell).not.toHaveBeenCalled()
+  })
+})

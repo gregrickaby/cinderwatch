@@ -9,7 +9,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       provider: 'v8',
-      include: ['src/00-util.ts', 'src/30-layout.ts'],
+      include: ['src/00-util.ts', 'src/30-layout.ts', 'src/63-waves.ts', 'src/64-economy.ts'],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],
       // Enforced minimums. Raising them is fine; lowering them is not.

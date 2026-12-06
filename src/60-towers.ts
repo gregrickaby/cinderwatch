@@ -54,6 +54,7 @@ import {
 } from './40-fx'
 import { KIT, SPEC, addDebris, rigHuman } from './50-rig'
 import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './61-monsters'
+import { baseUpgradeCost, upgradeCost } from './64-economy'
 import { sfx } from './86-sfx'
 import type {
   Archer,
@@ -85,6 +86,8 @@ import type {
   WorldMesh,
   XYZ,
 } from './types'
+
+export { baseUpgradeCost, upgradeCost }
 
 export const G = {
   B: null! as Board,
@@ -339,19 +342,6 @@ for (const kind of TOWER_KINDS)
     d.cost = b.cost.concat([p.cost])
     PATH_DEF[p.key] = d
   }
-const COST_K = 0.35
-function costMul() {
-  return 1 + COST_K * Math.max(0, G.level - 3)
-}
-export function baseUpgradeCost(t: Tower, pi?: number) {
-  return t.lvl < 2 ? t.def.cost[t.lvl + 1] : t.lvl === 2 ? TOWER_PATHS[t.kind]![pi || 0]!.cost : 0
-}
-export function upgradeCost(t: Tower, pi?: number) {
-  const c = baseUpgradeCost(t, pi),
-    m = costMul()
-  return m === 1 ? c : Math.round((c! * Math.round(m * 100)) / 500) * 5
-}
-
 function blueprint(kind: string, lvl4: number, path: string | null | undefined) {
   const lvl = Math.min(lvl4, 2),
     pieces: TowerPiece[] = [],
