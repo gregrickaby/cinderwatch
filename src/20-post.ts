@@ -1,14 +1,15 @@
 import * as THREE from 'three'
-import { HASH, isDesktop, setDesktopChangeHandler } from './00-util.js'
-import { SH } from './10-gfx.js'
-import { scheduleShadows } from './40-fx.js'
-import { G } from './60-towers.js'
+import { HASH, isDesktop, setDesktopChangeHandler } from './00-util'
+import { SH } from './10-gfx'
+import { scheduleShadows } from './40-fx'
+import { G } from './60-towers'
+import type { RMats, RState, RTargets } from './types'
 
-export const R = {
-  renderer: null,
-  scene: null,
-  cam: null,
-  canvas: null,
+export const R: RState = {
+  renderer: null!,
+  scene: null!,
+  cam: null!,
+  canvas: null!,
   dw: 2,
   dh: 2,
   iw: 2,
@@ -31,11 +32,11 @@ export const R = {
   focusZ: 60,
   fade: 0,
   exposure: 1.0,
-  rt: {},
-  mats: {},
-  fsScene: null,
-  fsCam: null,
-  fsMesh: null,
+  rt: {} as RTargets,
+  mats: {} as RMats,
+  fsScene: null!,
+  fsCam: null!,
+  fsMesh: null!,
   NL: 12,
   lightPos: [],
   lightCol: [],
@@ -50,7 +51,7 @@ float bayer8(vec2 a){ return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 `
 
-function fsMat(frag, uniforms) {
+function fsMat(frag: string, uniforms: Record<string, THREE.IUniform>) {
   return new THREE.ShaderMaterial({
     vertexShader: FS_VERT,
     fragmentShader: frag,
@@ -62,7 +63,7 @@ function fsMat(frag, uniforms) {
 }
 
 export function initRenderer() {
-  const canvas = (R.canvas = document.getElementById('gl'))
+  const canvas = (R.canvas = document.getElementById('gl') as HTMLCanvasElement)
   const r = (R.renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: false,
@@ -92,7 +93,7 @@ export function initRenderer() {
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
   R.fsScene = new THREE.Scene()
   R.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  R.fsMesh = new THREE.Mesh(g, null)
+  R.fsMesh = new THREE.Mesh(g, null!)
   R.fsMesh.frustumCulled = false
   R.fsScene.add(R.fsMesh)
 
@@ -301,7 +302,8 @@ export function resizeRenderer() {
   {
     const el = document.getElementById('safe'),
       cs = el ? getComputedStyle(el) : null,
-      v = (k) => (cs ? Math.round((parseFloat(cs[k]) || 0) * dpr) : 0)
+      v = (k: 'paddingLeft' | 'paddingTop' | 'paddingRight' | 'paddingBottom') =>
+        cs ? Math.round((parseFloat(cs[k]) || 0) * dpr) : 0
     R.safe = [v('paddingLeft'), v('paddingTop'), v('paddingRight'), v('paddingBottom')]
   }
   R.renderer.setSize(dw, dh, false)
@@ -325,10 +327,16 @@ export function resizeRenderer() {
   R.iw = iw
   R.ih = ih
   for (const k in R.rt) {
-    R.rt[k].dispose()
-    if (R.rt[k].depthTexture) R.rt[k].depthTexture.dispose()
+    R.rt[k as keyof RTargets].dispose()
+    if (R.rt[k as keyof RTargets].depthTexture) R.rt[k as keyof RTargets].depthTexture!.dispose()
   }
-  const mk = (w, h, type, filter, depth) => {
+  const mk = (
+    w: number,
+    h: number,
+    type: THREE.TextureDataType,
+    filter: THREE.MagnificationTextureFilter,
+    depth: boolean,
+  ) => {
     const t = new THREE.WebGLRenderTarget(w, h, {
       type,
       format: THREE.RGBAFormat,
@@ -359,12 +367,12 @@ export function resizeRenderer() {
   R.rt.bB = mk(cw, ch, HF, LI, false)
   R.rt.bB2 = mk(cw, ch, HF, LI, false)
   R.rt.final = mk(iw, ih, THREE.UnsignedByteType, LI, false)
-  const hud = document.getElementById('hud')
+  const hud = document.getElementById('hud') as HTMLCanvasElement
   hud.width = dw
   hud.height = dh
 }
 
-function fsPass(mat, target) {
+function fsPass(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) {
   R.fsMesh.material = mat
   R.renderer.setRenderTarget(target)
   R.renderer.render(R.fsScene, R.fsCam)
@@ -380,70 +388,75 @@ export function renderFrame() {
   scheduleShadows(G.phase === 'crumble' || G.phase === 'rise')
   r.setRenderTarget(T.scene)
   r.render(R.scene, cam)
-  const px = M.atmo.uniforms.uPx.value.set(1 / R.iw, 1 / R.ih)
+  const px = M.atmo.uniforms.uPx!.value.set(1 / R.iw, 1 / R.ih)
   let u = M.atmo.uniforms
-  u.tColor.value = T.scene.texture
-  u.tDepth.value = T.scene.depthTexture
+  u.tColor!.value = T.scene.texture
+  u.tDepth!.value = T.scene.depthTexture
   _ivp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert()
-  u.uInvVP.value.copy(_ivp)
-  cam.getWorldDirection(u.uCamDir.value)
-  u.uAO.value.y = 0.85 / R.px
-  u.uWind.value.set(SH.uTime.value * 0.05, SH.uTime.value * 0.021)
+  u.uInvVP!.value.copy(_ivp)
+  cam.getWorldDirection(u.uCamDir!.value)
+  u.uAO!.value.y = 0.85 / R.px
+  u.uWind!.value.set(SH.uTime.value * 0.05, SH.uTime.value * 0.021)
   fsPass(M.atmo, T.atmo)
   u = M.dof.uniforms
-  u.tColor.value = T.atmo.texture
-  u.tDepth.value = T.scene.depthTexture
-  u.uPx.value.copy(px)
+  u.tColor!.value = T.atmo.texture
+  u.tDepth!.value = T.scene.depthTexture
+  u.uPx!.value.copy(px)
   const zr = cam.far - cam.near
   const dsc = R.dofScale || 1,
     dk = isDesktop()
-  u.uDof.value.set(
+  u.uDof!.value.set(
     (R.focusZ - cam.near) / zr,
     (3.2 * dsc) / zr,
     (11.5 * dsc) / zr,
     HASH.nodof || R.lite ? 0.6 : Math.max(2, Math.min(R.ih, R.iw * 1.6) * 0.0145) * (dk ? 0.5 : 1),
   )
   const nd = R.dofD || 20
-  u.uNear.value.set(Math.max(4 * dsc, 0.55 * nd) / zr, Math.max(6, nd) / zr, 0.6, R.opt ? 0.25 : -1)
+  u.uNear!.value.set(
+    Math.max(4 * dsc, 0.55 * nd) / zr,
+    Math.max(6, nd) / zr,
+    0.6,
+    R.opt ? 0.25 : -1,
+  )
   fsPass(M.dof, T.dof)
   u = M.bright.uniforms
-  u.tColor.value = T.dof.texture
-  u.uPx.value.copy(px)
+  u.tColor!.value = T.dof.texture
+  u.uPx!.value.copy(px)
   fsPass(M.bright, T.bA)
   u = M.blur.uniforms
-  u.tColor.value = T.bA.texture
-  u.uDir.value.set(1 / T.bA.width, 0)
+  u.tColor!.value = T.bA.texture
+  u.uDir!.value.set(1 / T.bA.width, 0)
   fsPass(M.blur, T.bA2)
-  u.tColor.value = T.bA2.texture
-  u.uDir.value.set(0, 1 / T.bA.height)
+  u.tColor!.value = T.bA2.texture
+  u.uDir!.value.set(0, 1 / T.bA.height)
   fsPass(M.blur, T.bA)
-  u.tColor.value = T.bA.texture
-  u.uDir.value.set(1 / T.bB.width, 0)
+  u.tColor!.value = T.bA.texture
+  u.uDir!.value.set(1 / T.bB.width, 0)
   fsPass(M.blur, T.bB2)
-  u.tColor.value = T.bB2.texture
-  u.uDir.value.set(0, 1 / T.bB.height)
+  u.tColor!.value = T.bB2.texture
+  u.uDir!.value.set(0, 1 / T.bB.height)
   fsPass(M.blur, T.bB)
-  u.tColor.value = T.bB.texture
-  u.uDir.value.set(1.6 / T.bB.width, 0)
+  u.tColor!.value = T.bB.texture
+  u.uDir!.value.set(1.6 / T.bB.width, 0)
   fsPass(M.blur, T.bB2)
-  u.tColor.value = T.bB2.texture
-  u.uDir.value.set(0, 1.6 / T.bB.height)
+  u.tColor!.value = T.bB2.texture
+  u.uDir!.value.set(0, 1.6 / T.bB.height)
   fsPass(M.blur, T.bB)
   u = M.comp.uniforms
-  u.tColor.value = T.dof.texture
-  u.tBloomA.value = T.bA.texture
-  u.tBloomB.value = T.bB.texture
-  u.uGrade.value.x = R.exposure
-  u.uGrade.value.w = R.fade
-  u.uRes.value.set(R.iw, R.ih)
-  u.uDA.value = dk ? 0.5 : 1
+  u.tColor!.value = T.dof.texture
+  u.tBloomA!.value = T.bA.texture
+  u.tBloomB!.value = T.bB.texture
+  u.uGrade!.value.x = R.exposure
+  u.uGrade!.value.w = R.fade
+  u.uRes!.value.set(R.iw, R.ih)
+  u.uDA!.value = dk ? 0.5 : 1
   fsPass(M.comp, T.final)
   u = M.up.uniforms
-  u.tColor.value = T.final.texture
-  u.uTex.value.set(R.iw, R.ih)
-  u.uOut.value.set(R.dw, R.dh)
-  u.uSeed.value = ((SH.uTime.value * 60) % 1000) * 7.13
-  u.uGrain.value = dk ? 0.02 : 0.035
+  u.tColor!.value = T.final.texture
+  u.uTex!.value.set(R.iw, R.ih)
+  u.uOut!.value.set(R.dw, R.dh)
+  u.uSeed!.value = ((SH.uTime.value * 60) % 1000) * 7.13
+  u.uGrain!.value = dk ? 0.02 : 0.035
   fsPass(M.up, null)
 }
 

@@ -1,6 +1,7 @@
-import { PI, TAU, angDamp, clamp, damp, dist2, lerp, rnd, rr, sat, swapRemove } from './00-util.js'
-import { PATH_STEP, ROAD_HALF } from './30-layout.js'
-import { pathAt, pathNear } from './31-terrain.js'
+import type * as THREE from 'three'
+import { PI, TAU, angDamp, clamp, damp, dist2, lerp, rnd, rr, sat, swapRemove } from './00-util'
+import { PATH_STEP, ROAD_HALF } from './30-layout'
+import { pathAt, pathNear } from './31-terrain'
 import {
   FX,
   LT,
@@ -15,24 +16,16 @@ import {
   fxTimed,
   lightFlash,
   removeFlame,
-} from './40-fx.js'
-import {
-  KIT,
-  RIGOUT,
-  SPEC,
-  addDebris,
-  rigBat,
-  rigHuman,
-  rigRat,
-  rigSlime,
-  shatter,
-} from './50-rig.js'
-import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './51-bestiary.js'
-import { G, _ap, _tm, _tq, _ts, _tv } from './60-towers.js'
-import { UI } from './72-ui.js'
-import { CAM, sfx } from './90-main.js'
+} from './40-fx'
+import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatter } from './50-rig'
+import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './51-bestiary'
+import { G, type Tower, _ap, _tm, _tq, _ts, _tv } from './60-towers'
+import { UI } from './72-ui'
+import { CAM } from './84-cam-state'
+import { sfx } from './86-sfx'
+import type { Footman, MonDef, Monster, PathOut, XYZ } from './types'
 
-export const MON = {
+export const MON: Record<string, MonDef> = {
   skel: {
     name: 'Skeleton',
     hp: 34,
@@ -568,16 +561,26 @@ export const MON = {
   },
 }
 
-export function spawnMonster(type, o = {}) {
+export function spawnMonster(
+  type: string,
+  o: {
+    hpMul?: number
+    s?: number
+    lat?: number
+    spdMul?: number
+    radMul?: number
+    pop?: number
+  } = {},
+) {
   const B = G.B,
-    def = MON[type],
+    def = MON[type]!,
     hpMul = o.hpMul || 1,
     bt = B.bio.tints
-  const m = {
+  const m: Monster = {
     type,
     def,
-    hp: def.hp * hpMul,
-    maxHp: def.hp * hpMul,
+    hp: def!.hp * hpMul,
+    maxHp: def!.hp * hpMul,
     s: o.s === undefined ? 0.7 + rnd() * 0.5 : o.s,
     lat: o.lat === undefined ? rr(-0.85, 0.85) : o.lat,
     x: 0,
@@ -586,8 +589,8 @@ export function spawnMonster(type, o = {}) {
     yaw: 0,
     ph: rnd() * 6,
     mv: 1,
-    vf: def.spd,
-    spdNow: def.spd,
+    vf: def!.spd,
+    spdNow: def!.spd,
     spdMul: rr(0.93, 1.07) * (o.spdMul || 1),
     slowT: 0,
     slowF: 0,
@@ -603,14 +606,14 @@ export function spawnMonster(type, o = {}) {
     ks: 0,
     kl: 0,
     hop: rnd(),
-    rad: def.rad * (o.radMul || 1),
-    mass: def.mass,
-    hitH: def.hitH,
-    scale: def.scale * rr(0.95, 1.05),
-    fly: !!def.fly,
+    rad: def!.rad * (o.radMul || 1),
+    mass: def!.mass,
+    hitH: def!.hitH,
+    scale: def!.scale * rr(0.95, 1.05),
+    fly: !!def!.fly,
     torch: false,
     flame: null,
-    tint: (bt && bt[type]) || def.tint || null,
+    tint: (bt && bt[type]) || def!.tint || null,
     men: 0,
     struck: false,
     step: 0,
@@ -630,8 +633,8 @@ export function spawnMonster(type, o = {}) {
     gT: rnd() * 4,
     cast: 0,
     sumN: 0,
-    sumT: def.summon ? def.summon.every * rr(0.45, 0.7) : 0,
-    stT: def.stomp ? def.stomp.every * 0.6 : 0,
+    sumT: def!.summon ? def!.summon.every * rr(0.45, 0.7) : 0,
+    stT: def!.stomp ? def!.stomp.every * 0.6 : 0,
     rage: false,
   }
   m.home = m.lane = m.lat
@@ -646,9 +649,9 @@ export function spawnMonster(type, o = {}) {
     m.lI = 26
   }
   if (type === 'skel') m.tint = rnd() < 0.3 ? [0.9, 0.86, 0.74] : null
-  if (def.glow) {
+  if (def!.glow) {
     m.glowL = true
-    m.lI = def.glow
+    m.lI = def!.glow
     m.lCol = B.bio.wispHex || 0xb0a0ff
   }
   if (m.fly) {
@@ -657,8 +660,8 @@ export function spawnMonster(type, o = {}) {
     m.z = c.z + rr(-1, 1)
     m.y = c.y + 2.2
     m.s = c.s + rr(0, 0.6)
-    m.alt = rr(def.alt[0], def.alt[1])
-    m.side = rr(-1.1, 1.1) * (def.glow ? 1.4 : 1)
+    m.alt = rr(def!.alt![0], def!.alt![1])
+    m.side = rr(-1.1, 1.1) * (def!.glow ? 1.4 : 1)
     m.vis = true
   } else {
     const p = pathAt(B, m.s, _ap)
@@ -670,7 +673,7 @@ export function spawnMonster(type, o = {}) {
   G.mons.push(m)
   return m
 }
-export function removeMonster(m) {
+export function removeMonster(m: Monster) {
   m.dead = true
   m.alive = false
   if (m.flame) {
@@ -682,7 +685,7 @@ export function removeMonster(m) {
   }
 }
 
-export function slowMonster(m, f, t) {
+export function slowMonster(m: Monster, f: number, t: number) {
   if (m.def.boss) {
     f *= 0.4
     t *= 0.6
@@ -691,7 +694,15 @@ export function slowMonster(m, f, t) {
   m.slowF = Math.max(m.slowF, f)
   m.slowT = Math.max(m.slowT, t)
 }
-export function hitMonster(m, dmg, kind, dx, dz, tower, pierce = 0) {
+export function hitMonster(
+  m: Monster,
+  dmg: number,
+  kind: string,
+  dx: number,
+  dz: number,
+  tower: Tower | null,
+  pierce = 0,
+) {
   if (m.dead || m.hp <= 0) return false
   if (m.eth) {
     if (kind === 'arrow' || kind === 'sword') {
@@ -741,7 +752,7 @@ export function hitMonster(m, dmg, kind, dx, dz, tower, pierce = 0) {
   }
   return false
 }
-export function burnMonster(m, dmg, tower, kind) {
+export function burnMonster(m: Monster, dmg: number, tower: Tower, kind: string) {
   if (m.dead || m.hp <= 0 || m.dying) return
   m.hp -= dmg
   m.hitAt = G.t
@@ -752,14 +763,14 @@ export function burnMonster(m, dmg, tower, kind) {
   }
   if (m.hp <= 0) killMonster(m, kind, 0, 0, tower)
 }
-export function poisonMonster(m, dps, t, tower) {
-  if (dps >= (m.poisonD || 0) || m.poisonT < 0.5) {
+export function poisonMonster(m: Monster, dps: number, t: number, tower: Tower | null) {
+  if (dps >= (m.poisonD || 0) || m.poisonT! < 0.5) {
     m.poisonD = dps
     m.poisonBy = tower
   }
   m.poisonT = Math.max(m.poisonT || 0, t)
 }
-function dropCoins(x, y, z, bounty, n) {
+function dropCoins(x: number, y: number, z: number, bounty: number, n: number) {
   G.gold += bounty
   const each = bounty / n
   for (let i = 0; i < n; i++) {
@@ -783,7 +794,7 @@ function dropCoins(x, y, z, bounty, n) {
     else UI.goldShown += each
   }
 }
-function blastAround(m, ex) {
+function blastAround(m: Monster, ex: NonNullable<MonDef['explode']>) {
   fxExplosion(m.x, m.y + 0.3, m.z, 0.62)
   sfx('explode', m.x, m.z, 0.8, rnd())
   for (const o of G.mons) {
@@ -810,7 +821,7 @@ function blastAround(m, ex) {
     }
   }
 }
-function killMonster(m, kind, dx, dz, tower) {
+function killMonster(m: Monster, kind: string, dx: number, dz: number, tower: Tower | null) {
   const B = G.B,
     def = m.def,
     t = m.type,
@@ -978,7 +989,7 @@ function killMonster(m, kind, dx, dz, tower) {
   removeMonster(m)
   if (def.explode) blastAround(m, def.explode)
 }
-function finishBoss(m) {
+function finishBoss(m: Monster) {
   G.slain++
   G.waveKills++
   shatter((e) => rigMonster(e), m, [0, 2.5, 0], { spread: 3.4, up: 1.5, life: 1.5, hold: 0.25 })
@@ -995,11 +1006,11 @@ function finishBoss(m) {
 const SKEL_EYE = [0.058, 0.185, 0.152, 0.07],
   OGRE_EYE = [0.055, 0.125, 0.15, 0.06],
   BUG_EYE = [0.05, 0.055, 0.19, 0.035]
-const RIGS = {
+const RIGS: Record<string, (m: Monster) => THREE.Matrix4> = {
   skel(m) {
     m.weapon = KIT.item.sword
     m.shamble = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   knight(m) {
     m.weapon = KIT.item.sword
@@ -1007,19 +1018,19 @@ const RIGS = {
     m.shield = KIT.item.shieldR
     m.helm = true
     m.plate = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   giant(m) {
     m.weapon = KIT.item.greatsword
     m.wScale = 1.1
     m.heavy = true
-    return rigHuman(KIT.giant, SPEC.skel, m)
+    return rigHuman(KIT.giant, SPEC.skel!, m)
   },
   ogre(m) {
     m.weapon = KIT.item.club
     m.wScale = 1.2
     m.heavy = true
-    return rigHuman(KIT.ogre, SPEC.ogre, m)
+    return rigHuman(KIT.ogre, SPEC.ogre!, m)
   },
   rat: rigRat,
   bat: (m) => rigBat(m),
@@ -1027,49 +1038,49 @@ const RIGS = {
   slimelet: rigSlime,
   ghoul(m) {
     m.claw = true
-    return rigHuman(KIT.ogre, SPEC.ogre, m)
+    return rigHuman(KIT.ogre, SPEC.ogre!, m)
   },
   brute(m) {
     m.weapon = KIT.item.club
     m.wScale = 1.1
     m.heavy = true
-    return rigHuman(KIT.ogre, SPEC.ogre, m)
+    return rigHuman(KIT.ogre, SPEC.ogre!, m)
   },
   jotun(m) {
     m.weapon = KIT.item.iceclub
     m.wScale = 1.3
     m.heavy = true
-    return rigHuman(KIT.ogre, SPEC.ogre, m)
+    return rigHuman(KIT.ogre, SPEC.ogre!, m)
   },
   golem(m) {
     m.heavy = true
-    return rigHuman(KIT.golem, SPEC.golem, m)
+    return rigHuman(KIT.golem, SPEC.golem!, m)
   },
   colossus(m) {
     m.heavy = true
-    return rigHuman(KIT.golem, SPEC.golem, m)
+    return rigHuman(KIT.golem, SPEC.golem!, m)
   },
   necro(m) {
     m.weapon = KIT.item.staff
     m.staff = true
     m.hood = true
     m.robe = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   drummer(m) {
     m.weapon = KIT.item.stick
     m.drum = true
     m.standard = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   bomber(m) {
     m.keg = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   mummy(m) {
     m.shamble = true
     m.wraps = true
-    return rigHuman(KIT.skel, SPEC.skel, m)
+    return rigHuman(KIT.skel, SPEC.skel!, m)
   },
   king(m) {
     m.weapon = KIT.item.khopesh
@@ -1077,7 +1088,7 @@ const RIGS = {
     m.heavy = true
     m.crown = true
     m.wraps = true
-    return rigHuman(KIT.giant, SPEC.skel, m)
+    return rigHuman(KIT.giant, SPEC.skel!, m)
   },
   spider: rigSpider,
   scarab: rigSpider,
@@ -1089,10 +1100,10 @@ const RIGS = {
   wisp: rigWisp,
   gargoyle: (m) => rigBat(m, KIT.garg, 0.1, 0.06),
 }
-export function rigMonster(m) {
-  return RIGS[m.type](m)
+export function rigMonster(m: Monster) {
+  return RIGS[m.type]!(m)
 }
-const EYES = {
+const EYES: Record<string, number[] | null> = {
   skel: SKEL_EYE,
   knight: SKEL_EYE,
   giant: [0.058, 0.185, 0.152, 0.075],
@@ -1121,7 +1132,7 @@ const EYES = {
   gargoyle: [0.045, 0.15, 0.28, 0.045],
   wisp: null,
 }
-export function drawMonster(m, t) {
+export function drawMonster(m: Monster, t: number) {
   const M = rigMonster(m),
     ey = EYES[m.type],
     c = m.def.eye,
@@ -1130,18 +1141,18 @@ export function drawMonster(m, t) {
     ty = m.type
   if (ey) {
     for (const sg of [-1, 1]) {
-      _tv.set(sg * ey[0], ey[1], ey[2]).applyMatrix4(M)
+      _tv.set(sg * ey[0]!, ey[1]!, ey[2]!).applyMatrix4(M)
       FX.add.push(
         _tv.x,
         _tv.y,
         _tv.z,
-        ey[3] * sc * 1.5,
-        ey[3] * sc * 1.5,
+        ey[3]! * sc * 1.5,
+        ey[3]! * sc * 1.5,
         0,
         0,
-        c[0],
-        c[1],
-        c[2],
+        c[0]!,
+        c[1]!,
+        c[2]!,
         tw,
         0,
         0,
@@ -1149,18 +1160,18 @@ export function drawMonster(m, t) {
         0,
       )
     }
-    _tv.set(0, ey[1], ey[2]).applyMatrix4(M)
+    _tv.set(0, ey[1]!, ey[2]!).applyMatrix4(M)
     FX.add.push(
       _tv.x,
       _tv.y,
       _tv.z,
-      ey[3] * sc * 9,
-      ey[3] * sc * 9,
+      ey[3]! * sc * 9,
+      ey[3]! * sc * 9,
       0,
       0,
-      c[0] * 0.3,
-      c[1] * 0.3,
-      c[2] * 0.3,
+      c[0]! * 0.3,
+      c[1]! * 0.3,
+      c[2]! * 0.3,
       0.5 * tw,
       2,
       0,
@@ -1236,9 +1247,9 @@ export function drawMonster(m, t) {
         3.2 * m.cast * sc,
         0,
         0,
-        g[0],
-        g[1],
-        g[2],
+        g[0]!,
+        g[1]!,
+        g[2]!,
         0.28 * m.cast,
         2,
         0,
@@ -1296,14 +1307,14 @@ export function drawMonster(m, t) {
     })
 }
 
-export function spawnFootman(tower) {
+export function spawnFootman(tower: Tower) {
   const d = tower.def,
     lvl = tower.lvl,
-    door = tower.w(tower.mounts.door, {})
+    door = tower.w(tower.mounts.door, {} as XYZ)
   const used = tower.men.map((f) => f.slot)
   let slot = 0
   while (used.includes(slot)) slot++
-  const f = {
+  const f: Footman = {
     isMan: true,
     tower,
     slot,
@@ -1316,9 +1327,9 @@ export function spawnFootman(tower) {
     atk: -1,
     flinch: 0,
     flash: 0,
-    hp: d.hp[lvl],
-    maxHp: d.hp[lvl],
-    dmg: d.dmg[lvl],
+    hp: d.hp![lvl]!,
+    maxHp: d.hp![lvl]!,
+    dmg: d.dmg[lvl]!,
     rad: 0.26,
     mass: 7,
     s: tower.pad.s,
@@ -1354,7 +1365,7 @@ export function spawnFootman(tower) {
   G.men.push(f)
   return f
 }
-function footmanPath(f, tw) {
+function footmanPath(f: Footman, tw: Tower) {
   const d = tw.def
   f.knight = tw.path === 'knights'
   f.swift = !!d.swift
@@ -1363,7 +1374,7 @@ function footmanPath(f, tw) {
   f.scale = (0.9 + Math.min(tw.lvl, 2) * 0.05) * (f.knight ? 1.08 : f.swift ? 0.94 : 1)
   f.tint = f.knight ? [0.92, 0.95, 1.05] : f.swift ? [0.5, 0.46, 0.58] : null
 }
-function killFootman(f, dx, dz) {
+function killFootman(f: Footman, dx: number, dz: number) {
   f.dead = true
   f.alive = false
   f.gone = true
@@ -1373,24 +1384,24 @@ function killFootman(f, dx, dz) {
     f.flame = null
   }
   dressFootman(f)
-  shatter((e) => rigHuman(KIT.foot, SPEC.foot, e), f, [(dx || 0) * 1.6, 0.8, (dz || 0) * 1.6], {
+  shatter((e) => rigHuman(KIT.foot, SPEC.foot!, e), f, [(dx || 0) * 1.6, 0.8, (dz || 0) * 1.6], {
     spread: 0.9,
     life: 0.8,
   })
   fxDust(f.x, f.y + 0.1, f.z, 3, 0.5, { a: 0.35 })
   sfx('footmanDie', f.x, f.z, 0.8)
 }
-function slotPos(f, out) {
+function slotPos(f: Footman, out: PathOut) {
   const B = G.B,
-    n = f.tower.def.n[f.tower.lvl],
-    lat = (n === 2 ? [-0.48, 0.48] : [-0.66, 0, 0.66])[f.slot % n] || 0
+    n = f.tower.def.n![f.tower.lvl],
+    lat = (n === 2 ? [-0.48, 0.48] : [-0.66, 0, 0.66])[f.slot % n!] || 0
   const p = pathAt(B, f.tower.pad.s, out)
   p.x += -p.tz * lat
   p.z += p.tx * lat
   return p
 }
 const _fp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 }
-function footmanThink(f, dt) {
+function footmanThink(f: Footman, dt: number) {
   const B = G.B,
     tw = f.tower
   f.age += dt
@@ -1398,9 +1409,9 @@ function footmanThink(f, dt) {
     f.lvlUp = false
     const d = tw.def,
       r = f.hp / f.maxHp
-    f.maxHp = d.hp[tw.lvl]
+    f.maxHp = d.hp![tw.lvl]!
     f.hp = f.maxHp * Math.max(r, 0.6)
-    f.dmg = d.dmg[tw.lvl]
+    f.dmg = d.dmg[tw.lvl]!
     footmanPath(f, tw)
   }
   if (!tw.alive) f.leave = true
@@ -1505,9 +1516,9 @@ function footmanThink(f, dt) {
   f.s = q.s
   f.lat = q.lat
   f.onRoad = Math.abs(q.lat) < ROAD_HALF + 0.3
-  f.y = f.onRoad ? B.py[q.i] + 0.03 : B.heightAt(f.x, f.z)
+  f.y = f.onRoad ? B.py[q.i]! + 0.03 : B.heightAt(f.x, f.z)
 }
-function strike(a, b, dmg, byMan) {
+function strike(a: Monster | Footman, b: Monster | Footman, dmg: number, byMan: boolean) {
   const dx = b.x - a.x,
     dz = b.z - a.z,
     l = Math.hypot(dx, dz) || 1,
@@ -1538,14 +1549,14 @@ function strike(a, b, dmg, byMan) {
       { rot },
     )
   if (byMan) {
-    const metal = !!b.def.armor || (b.def.death === 'bones' && rnd() < 0.4)
+    const metal = !!b.def!.armor || (b.def!.death === 'bones' && rnd() < 0.4)
     fxSparks(b.x - (dx / l) * b.rad, my, b.z - (dz / l) * b.rad, metal ? 7 : 3, 3.6, 3, 2.3, 1.2, {
       size: 0.055,
       grav: 7,
     })
     sfx(metal ? 'clash' : 'slash', mx, mz, 0.7, rnd())
-    hitMonster(b, dmg, a.swift ? 'shadow' : 'sword', dx / l, dz / l, a.tower)
-    a.tower.recent += dmg * 0.5
+    hitMonster(b as Monster, dmg, a.swift ? 'shadow' : 'sword', dx / l, dz / l, a.tower!)
+    a.tower!.recent += dmg * 0.5
   } else {
     if (big) {
       fxDust(b.x, b.y + 0.1, b.z, 10, 1.4, { speed: 3 })
@@ -1571,32 +1582,32 @@ function strike(a, b, dmg, byMan) {
         })
         if (f === b) sfx('clash', mx, mz, 0.6, rnd())
       } else if (f === b) sfx('slash', mx, mz, 0.55, rnd())
-      if (f.hp <= 0) killFootman(f, dx / l, dz / l)
+      if (f.hp <= 0) killFootman(f as Footman, dx / l, dz / l)
     }
   }
 }
-function dressFootman(f) {
+function dressFootman(f: Footman) {
   const I = KIT.item
   f.wScale = 1
   f.helm = f.plate = f.ahood = false
   if (f.knight) {
-    f.weapon = I.blade
+    f.weapon = I.blade!
     f.wScale = 1.12
-    f.shield = f.torch ? null : I.shieldR
+    f.shield = f.torch ? null : I.shieldR!
     f.helm = true
     f.plate = true
   } else if (f.swift) {
-    f.weapon = I.dagger
-    f.shield = f.torch ? null : I.dagger
+    f.weapon = I.dagger!
+    f.shield = f.torch ? null : I.dagger!
     f.ahood = true
   } else {
-    f.weapon = I.blade
-    f.shield = f.torch ? null : I.shieldH
+    f.weapon = I.blade!
+    f.shield = f.torch ? null : I.shieldH!
   }
 }
-export function drawFootman(f) {
+export function drawFootman(f: Footman) {
   dressFootman(f)
-  rigHuman(KIT.foot, SPEC.foot, f)
+  rigHuman(KIT.foot, SPEC.foot!, f)
   if (f.torch && f.flame) {
     const p = RIGOUT.torch
     f.flame.x = p.x
@@ -1617,8 +1628,8 @@ export function drawFootman(f) {
     })
 }
 
-const _units = []
-export function updateUnits(dt) {
+const _units: (Monster | Footman)[] = []
+export function updateUnits(dt: number) {
   const B = G.B,
     mons = G.mons,
     men = G.men,
@@ -1626,12 +1637,12 @@ export function updateUnits(dt) {
     maxLatBase = ROAD_HALF + 0.04
   for (let i = men.length - 1; i >= 0; i--) {
     const f = men[i]
-    if (f.gone) {
+    if (f!.gone) {
       swapRemove(men, i)
       continue
     }
-    footmanThink(f, dt)
-    if (f.gone) swapRemove(men, i)
+    footmanThink(f!, dt)
+    if (f!.gone) swapRemove(men, i)
   }
   _units.length = 0
   for (const m of mons) {
@@ -1654,14 +1665,14 @@ export function updateUnits(dt) {
       m.slowT -= dt
       if (m.slowT <= 0) m.slowF = 0
     }
-    if (m.poisonT > 0 && !m.dying) {
-      m.poisonT -= dt
+    if (m.poisonT! > 0 && !m.dying) {
+      m.poisonT! -= dt
       const pb = m.poisonBy && m.poisonBy.alive ? m.poisonBy : null
-      m.hp -= m.poisonD * dt
+      m.hp -= m.poisonD! * dt
       m.hitAt = G.t
       if (pb) {
-        pb.dealt += m.poisonD * dt
-        pb.recent += m.poisonD * dt
+        pb.dealt += m.poisonD! * dt
+        pb.recent += m.poisonD! * dt
       }
       if ((m.vis || m.fly) && rnd() < dt * 7)
         fxPart(
@@ -1809,12 +1820,12 @@ export function updateUnits(dt) {
     else if (!def.ghost)
       for (let j = 0; j < nu; j++) {
         const o = U[j]
-        if (o === m || (def.slip && o.isMan)) continue
-        const ds = o.s - m.s
-        if (ds <= 0 || ds > 1.7 + m.rad + o.rad) continue
-        if (Math.abs(o.lat - m.lat) > (m.rad + o.rad) * 0.92) continue
-        const gap = ds - (m.rad + o.rad),
-          lim = Math.max(0, (o.vf || 0) + gap * 2.6)
+        if (o === m || (def.slip && o!.isMan)) continue
+        const ds = o!.s - m.s
+        if (ds <= 0 || ds > 1.7 + m.rad + o!.rad) continue
+        if (Math.abs(o!.lat - m.lat) > (m.rad + o!.rad) * 0.92) continue
+        const gap = ds - (m.rad + o!.rad),
+          lim = Math.max(0, (o!.vf || 0) + gap * 2.6)
         if (lim < v) {
           v = lim
           obstacle = o
@@ -1834,9 +1845,9 @@ export function updateUnits(dt) {
           for (let j = 0; j < nu && free; j++) {
             const o = U[j]
             if (o === m) continue
-            const ds = o.s - m.s
-            if (ds < -0.5 - o.rad || ds > 1.3 + o.rad) continue
-            if (Math.abs(o.lat - cand) < (m.rad + o.rad) * 0.97) free = false
+            const ds = o!.s - m.s
+            if (ds < -0.5 - o!.rad || ds > 1.3 + o!.rad) continue
+            if (Math.abs(o!.lat - cand) < (m.rad + o!.rad) * 0.97) free = false
           }
           if (free) {
             m.lane = cand
@@ -1844,7 +1855,7 @@ export function updateUnits(dt) {
           }
         }
       } else m.laneT -= dt
-    } else if (!obstacle) m.lane = damp(m.lane, m.home, 0.25, dt)
+    } else if (!obstacle) m.lane = damp(m.lane!, m.home!, 0.25, dt)
     m.vf = v
     m.spdNow = damp(m.spdNow, want * (m.foe ? (def.boss ? 0.55 : 0) : 1), 3, dt)
     const kd = Math.exp(-7 * dt)
@@ -1852,7 +1863,7 @@ export function updateUnits(dt) {
     m.lat += m.kl * dt
     m.ks *= kd
     m.kl *= kd
-    m.lat += clamp(m.lane - m.lat, -1.3 * dt, 1.3 * dt)
+    m.lat += clamp(m.lane! - m.lat, -1.3 * dt, 1.3 * dt)
     m.lat = clamp(m.lat, -maxLat, maxLat)
     m.s = Math.max(0.3, m.s)
     const moved = v * dt
@@ -1918,35 +1929,35 @@ export function updateUnits(dt) {
   }
   for (let i = 0; i < nu; i++) {
     const a = U[i]
-    if (a.dead) continue
+    if (a!.dead) continue
     for (let j = i + 1; j < nu; j++) {
       const b = U[j]
-      if (b.dead) continue
-      const dx = b.x - a.x,
-        dz = b.z - a.z,
-        rs = a.rad + b.rad,
+      if (b!.dead) continue
+      const dx = b!.x - a!.x,
+        dz = b!.z - a!.z,
+        rs = a!.rad + b!.rad,
         d2 = dx * dx + dz * dz
       if (d2 >= rs * rs || d2 < 1e-6) continue
       const d = Math.sqrt(d2),
         ov = (rs - d) * 0.6,
-        ma = a.isMan ? (a.target ? 9 : 4) : a.mass,
-        mb = b.isMan ? (b.target ? 9 : 4) : b.mass,
+        ma = a!.isMan ? (a!.target ? 9 : 4) : a!.mass,
+        mb = b!.isMan ? (b!.target ? 9 : 4) : b!.mass,
         wa = mb / (ma + mb),
         wb = ma / (ma + mb)
-      a.x -= (dx / d) * ov * wa
-      a.z -= (dz / d) * ov * wa
-      b.x += (dx / d) * ov * wb
-      b.z += (dz / d) * ov * wb
+      a!.x -= (dx / d) * ov * wa
+      a!.z -= (dz / d) * ov * wa
+      b!.x += (dx / d) * ov * wb
+      b!.z += (dz / d) * ov * wb
     }
   }
   for (const m of mons) {
     if (m.dead || m.fly) continue
-    const dx = m.x - m._x0,
-      dz = m.z - m._z0,
+    const dx = m.x - m._x0!,
+      dz = m.z - m._z0!,
       maxLat = Math.max(0, maxLatBase - m.rad * 0.7)
     if (dx || dz) {
-      m.s = Math.max(0.3, m.s + clamp(dx * m._tx + dz * m._tz, -0.12, 0.12))
-      m.lat = clamp(m.lat + (-dx * m._tz + dz * m._tx), -maxLat, maxLat)
+      m.s = Math.max(0.3, m.s + clamp(dx * m._tx! + dz * m._tz!, -0.12, 0.12))
+      m.lat = clamp(m.lat + (-dx * m._tz! + dz * m._tx!), -maxLat, maxLat)
     }
     const p = pathAt(B, m.s, _ap)
     m.x = p.x - p.tz * m.lat
@@ -1962,7 +1973,7 @@ export function updateUnits(dt) {
     if (m.pop > 0) m.pop = Math.max(0, m.pop - dt * 3)
   }
 }
-function updateBat(m, dt) {
+function updateBat(m: Monster, dt: number) {
   const B = G.B,
     b = B.beacon,
     def = m.def,
@@ -1971,15 +1982,15 @@ function updateBat(m, dt) {
   const f = clamp(m.s / PATH_STEP, 0, B.n - 1.001),
     i = Math.floor(f),
     u = f - i,
-    dxp = B.ax[i + 1] - B.ax[i],
-    dzp = B.az[i + 1] - B.az[i],
+    dxp = B.ax[i + 1]! - B.ax[i]!,
+    dzp = B.az[i + 1]! - B.az[i]!,
     dl = Math.hypot(dxp, dzp) || 1
   const lat =
-      m.side + Math.sin(G.t * (def.glow ? 2.6 : 1.7) + m.lseed * 3) * (def.glow ? 0.7 : 0.45),
+      m.side! + Math.sin(G.t * (def.glow ? 2.6 : 1.7) + m.lseed * 3) * (def.glow ? 0.7 : 0.45),
     e = sat((m.s - (B.L - 6)) / 6),
     e2 = e * e * (3 - 2 * e)
-  const tx = lerp(lerp(B.ax[i], B.ax[i + 1], u) - (dzp / dl) * lat, b.x, e2),
-    tz = lerp(lerp(B.az[i], B.az[i + 1], u) + (dxp / dl) * lat, b.z, e2)
+  const tx = lerp(lerp(B.ax[i]!, B.ax[i + 1]!, u) - (dzp / dl) * lat, b.x, e2),
+    tz = lerp(lerp(B.az[i]!, B.az[i + 1]!, u) + (dxp / dl) * lat, b.z, e2)
   let vx = (tx - m.x) * 4,
     vz = (tz - m.z) * 4
   const sp = Math.hypot(vx, vz),
@@ -1999,16 +2010,16 @@ function updateBat(m, dt) {
     if (t.alive && dist2(t.x, t.z, m.x + m.vx * 0.3, m.z + m.vz * 0.3) < 3.2)
       top = Math.max(top, t.y + (t.mounts ? t.mounts.top : 2.5) + 0.4)
   let wantY =
-    Math.max(ground + m.alt, lerp(ground + m.alt, top + (def.glow ? 0.45 : 0.7), k)) +
+    Math.max(ground + m.alt!, lerp(ground + m.alt!, top + (def.glow ? 0.45 : 0.7), k)) +
     (def.glow ? Math.sin(G.t * 2.3 + m.lseed * 5) * 0.3 : 0)
   wantY = lerp(wantY, b.y - 0.2, e2 * e2)
   m.y = damp(m.y, wantY, wantY > m.y ? 5 : 2.2, dt)
   if (sp > 0.05) m.yaw = angDamp(m.yaw, Math.atan2(m.vx, m.vz), 8, dt)
-  m.ph += dt * def.flap
+  m.ph += dt * def.flap!
   m.prog = (m.s / B.L) * 0.98
   if (e >= 1 && (dist2(b.x, b.z, m.x, m.z) < 0.8 || (m.endT = (m.endT || 0) + dt) > 3)) leak(m)
 }
-function leak(m) {
+function leak(m: Monster) {
   const B = G.B,
     n = m.def.lives
   G.lives = Math.max(0, G.lives - n)

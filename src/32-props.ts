@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { C, HPI, PI, TAU, clamp, dist2, lerp, mixC, mulC } from './00-util.js'
+import { C, HPI, PI, TAU, clamp, dist2, lerp, mixC, mulC } from './00-util'
 import {
   COL,
   L_BONE,
@@ -15,10 +15,23 @@ import {
   WHITE,
   gCyl,
   gTorus,
-} from './10-gfx.js'
-import { BH, PATH_STEP, ROAD_HALF } from './30-layout.js'
-import { MAT } from './31-terrain.js'
-export const BIOME_DRESS = {}
+} from './10-gfx'
+import { BH, PATH_STEP, ROAD_HALF } from './30-layout'
+import { MAT } from './31-terrain'
+import type {
+  Board,
+  ClothOpts,
+  DressCtx,
+  DropOpts,
+  PropFns,
+  Pt2,
+  RGB,
+  Rng,
+  SoupOpts,
+  TreeOpts,
+  Vec3,
+} from './types'
+export const BIOME_DRESS: Record<string, (c: DressCtx) => void> = {}
 
 export const _segq = new THREE.Quaternion(),
   _segd = new THREE.Vector3(),
@@ -36,13 +49,13 @@ Soup.prototype.seg = function (a, b, r0, r1, c, o = {}) {
   return this.add(gCyl(o.n || 6, Math.round(clamp(r1 / r0, 0, 2.5) * 10) / 10), o)
 }
 
-export function clothPanel(S, o) {
+export function clothPanel(S: Soup, o: ClothOpts) {
   const nx = o.nx || 4,
     ny = o.ny || 6,
     rng = o.rng,
     sway = o.sway === undefined ? 0.8 : o.sway
-  const yAt = (j) => o.yTop - (o.len * j) / ny,
-    sw = (j) => Math.pow(j / ny, 1.3) * sway
+  const yAt = (j: number) => o.yTop - (o.len * j) / ny,
+    sw = (j: number) => Math.pow(j / ny, 1.3) * sway
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       if (j >= ny - 2 && rng() < (o.rag === undefined ? 0.4 : o.rag)) continue
@@ -50,8 +63,8 @@ export function clothPanel(S, o) {
       const xa = lerp(o.x0, o.x1, i / nx),
         xb = lerp(o.x0, o.x1, (i + 1) / nx)
       const emblem = o.col2 && i >= 1 && i < nx - 1 && j >= 1 && j <= 2
-      const c = mulC(emblem ? o.col2 : o.col, 0.78 + 0.3 * rng())
-      const q = [
+      const c = mulC(emblem ? o.col2! : o.col, 0.78 + 0.3 * rng())
+      const q: Vec3[] = [
         [xa, yAt(j), sw(j)],
         [xb, yAt(j), sw(j)],
         [xb, yAt(j + 1), sw(j + 1)],
@@ -60,11 +73,11 @@ export function clothPanel(S, o) {
       for (const [order, nz] of [
         [[0, 3, 2, 0, 2, 1], 1],
         [[0, 1, 2, 0, 2, 3], -1],
-      ])
+      ] as [number[], number][])
         for (const k of order)
           S.v(
-            q[k][0],
-            q[k][1],
+            q[k]![0],
+            q[k]![1],
             o.z,
             0,
             0,
@@ -72,18 +85,18 @@ export function clothPanel(S, o) {
             c[0],
             c[1],
             c[2],
-            q[k][0] * 0.5,
-            q[k][1] * 0.5,
+            q[k]![0] * 0.5,
+            q[k]![1] * 0.5,
             L_CLOTH,
             0.95,
-            q[k][2],
+            q[k]![2],
             0,
           )
     }
 }
 
 export const PROP = {
-  barrel(S, x, y, z, s = 1, rng) {
+  barrel(S: Soup, x: number, y: number, z: number, s = 1, rng: Rng) {
     const c = mulC(COL.wood, 0.8 + 0.3 * rng())
     S.cyl(0.2 * s, 0.27 * s, x, y + 0.135 * s, z, c, { n: 8, l: L_WOOD, rt: 1.16 })
     S.cyl(0.232 * s, 0.27 * s, x, y + 0.405 * s, z, c, { n: 8, l: L_WOOD, rt: 0.86 })
@@ -94,9 +107,9 @@ export const PROP = {
         rough: 0.6,
       })
   },
-  crate(S, x, y, z, s, rng, ry = 0) {
+  crate(S: Soup, x: number, y: number, z: number, s: number, rng: Rng, ry = 0) {
     const c = mulC(COL.woodL, 0.75 + 0.3 * rng()),
-      o = () => ({ l: L_WOOD, r: [0, ry, 0] })
+      o = (): SoupOpts => ({ l: L_WOOD, r: [0, ry, 0] })
     S.box(s, s, s, x, y + s / 2, z, c, o())
     for (const [dx, dz] of [
       [-1, -1],
@@ -108,20 +121,20 @@ export const PROP = {
         s * 0.12,
         s * 1.04,
         s * 0.12,
-        x + (dx * Math.cos(ry) + dz * Math.sin(ry)) * s * 0.47,
+        x + (dx! * Math.cos(ry) + dz! * Math.sin(ry)) * s * 0.47,
         y + s / 2,
-        z + (-dx * Math.sin(ry) + dz * Math.cos(ry)) * s * 0.47,
+        z + (-dx! * Math.sin(ry) + dz! * Math.cos(ry)) * s * 0.47,
         COL.woodD,
         o(),
       )
     S.box(s * 1.04, s * 0.1, s * 1.04, x, y + s * 0.97, z, COL.woodD, o())
   },
-  tree(S, rng, h, o = {}) {
+  tree(S: Soup, rng: Rng, h: number, o: TreeOpts = {}) {
     const bark = o.bark || mulC(COL.bark, 0.8 + 0.4 * rng())
-    const branch = (a, d, len, r, depth) => {
-      const b = [a[0] + d[0] * len, a[1] + d[1] * len, a[2] + d[2] * len],
+    const branch = (a: Vec3, d: Vec3, len: number, r: number, depth: number) => {
+      const b: Vec3 = [a[0] + d[0] * len, a[1] + d[1] * len, a[2] + d[2] * len],
         hot = o.tipEmis && depth >= 3
-      S.seg(a, b, r, r * 0.64, hot ? o.tip : bark, {
+      S.seg(a, b, r, r * 0.64, hot ? o.tip! : bark, {
         l: L_WOOD,
         n: depth > 1 ? 4 : 6,
         sway: depth >= 2 ? 0.35 + depth * 0.15 : 0,
@@ -130,7 +143,7 @@ export const PROP = {
       if (depth >= 4 || len < 0.3) return
       const kids = depth === 0 ? rng.int(2, 3) : rng.int(1, 2)
       for (let k = 0; k < kids; k++) {
-        const nd = [
+        const nd: Vec3 = [
             d[0] + rng.range(-1, 1),
             d[1] * 0.5 + rng.range(0.05, 0.7),
             d[2] + rng.range(-1, 1),
@@ -145,7 +158,7 @@ export const PROP = {
         )
       }
       if (depth < 2) {
-        const nd = [d[0] + rng.range(-0.3, 0.3), 1, d[2] + rng.range(-0.3, 0.3)],
+        const nd: Vec3 = [d[0] + rng.range(-0.3, 0.3), 1, d[2] + rng.range(-0.3, 0.3)],
           l = Math.hypot(nd[0], nd[1], nd[2])
         branch(b, [nd[0] / l, nd[1] / l, nd[2] / l], len * 0.72, r * 0.64, depth + 1)
       }
@@ -159,7 +172,7 @@ export const PROP = {
       0,
     )
   },
-  stump(S, rng) {
+  stump(S: Soup, rng: Rng) {
     S.cyl(0.3, 0.45, 0, 0.2, 0, COL.bark, { n: 7, l: L_WOOD, rt: 0.8 })
     S.cyl(0.235, 0.04, 0, 0.44, 0, COL.woodL, { n: 7, l: L_WOOD })
     for (let k = 0; k < 3; k++) {
@@ -174,7 +187,7 @@ export const PROP = {
       )
     }
   },
-  grave(S, rng) {
+  grave(S: Soup, rng: Rng) {
     const T = new Soup(),
       w = rng.range(0.44, 0.62),
       h = rng.range(0.62, 1.0),
@@ -200,17 +213,17 @@ export const PROP = {
     })
     S.ico(0.5, 0, 0.0, 0.62, mulC(COL.earthD, 1.1), { sc: [0.75, 0.22, 1.25], l: L_DIRT, d: 1 })
   },
-  cart(S, rng, broken) {
+  cart(S: Soup, rng: Rng, broken: boolean) {
     const w = COL.wood,
       wd = COL.woodD,
-      o = () => ({ l: L_WOOD })
+      o = (): SoupOpts => ({ l: L_WOOD })
     S.box(1.6, 0.08, 0.9, 0, 0.56, 0, w, o())
     for (const zz of [-0.45, 0.45]) {
       S.box(1.6, 0.28, 0.06, 0, 0.74, zz, w, o())
       for (const xx of [-0.7, 0, 0.7]) S.box(0.07, 0.4, 0.08, xx, 0.74, zz * 1.04, wd, o())
     }
     S.box(0.06, 0.28, 0.9, -0.8, 0.74, 0, w, o())
-    const wheel = (x, z, lean) => {
+    const wheel = (x: number, z: number, lean: boolean) => {
       const T = new Soup()
       T.add(gTorus(10, 0.13, 4), { s: 0.4, c: wd, l: L_WOOD })
       T.cyl(0.07, 0.14, 0, 0, 0, COL.iron, { n: 6, l: L_METAL, r: [HPI, 0, 0] })
@@ -228,7 +241,7 @@ export const PROP = {
     S.ico(0.24, -0.05, 0.72, -0.18, mulC(COL.clothT, 0.8), { sc: [1, 0.7, 1.2], l: L_CLOTH, d: 1 })
     PROP.barrel(S, -0.5, 0.6, 0.12, 0.8, rng)
   },
-  bones(S, rng, n = 5) {
+  bones(S: Soup, rng: Rng, n = 5) {
     for (let k = 0; k < n; k++) {
       const a = rng() * TAU,
         l = rng.range(0.2, 0.45),
@@ -246,7 +259,7 @@ export const PROP = {
     if (rng() < 0.7)
       PROP.skull(S, rng.range(-0.2, 0.2), 0.13, rng.range(-0.2, 0.2), 0.15, rng() * TAU)
   },
-  skull(S, x, y, z, r, ry) {
+  skull(S: Soup, x: number, y: number, z: number, r: number, ry: number) {
     const T = new Soup()
     T.sph(r, 0, 0, 0, COL.bone, { sc: [1, 0.95, 1.1], l: L_BONE, w: 7, h: 5 })
     T.box(r * 1.1, r * 0.55, r * 0.8, 0, -r * 0.65, r * 0.32, COL.boneD, { l: L_BONE })
@@ -254,7 +267,7 @@ export const PROP = {
       T.box(r * 0.42, r * 0.38, r * 0.2, s * r * 0.42, -r * 0.05, r * 1.0, COL.black, { jit: 0 })
     S.merge(T, { p: [x, y, z], ry, ao: null })
   },
-  ribcage(S, rng) {
+  ribcage(S: Soup, rng: Rng) {
     const b = COL.bone
     S.seg([-1.6, 0.5, 0], [1.6, 0.7, 0], 0.1, 0.08, b, { l: L_BONE })
     for (let k = 0; k < 6; k++) {
@@ -262,8 +275,8 @@ export const PROP = {
         s = 1 - Math.abs(k - 2.5) * 0.12
       for (const side of [-1, 1]) {
         if (rng() < 0.15) continue
-        let p = [x, 0.55, 0]
-        const pts = [
+        let p: Vec3 = [x, 0.55, 0]
+        const pts: Vec3[] = [
           [x, 0.95 * s, side * 0.55 * s],
           [x + 0.05, 1.25 * s, side * 0.95 * s],
           [x + 0.1, 0.85 * s, side * 1.15 * s],
@@ -282,10 +295,14 @@ export const PROP = {
       S.box(0.2, 0.16, 0.08, 2.3, 0.62, side * 0.4, COL.black, { jit: 0 })
     }
   },
-  web(S, a, b, c) {
+  web(S: Soup, a: Vec3, b: Vec3, c: Vec3) {
     const col = mulC(COL.stoneL, 1.5),
       th = 0.011
-    const lerp3 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)]
+    const lerp3 = (p: Vec3, q: Vec3, t: number): Vec3 => [
+      lerp(p[0], q[0], t),
+      lerp(p[1], q[1], t),
+      lerp(p[2], q[2], t),
+    ]
     for (let k = 0; k <= 4; k++)
       S.seg(a, lerp3(b, c, k / 4), th, th, col, { n: 3, emis: 0.015, jit: 0, sway: 0.25 })
     for (let r = 1; r <= 3; r++)
@@ -299,7 +316,7 @@ export const PROP = {
           { n: 3, emis: 0.015, jit: 0, sway: 0.25 },
         )
   },
-  banner(S, rng, col, h = 2.8) {
+  banner(S: Soup, rng: Rng, col: RGB, h = 2.8) {
     S.seg([0, 0, 0], [0, h, 0], 0.055, 0.04, COL.woodD, { l: L_WOOD })
     S.seg([-0.08, h - 0.2, 0], [0.82, h - 0.2, 0], 0.03, 0.03, COL.woodD, { l: L_WOOD, n: 5 })
     S.cone(0.07, 0.2, 0, h + 0.1, 0, COL.iron, { n: 4, l: L_METAL })
@@ -314,7 +331,7 @@ export const PROP = {
       rng,
     })
   },
-  fence(S, rng, len) {
+  fence(S: Soup, rng: Rng, len: number) {
     const nP = Math.max(2, Math.round(len) + 1)
     for (let k = 0; k < nP; k++) {
       const x = -len / 2 + (k * len) / (nP - 1),
@@ -339,11 +356,11 @@ export const PROP = {
         }
     }
   },
-  palisade(S, rng, len) {
+  palisade(S: Soup, rng: Rng, len: number) {
     for (let x = -len / 2; x < len / 2; x += 0.27) {
       if (rng() < 0.1) continue
       const hh = rng.range(1.25, 1.75),
-        lean = [rng.range(-0.1, 0.1), 0, rng.range(-0.12, 0.12)],
+        lean: Vec3 = [rng.range(-0.1, 0.1), 0, rng.range(-0.12, 0.12)],
         c = mulC(COL.wood, 0.65 + 0.35 * rng()),
         T = new Soup()
       T.cyl(0.12, hh, 0, hh / 2, 0, c, { n: 6, l: L_WOOD })
@@ -352,7 +369,7 @@ export const PROP = {
     }
     S.box(len, 0.09, 0.07, 0, 0.95, 0.13, COL.woodD, { l: L_WOOD })
   },
-  well(S, rng) {
+  well(S: Soup, rng: Rng) {
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * TAU
       S.box(
@@ -374,7 +391,7 @@ export const PROP = {
     S.seg([0.15, 1.45, 0], [0.15, 0.75, 0], 0.012, 0.012, COL.rope, { n: 3 })
     S.cyl(0.12, 0.2, 0.15, 0.68, 0, COL.wood, { n: 7, l: L_WOOD, rt: 1.2 })
   },
-  wallRun(S, rng, len, hMax) {
+  wallRun(S: Soup, rng: Rng, len: number, hMax: number) {
     let x = -len / 2,
       k = 0,
       h = hMax * rng.range(0.5, 1)
@@ -412,7 +429,7 @@ export const PROP = {
     }
     S.box(len * 0.9, 0.22, 0.86, 0, 0.08, 0, COL.stoneD, { l: L_MASON })
   },
-  towerRuin(S, rng) {
+  towerRuin(S: Soup, rng: Rng) {
     const R = 1.35,
       n = 10,
       hs = []
@@ -422,7 +439,7 @@ export const PROP = {
       if (k === n - 1) continue
       const a = (k / n) * TAU,
         c = mixC(COL.stoneD, COL.stone, rng())
-      S.box(0.92, hs[k], 0.42, Math.cos(a) * R, hs[k] / 2 + 0.3, Math.sin(a) * R, c, {
+      S.box(0.92, hs[k]!, 0.42, Math.cos(a) * R, hs[k]! / 2 + 0.3, Math.sin(a) * R, c, {
         l: L_MASON,
         r: [0, -a + HPI, 0],
       })
@@ -432,13 +449,13 @@ export const PROP = {
           rng.range(0.2, 0.5),
           0.42,
           Math.cos(a + 0.1) * R,
-          hs[k] + 0.5,
+          hs[k]! + 0.5,
           Math.sin(a + 0.1) * R,
           mixC(COL.stoneD, COL.stoneL, rng()),
           { l: L_MASON, r: [0, -a + HPI, 0] },
         )
-      if (hs[k] > 2.6 && k & 1)
-        S.box(0.2, 0.6, 0.5, Math.cos(a) * R, hs[k] * 0.65, Math.sin(a) * R, COL.black, {
+      if (hs[k]! > 2.6 && k & 1)
+        S.box(0.2, 0.6, 0.5, Math.cos(a) * R, hs[k]! * 0.65, Math.sin(a) * R, COL.black, {
           jit: 0,
           r: [0, -a + HPI, 0],
         })
@@ -469,12 +486,12 @@ export const PROP = {
       )
     }
   },
-  signpost(S) {
+  signpost(S: Soup) {
     S.box(0.1, 1.7, 0.1, 0, 0.85, 0, COL.woodD, { l: L_WOOD, r: [0, 0, 0.06] })
     S.box(0.8, 0.2, 0.05, 0.28, 1.45, 0.06, COL.woodL, { l: L_WOOD, r: [0, 0.2, -0.08] })
     S.box(0.7, 0.18, 0.05, -0.22, 1.15, 0.06, COL.wood, { l: L_WOOD, r: [0, -0.25, 0.1] })
   },
-  gibbet(S) {
+  gibbet(S: Soup) {
     S.box(0.16, 3.0, 0.16, 0, 1.5, 0, COL.woodD, { l: L_WOOD })
     S.box(1.2, 0.13, 0.13, 0.5, 2.9, 0, COL.woodD, { l: L_WOOD })
     S.seg([0, 2.2, 0], [0.6, 2.85, 0], 0.05, 0.05, COL.wood, { l: L_WOOD, n: 4 })
@@ -501,7 +518,7 @@ export const PROP = {
       })
     PROP.skull(S, 0.95, 1.72, 0, 0.11, 1)
   },
-  cairn(S, rng) {
+  cairn(S: Soup, rng: Rng) {
     let y = 0,
       r = rng.range(0.3, 0.42)
     for (let k = 0; k < 4; k++) {
@@ -517,7 +534,7 @@ export const PROP = {
       r *= 0.74
     }
   },
-  statue(S) {
+  statue(S: Soup) {
     const c = COL.stone,
       m = () => ({ l: L_ROCK })
     S.box(1.1, 0.6, 1.1, 0, 0.3, 0, COL.stoneD, { l: L_MASON })
@@ -530,7 +547,7 @@ export const PROP = {
     S.rock(0.2, 0.7, 0.1, 0.5, c)
     S.rock(0.16, 0.5, 0.08, 0.75, c)
   },
-  tuft(S, rng) {
+  tuft(S: Soup, rng: Rng) {
     const c = mulC(mixC(COL.tuftA, COL.tuftB, rng() * 0.6), 0.8 + 0.5 * rng())
     for (let k = 0; k < rng.int(3, 5); k++) {
       const a = rng() * TAU,
@@ -540,9 +557,9 @@ export const PROP = {
         tx = Math.cos(a) * l * 0.5,
         tz = Math.sin(a) * l * 0.5,
         w = 0.035
-      const A = [bx - Math.sin(a) * w, 0, bz + Math.cos(a) * w],
-        Bp = [bx + Math.sin(a) * w, 0, bz - Math.cos(a) * w],
-        T = [tx, l, tz]
+      const A: Vec3 = [bx - Math.sin(a) * w, 0, bz + Math.cos(a) * w],
+        Bp: Vec3 = [bx + Math.sin(a) * w, 0, bz - Math.cos(a) * w],
+        T: Vec3 = [tx, l, tz]
       for (const [p, sw] of [
         [A, 0],
         [Bp, 0],
@@ -550,27 +567,28 @@ export const PROP = {
         [A, 0],
         [T, 0.7],
         [Bp, 0],
-      ])
+      ] as [Vec3, number][])
         S.v(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], 0, 0, L_PLAIN, 1, sw, 0)
     }
   },
-}
+} as PropFns
 
-export function buildBridge(B) {
+export function buildBridge(B: Board) {
   const i = B.ci0,
-    x = B.px[i],
-    z = B.pz[i],
-    ang = Math.atan2(B.tz[i], B.tx[i]),
+    x = B.px[i]!,
+    z = B.pz[i]!,
+    ang = Math.atan2(B.tz[i]!, B.tx[i]!),
     rng = B.rng,
     T = new Soup()
   const y0 = B.py[i],
-    bed = B.wlc - 0.5 - y0,
-    spring = B.wlc + 0.08 - y0,
+    bed = B.wlc - 0.5 - y0!,
+    spring = B.wlc + 0.08 - y0!,
     wHalf = ROAD_HALF + 0.34,
     A = 1.3
-  const yd = (u) => B.py[clamp(Math.round(i + u / PATH_STEP), 0, B.n - 1)] - y0
+  const yd = (u: number) => B.py[clamp(Math.round(i + u / PATH_STEP), 0, B.n - 1)]! - y0!
   const crown = yd(0) - 0.34
-  const yArch = (u) => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - (u / A) * (u / A)))
+  const yArch = (u: number) =>
+    spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - (u / A) * (u / A)))
   const mc = () => mixC(COL.stoneD, COL.stoneL, rng())
   for (let k = -5; k < 5; k++) {
     const u = (k + 0.5) * 0.62,
@@ -619,10 +637,10 @@ export function buildBridge(B) {
         })
       }
   B.put(T, x, z, { y: y0, ry: -ang, ao: null })
-  B.bridge = { x, z, y: y0 }
+  B.bridge = { x, z, y: y0! }
 }
 
-export function buildPads(B) {
+export function buildPads(B: Board) {
   const bright = B.bio.key === 'frost' || B.bio.key === 'dunes',
     top = bright ? C(0x5a6070) : C(0x8e929e),
     rim = bright ? C(0x363a46) : C(0x565a66),
@@ -667,7 +685,7 @@ export function buildPads(B) {
   }
 }
 
-export function buildKeep(B) {
+export function buildKeep(B: Board) {
   const rng = B.rng,
     kx = B.kx,
     ky = B.keepY,
@@ -678,11 +696,20 @@ export function buildKeep(B) {
     sdk = COL.stoneD,
     sl = COL.stoneL
   const mc = () => mixC(sdk, sl, rng() * 0.8 + 0.1)
-  const mas = (S, w, h, d, x, y, z, c, o = {}) =>
-    S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o))
+  const mas = (
+    S: Soup,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    c?: RGB,
+    o: SoupOpts = {},
+  ) => S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o))
   mas(TG, 10.6, 0.5, 6.0, 0, -0.2, -2.9, sdk)
   for (let k = 0; k < 9; k++) mas(TG, 1.1, 0.16, 0.55, -4.4 + k * 1.1, 0.1, 0.25, mc())
-  const tower = (x, z, w, h, broken) => {
+  const tower = (x: number, z: number, w: number, h: number, broken: boolean) => {
     mas(TG, w + 0.34, 0.6, w + 0.34, x, 0.3, z, sdk)
     mas(TG, w, h, w, x, h / 2, z, st, { jit: 0.03 })
     for (let c = 0; c < 4; c++)
@@ -704,9 +731,9 @@ export function buildKeep(B) {
         0.42,
         broken ? rng.range(0.2, 0.5) : 0.48,
         0.42,
-        x + dx * (w / 2 - 0.05),
+        x + dx! * (w / 2 - 0.05),
         h + 0.5,
-        z + dz * (w / 2 - 0.05),
+        z + dz! * (w / 2 - 0.05),
       )
     }
     TG.box(0.14, 0.8, 0.1, x, h * 0.62, z + w / 2 + 0.01, COL.black, { jit: 0 })
@@ -736,7 +763,7 @@ export function buildKeep(B) {
   for (const by of [1.95, 2.4]) TG.box(2.0, 0.07, 0.07, 0, by, -0.3, COL.iron, { l: L_METAL })
   for (const bx of [-1.02, -0.34, 0.34, 1.02]) mas(TG, 0.42, 0.44, 0.42, bx, 4.05, -0.3)
   mas(TG, 2.9, 0.2, 1.5, 0, 3.9, -0.75, sl)
-  const run = (x0, dir, hs) =>
+  const run = (x0: number, dir: number, hs: number[]) =>
     hs.forEach((h, k) => {
       const x = x0 + dir * (k + 0.5) * 1.35
       mas(TG, 1.35, h, 0.95, x, h / 2, -0.95, k & 1 ? st : mc())
@@ -770,8 +797,8 @@ export function buildKeep(B) {
   for (let k = 0; k < 5; k++) {
     const h = [3.4, 2.4, 3.6, 1.6, 2.8][k],
       x = -4.7 + k * 1.3
-    mas(TG, 1.3, h, 0.7, x, h / 2, -5.3)
-    if (h > 3) TG.box(0.36, 1.0, 0.74, x, h * 0.62, -5.3, COL.black, { jit: 0 })
+    mas(TG, 1.3, h!, 0.7, x, h! / 2, -5.3)
+    if (h! > 3) TG.box(0.36, 1.0, 0.74, x, h! * 0.62, -5.3, COL.black, { jit: 0 })
   }
   mas(TG, 0.7, 2.6, 3.4, -5.0, 1.3, -3.4)
   mas(TG, 0.7, 1.2, 1.0, -5.0, 0.6, -1.5)
@@ -812,7 +839,7 @@ export function buildKeep(B) {
     const a = ((k + 0.5) / 8) * TAU,
       h = rng.range(0.2, 1.3)
     if (rng() < 0.3) continue
-    mas(TG, 0.9, h, 0.4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null, {
+    mas(TG, 0.9, h, 0.4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null!, {
       r: [0, -a + HPI, 0],
     })
   }
@@ -828,7 +855,7 @@ export function buildKeep(B) {
   for (let k = 0; k < 8; k++) {
     const a = ((k + 0.5) / 8) * TAU
     if (k === 1) continue
-    mas(TT, 0.6, 0.5, 0.32, bx + Math.cos(a) * 1.6, bh + 0.58, bz + Math.sin(a) * 1.6, null, {
+    mas(TT, 0.6, 0.5, 0.32, bx + Math.cos(a) * 1.6, bh + 0.58, bz + Math.sin(a) * 1.6, null!, {
       r: [0, -a + HPI, 0],
     })
   }
@@ -910,20 +937,21 @@ export function buildKeep(B) {
   B.gate = { x: kx, y: ky, z: -11.4 }
 }
 
-export function buildCave(B) {
+export function buildCave(B: Board) {
   const rng = B.rng,
     zc = B.zc,
     T = new Soup(),
     D = new Soup()
   let i0 = 0
   for (let i = 0; i < B.n; i++)
-    if (B.px[i] >= -14.6) {
+    if (B.px[i]! >= -14.6) {
       i0 = i
       break
     }
-  const y0 = B.py[i0],
+  const y0 = B.py[i0]!,
     ox = -14.5
-  const rk = (r, x, y, z, o = {}) => T.rock(r, x, y, z, mixC(COL.stoneD, COL.stone, rng() * 0.7), o)
+  const rk = (r: number, x: number, y: number, z: number, o: SoupOpts = {}) =>
+    T.rock(r, x, y, z, mixC(COL.stoneD, COL.stone, rng() * 0.7), o)
   for (const s of [-1, 1]) {
     rk(1.3, 0.1, 0.65, s * 2.45)
     rk(1.1, 0.2, 1.9, s * 2.3)
@@ -980,14 +1008,14 @@ export function buildCave(B) {
     kind: 'cave',
     extras: [{ soup: new Soup().merge(D, { p: [ox, y0, zc], ao: null }), mat: MAT.dark, order: 2 }],
   })
-  B.cave = { x: ox, y: y0, z: zc, s: Math.max(0.6, (i0 - 5) * PATH_STEP) }
+  B.cave = { x: ox, y: y0!, z: zc, s: Math.max(0.6, (i0 - 5) * PATH_STEP) }
 }
 
-export function scatterProps(B) {
+export function scatterProps(B: Board) {
   const rng = B.rng,
-    placed = [],
+    placed: [number, number, number][] = [],
     H = B.heightAt
-  const free = (x, z, r, roadMin = 0.6) => {
+  const free = (x: number, z: number, r: number, roadMin = 0.6) => {
     if (Math.abs(x) > BH - 0.7 - r || Math.abs(z) > BH - 0.7 - r) return false
     if (B.dRoadAt(x, z) < ROAD_HALF + roadMin + r) return false
     if (B.dStrAt(x, z) < 1.5 + r) return false
@@ -999,14 +1027,14 @@ export function scatterProps(B) {
     for (const q of placed) if (dist2(x, z, q[0], q[1]) < (q[2] + r) * (q[2] + r)) return false
     return true
   }
-  const waterD = (x, z) => {
+  const waterD = (x: number, z: number) => {
     let d = B.dStrAt(x, z)
     for (const q of B.ponds) d = Math.min(d, Math.hypot(x - q.x, z - q.z) - q.r)
     return d
   }
-  const slope = (x, z) =>
+  const slope = (x: number, z: number) =>
     Math.abs(H(x + 0.5, z) - H(x - 0.5, z)) + Math.abs(H(x, z + 0.5) - H(x, z - 0.5))
-  const find = (r, o = {}) => {
+  const find = (r: number, o: DropOpts = {}): Pt2 | null => {
     for (let t = 0; t < 90; t++) {
       const x = rng.range(-BH + 1, BH - 1),
         z = rng.range(-BH + 1, BH - 1)
@@ -1020,7 +1048,7 @@ export function scatterProps(B) {
     }
     return null
   }
-  const drop = (build, r, o = {}) => {
+  const drop = (build: (T: Soup) => void, r: number, o: DropOpts = {}) => {
     const p = o.at || find(r, o)
     if (!p) return null
     const T = new Soup()
@@ -1035,32 +1063,32 @@ export function scatterProps(B) {
     placed.push([p[0], p[1], r])
     return p
   }
-  const beside = (smin, smax, d, r) => {
+  const beside = (smin: number, smax: number, d: number, r: number) => {
     for (let t = 0; t < 40; t++) {
       const i = clamp(Math.round(rng.range(smin, smax) / PATH_STEP), 2, B.n - 3),
         side = rng.sign()
-      const x = B.px[i] - B.tz[i] * side * (ROAD_HALF + d),
-        z = B.pz[i] + B.tx[i] * side * (ROAD_HALF + d)
+      const x = B.px[i]! - B.tz[i]! * side * (ROAD_HALF + d),
+        z = B.pz[i]! + B.tx[i]! * side * (ROAD_HALF + d)
       if (free(x, z, r, d - r - 0.05) && slope(x, z) < 0.4)
-        return [x, z, Math.atan2(B.tz[i], B.tx[i]), side]
+        return [x, z, Math.atan2(B.tz[i]!, B.tx[i]!), side] as [number, number, number, number]
     }
     return null
   }
   const bio = B.bio
-  const at = (x, z, build, r, T0) => {
+  const at = (x: number, z: number, build: (T: Soup) => void, r: number, T0?: Soup | null) => {
     if (Math.abs(x) > BH - 0.8 || Math.abs(z) > BH - 0.8) return
     const T = T0 || new Soup()
     if (!T0) build(T)
     B.put(T, x, z, { ry: rng() * TAU })
     if (r) placed.push([x, z, r])
   }
-  drop((T) => PROP.towerRuin(T, rng), 2.9, { far: 3.6 })
-  drop((T) => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 })
-  drop((T) => PROP.statue(T), 1.2, { near: 6, far: 2.4 })
-  drop((T) => PROP.ribcage(T, rng), 2.4, { far: 2.8 })
+  drop((T: Soup) => PROP.towerRuin(T, rng), 2.9, { far: 3.6 })
+  drop((T: Soup) => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 })
+  drop((T: Soup) => PROP.statue(T), 1.2, { near: 6, far: 2.4 })
+  drop((T: Soup) => PROP.ribcage(T, rng), 2.4, { far: 2.8 })
   for (let k = 0; k < 3; k++) {
     const len = rng.range(4, 7)
-    drop((T) => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * 0.5, { far: 1.6 })
+    drop((T: Soup) => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * 0.5, { far: 1.6 })
   }
   {
     const g = find(3.2, { far: 3.4 })
@@ -1085,8 +1113,8 @@ export function scatterProps(B) {
         [2.8, 0.5, HPI, 3],
       ]) {
         const T = new Soup()
-        PROP.fence(T, rng, len)
-        B.put(T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, { ry: ry + a })
+        PROP.fence(T, rng, len!)
+        B.put(T, g[0] + lx! * cs + lz! * sn, g[1] - lx! * sn + lz! * cs, { ry: ry + a! })
       }
       const T = new Soup()
       PROP.tree(T, rng, 3.6)
@@ -1097,7 +1125,7 @@ export function scatterProps(B) {
   for (let k = 0; k < 2; k++) {
     const p = beside(10, B.L - 8, 1.25, 1.1)
     if (p)
-      drop((T) => PROP.cart(T, rng, k === 1), 1.1, {
+      drop((T: Soup) => PROP.cart(T, rng, k === 1), 1.1, {
         at: p,
         ry: -p[2] + rng.range(-0.3, 0.3),
         r: k === 1 ? [0, -p[2] + 0.4, 0.22] : undefined,
@@ -1107,31 +1135,31 @@ export function scatterProps(B) {
     const p = beside(8, B.L - 6, 0.75, 0.3)
     if (p) {
       const len = rng.range(2.6, 4.2)
-      drop((T) => PROP.palisade(T, rng, len), 1.0, { at: p, ry: -p[2] })
+      drop((T: Soup) => PROP.palisade(T, rng, len), 1.0, { at: p, ry: -p[2] })
     }
   }
   for (let k = 0; k < 4; k++) {
     const p = beside(8, B.L - 6, 1.0, 0.4)
     if (p) {
       const len = rng.range(2.5, 4.5)
-      drop((T) => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-0.15, 0.15) })
+      drop((T: Soup) => PROP.fence(T, rng, len), 1.2, { at: p, ry: -p[2] + rng.range(-0.15, 0.15) })
     }
   }
   for (let k = 0; k < 4; k++) {
     const p = beside(8, B.L - 5, 0.8, 0.25)
     if (p)
-      drop((T) => PROP.banner(T, rng, k & 1 ? COL.clothR : COL.clothB), 0.3, {
+      drop((T: Soup) => PROP.banner(T, rng, k & 1 ? COL.clothR : COL.clothB), 0.3, {
         at: p,
         ry: -p[2] + HPI * p[3],
       })
   }
   {
     const p = beside(B.L * 0.3, B.L * 0.7, 0.8, 0.3)
-    if (p) drop((T) => PROP.signpost(T), 0.3, { at: p, ry: -p[2] })
+    if (p) drop((T: Soup) => PROP.signpost(T), 0.3, { at: p, ry: -p[2] })
   }
   {
     const p = beside(12, B.L * 0.6, 1.3, 0.6)
-    if (p) drop((T) => PROP.gibbet(T), 0.6, { at: p, ry: -p[2] + HPI })
+    if (p) drop((T: Soup) => PROP.gibbet(T), 0.6, { at: p, ry: -p[2] + HPI })
   }
   for (const pad of B.pads) {
     if (rng() < 0.35) continue
@@ -1151,23 +1179,28 @@ export function scatterProps(B) {
     const x = B.lay.cave.x + rng.range(1.8, 7),
       z = B.zc + rng.sign() * rng.range(1.9, 5)
     if (free(x, z, 0.4, 0.2))
-      drop((T) => PROP.bones(T, rng, rng.int(4, 7)), 0.5, { at: [x, z], ao: null })
+      drop((T: Soup) => PROP.bones(T, rng, rng.int(4, 7)), 0.5, { at: [x, z], ao: null })
   }
-  for (let k = 0; k < 5; k++) drop((T) => PROP.bones(T, rng, rng.int(3, 5)), 0.45, { ao: null })
-  for (let k = 0; k < 3; k++) drop((T) => PROP.cairn(T, rng), 0.5, {})
-  BIOME_DRESS[bio.key]({ B, rng, drop, find, beside, free, at, H, placed, slope })
-  const trees = []
+  for (let k = 0; k < 5; k++)
+    drop((T: Soup) => PROP.bones(T, rng, rng.int(3, 5)), 0.45, { ao: null })
+  for (let k = 0; k < 3; k++) drop((T: Soup) => PROP.cairn(T, rng), 0.5, {})
+  BIOME_DRESS[bio.key]!({ B, rng, drop, find, beside, free, at, H, placed, slope })
+  const trees: [Pt2 | [number, number, number, number], number][] = []
   for (const [kind, cnt, h0, h1] of bio.trees)
     for (let k = 0; k < cnt; k++) {
       const h = rng.range(h0, h1),
-        p = drop((T) => PROP[kind](T, rng, h), kind === 'tree' || kind === 'charred' ? 0.55 : 0.8, {
-          far: 1.0,
-          water: kind === 'palm' && k < 6 ? 5.5 : 0,
-        })
+        p = drop(
+          (T: Soup) => PROP[kind](T, rng, h),
+          kind === 'tree' || kind === 'charred' ? 0.55 : 0.8,
+          {
+            far: 1.0,
+            water: kind === 'palm' && k < 6 ? 5.5 : 0,
+          },
+        )
       if (p && kind === 'tree') trees.push([p, h])
     }
   for (let k = 0; k < bio.webs && k < trees.length; k++) {
-    const [p, h] = trees[k],
+    const [p, h] = trees[k]!,
       y = H(p[0], p[1]),
       a = rng() * TAU,
       T = new Soup()
@@ -1179,10 +1212,10 @@ export function scatterProps(B) {
     )
     B.put(T, p[0], p[1], { y, ao: null })
   }
-  for (let k = 0; k < bio.stumps; k++) drop((T) => PROP.stump(T, rng), 0.4, {})
+  for (let k = 0; k < bio.stumps; k++) drop((T: Soup) => PROP.stump(T, rng), 0.4, {})
   for (let k = 0; k < bio.rocks; k++) {
     const r = rng() < 0.2 ? rng.range(0.6, 1.25) : rng.range(0.16, 0.5)
-    drop((T) => T.rock(r, 0, r * 0.28, 0, mixC(COL.stoneD, COL.stone, rng())), r * 0.8, {
+    drop((T: Soup) => T.rock(r, 0, r * 0.28, 0, mixC(COL.stoneD, COL.stone, rng())), r * 0.8, {
       steep: true,
       roadMin: 0.25,
       ao: [0, r * 0.6, 0.6],
@@ -1201,8 +1234,8 @@ export function scatterProps(B) {
     const i = rng.int(16, B.n - 12),
       side = rng.sign(),
       d = ROAD_HALF + rng.range(0.1, 0.45),
-      x = B.px[i] - B.tz[i] * side * d,
-      z = B.pz[i] + B.tx[i] * side * d
+      x = B.px[i]! - B.tz[i]! * side * d,
+      z = B.pz[i]! + B.tx[i]! * side * d
     if (B.dStrAt(x, z) < 2.4) continue
     const r = rng.range(0.08, 0.17),
       T = new Soup()

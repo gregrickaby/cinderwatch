@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { C, HPI, TAU, clamp, dist2, h2, lerp, makeRng, pfbm, smooth, vnoise } from './00-util.js'
+import { C, HPI, TAU, clamp, dist2, h2, lerp, makeRng, pfbm, smooth, vnoise } from './00-util'
+import type { GeoData, RGB, Rng, SoupMergeOpts, SoupOpts, TriPt, Vec3 } from './types'
 
 export const L_DIRT = 0,
   L_ROCK = 1,
@@ -15,15 +16,15 @@ export const L_DIRT = 0,
 const TEX_LAYERS = 11,
   TEX_N = 64
 
-function pnoise2(x, y, perX, perY, s = 0) {
+function pnoise2(x: number, y: number, perX: number, perY: number, s = 0) {
   const xi = Math.floor(x),
     yi = Math.floor(y),
     xf = x - xi,
     yf = y - yi
   const u = xf * xf * (3 - 2 * xf),
     v = yf * yf * (3 - 2 * yf)
-  const mx = (k) => ((k % perX) + perX) % perX,
-    my = (k) => ((k % perY) + perY) % perY
+  const mx = (k: number) => ((k % perX) + perX) % perX,
+    my = (k: number) => ((k % perY) + perY) % perY
   const a = h2(mx(xi), my(yi), s),
     b = h2(mx(xi + 1), my(yi), s),
     c = h2(mx(xi), my(yi + 1), s),
@@ -34,7 +35,7 @@ function pnoise2(x, y, perX, perY, s = 0) {
 export function makeDetailTextures() {
   const N = TEX_N,
     data = new Uint8Array(N * N * 4 * TEX_LAYERS)
-  const put = (layer, x, y, r, g, b, h) => {
+  const put = (layer: number, x: number, y: number, r: number, g: number, b: number, h: number) => {
     const i = ((layer * N + y) * N + x) * 4
     data[i] = clamp(r * 127.5, 0, 255)
     data[i + 1] = clamp(g * 127.5, 0, 255)
@@ -43,7 +44,7 @@ export function makeDetailTextures() {
   }
   const CG = 8,
     CS = N / CG,
-    sites = []
+    sites: [number, number, number, number][] = []
   for (let j = 0; j < CG; j++)
     for (let i = 0; i < CG; i++)
       sites.push([
@@ -137,7 +138,7 @@ export function makeDetailTextures() {
       {
         let d1 = 1e9,
           d2 = 1e9,
-          s1 = null
+          s1: [number, number, number, number] | null = null
         for (const s of sites) {
           let dx = Math.abs(x + 0.5 - s[0]),
             dy = Math.abs(y + 0.5 - s[1])
@@ -161,13 +162,13 @@ export function makeDetailTextures() {
           b = m * 0.95
         } else {
           const dome = smooth(1.15, 4.2, edge)
-          m = 0.7 + 0.42 * s1[2] + n * 0.16 + dome * 0.1
+          m = 0.7 + 0.42 * s1![2] + n * 0.16 + dome * 0.1
           h = 0.25 + 0.7 * dome + n * 0.1
-          const warm = (s1[3] - 0.5) * 0.12
+          const warm = (s1![3] - 0.5) * 0.12
           r = m * (1 + warm)
           g = m
           b = m * (1 - warm)
-          if (s1[2] > 0.9) {
+          if (s1![2] > 0.9) {
             r *= 0.8
             g *= 0.8
             b *= 0.82
@@ -257,7 +258,7 @@ export function makeDetailTextures() {
         put(L_THATCH, x, y, m * 1.04, m, m * 0.88, 0.3 + st * 0.5 + (row / 16) * 0.2)
       }
     }
-  const mk = (linear) => {
+  const mk = (linear: boolean) => {
     const t = new THREE.DataArrayTexture(data, N, N, TEX_LAYERS)
     t.format = THREE.RGBAFormat
     t.type = THREE.UnsignedByteType
@@ -281,8 +282,8 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
   .join('if ( directLight.visible ) RE_Direct( directLight,')
 export const SH = {
   uTime: { value: 0 },
-  uTexA: { value: null },
-  uTexH: { value: null },
+  uTexA: { value: null as THREE.Texture | null },
+  uTexH: { value: null as THREE.Texture | null },
   uBump: { value: 0.055 },
   uSky: { value: new THREE.Color(0.012, 0.022, 0.045) },
   uWind: { value: 1 },
@@ -294,7 +295,7 @@ export const SH = {
   uWatB: { value: new THREE.Vector3(0.3, 0.4, 0.5) },
 }
 
-export function litMaterial(kind, params = {}) {
+export function litMaterial(kind: string, params: THREE.MeshStandardMaterialParameters = {}) {
   const mat = new THREE.MeshStandardMaterial(
     Object.assign({ vertexColors: kind !== 'water', roughness: 1, metalness: 0 }, params),
   )
@@ -461,15 +462,15 @@ ${inst ? 'totalEmissiveRadiance += vec3(1.0, 0.8, 0.55) * vFlash * 0.55;' : ''}`
   return mat
 }
 
-export const ZERO3 = [0, 0, 0],
-  WHITE = [1, 1, 1]
-const GEO_CACHE = {}
-function baseGeo(key, make) {
+export const ZERO3: Vec3 = [0, 0, 0],
+  WHITE: RGB = [1, 1, 1]
+const GEO_CACHE: Record<string, GeoData> = {}
+function baseGeo(key: string, make: () => THREE.BufferGeometry) {
   let e = GEO_CACHE[key]
   if (!e) {
     let g = make()
     if (g.index) g = g.toNonIndexed()
-    e = GEO_CACHE[key] = { pos: g.attributes.position.array, nrm: g.attributes.normal.array }
+    e = GEO_CACHE[key] = { pos: g.attributes.position!.array, nrm: g.attributes.normal!.array }
   }
   return e
 }
@@ -487,7 +488,11 @@ export const gOct = () => baseGeo('oct', () => new THREE.OctahedronGeometry(1, 0
 export const gTorus = (n = 10, t = 0.2, m = 5) =>
   baseGeo('tor' + n + '_' + t + '_' + m, () => new THREE.TorusGeometry(1, t, m, n))
 
-export const _sv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+export const _sv: [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ],
   _sn = new THREE.Vector3(),
   _snv = new THREE.Vector3()
 export const _sq = new THREE.Quaternion(),
@@ -498,11 +503,17 @@ export const _sq = new THREE.Quaternion(),
   _sm = new THREE.Matrix4(),
   _sp = new THREE.Vector3()
 export let soupRng = makeRng(777)
-export function setSoupRng(r) {
+export function setSoupRng(r: Rng) {
   soupRng = r
 }
 
 export class Soup {
+  declare P: number[]
+  declare N: number[]
+  declare K: number[]
+  declare U: number[]
+  declare S: number[]
+  declare seg: (this: Soup, a: Vec3, b: Vec3, r0: number, r1: number, c: RGB, o?: SoupOpts) => Soup
   constructor() {
     this.P = []
     this.N = []
@@ -517,14 +528,30 @@ export class Soup {
     this.P.length = this.N.length = this.K.length = this.U.length = this.S.length = 0
     return this
   }
-  v(x, y, z, nx, ny, nz, r, g, b, u, w, layer, rough, sway = 0, emis = 0) {
+  v(
+    x: number,
+    y: number,
+    z: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    r: number,
+    g: number,
+    b: number,
+    u: number,
+    w: number,
+    layer: number,
+    rough: number,
+    sway = 0,
+    emis = 0,
+  ) {
     this.P.push(x, y, z)
     this.N.push(nx, ny, nz)
     this.K.push(r, g, b)
     this.U.push(u, w)
     this.S.push(layer, rough, sway, emis)
   }
-  tri(a, b, c, col, layer, rough, o) {
+  tri(a: TriPt, b: TriPt, c: TriPt, col: RGB, layer: number, rough: number, o?: SoupOpts) {
     _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
     _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2])
     _sn.crossVectors(_sa, _sb)
@@ -549,9 +576,9 @@ export class Soup {
         _sn.x,
         _sn.y,
         _sn.z,
-        cc[0],
-        cc[1],
-        cc[2],
+        cc![0],
+        cc![1],
+        cc![2],
         u * uvs,
         w * uvs,
         layer,
@@ -561,11 +588,20 @@ export class Soup {
       )
     }
   }
-  quad(a, b, c, d, col, layer, rough, o) {
+  quad(
+    a: TriPt,
+    b: TriPt,
+    c: TriPt,
+    d: TriPt,
+    col: RGB,
+    layer: number,
+    rough: number,
+    o?: SoupOpts,
+  ) {
     this.tri(a, b, c, col, layer, rough, o)
     this.tri(a, c, d, col, layer, rough, o)
   }
-  add(src, o) {
+  add(src: GeoData, o: SoupOpts) {
     const sp = src.pos,
       sn = src.nrm,
       n = sp.length
@@ -617,8 +653,8 @@ export class Soup {
     for (let i = 0; i < n; i += 9) {
       for (let j = 0; j < 3; j++) {
         const v = _sv[j]
-        v.set(sp[i + j * 3] * sx, sp[i + j * 3 + 1] * sy, sp[i + j * 3 + 2] * sz)
-        if (deform) deform(v)
+        v!.set(sp[i + j * 3]! * sx, sp[i + j * 3 + 1]! * sy, sp[i + j * 3 + 2]! * sz)
+        if (deform) deform(v!)
       }
       _sa.subVectors(_sv[1], _sv[0])
       _sb.subVectors(_sv[2], _sv[0])
@@ -632,32 +668,32 @@ export class Soup {
         mode = ay >= ax && ay >= az ? 0 : ax >= az ? 1 : 2
       for (let j = 0; j < 3; j++) {
         const v = _sv[j]
-        const u = mode === 0 ? v.x : mode === 1 ? v.z : v.x,
-          w = mode === 0 ? v.z : v.y
+        const u = mode === 0 ? v!.x : mode === 1 ? v!.z : v!.x,
+          w = mode === 0 ? v!.z : v!.y
         U.push(u * uvs + uo, w * uvs + vo)
         let g = 1
-        if (grad) g = lerp(grad[2], 1, smooth(grad[0], grad[1], v.y))
-        if (cf) g *= cf(v)
+        if (grad) g = lerp(grad[2], 1, smooth(grad[0], grad[1], v!.y))
+        if (cf) g *= cf(v!)
         if (c2) {
-          const t = c2[3](v)
+          const t = c2[3](v!)
           K.push(lerp(cr, c2[0], t) * g, lerp(cg, c2[1], t) * g, lerp(cb, c2[2], t) * g)
         } else K.push(cr * g, cg * g, cb * g)
-        S.push(layer, rough, swayf ? swayf(v) : sway, emis)
+        S.push(layer, rough, swayf ? swayf(v!) : sway, emis)
         if (smoothN)
           _snv
-            .set(sn[i + j * 3] / sx, sn[i + j * 3 + 1] / sy, sn[i + j * 3 + 2] / sz)
+            .set(sn[i + j * 3]! / sx, sn[i + j * 3 + 1]! / sy, sn[i + j * 3 + 2]! / sz)
             .normalize()
             .applyQuaternion(q)
         else _snv.copy(_sn).applyQuaternion(q)
         N.push(_snv.x, _snv.y, _snv.z)
-        v.applyQuaternion(q)
-        P.push(v.x + px, v.y + py, v.z + pz)
+        v!.applyQuaternion(q)
+        P.push(v!.x + px, v!.y + py, v!.z + pz)
       }
     }
     if (o.dbl) this._double(start)
     return this
   }
-  _double(start) {
+  _double(start: number) {
     const P = this.P,
       N = this.N,
       K = this.K,
@@ -668,50 +704,50 @@ export class Soup {
       for (const j of [0, 2, 1]) {
         const a = i + j * 3,
           vi = a / 3
-        P.push(P[a], P[a + 1], P[a + 2])
-        N.push(-N[a], -N[a + 1], -N[a + 2])
-        K.push(K[a], K[a + 1], K[a + 2])
-        U.push(U[vi * 2], U[vi * 2 + 1])
-        S.push(S[vi * 4], S[vi * 4 + 1], S[vi * 4 + 2], S[vi * 4 + 3])
+        P.push(P[a]!, P[a + 1]!, P[a + 2]!)
+        N.push(-N[a]!, -N[a + 1]!, -N[a + 2]!)
+        K.push(K[a]!, K[a + 1]!, K[a + 2]!)
+        U.push(U[vi * 2]!, U[vi * 2 + 1]!)
+        S.push(S[vi * 4]!, S[vi * 4 + 1]!, S[vi * 4 + 2]!, S[vi * 4 + 3]!)
       }
     }
   }
-  box(w, h, d, x, y, z, c, o = {}) {
+  box(w: number, h: number, d: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     o.s = [w, h, d]
     o.p = [x, y, z]
     o.c = c
     return this.add(gBox(), o)
   }
-  cyl(r, h, x, y, z, c, o = {}) {
+  cyl(r: number, h: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     o.s = [r, h, o.rz === undefined ? r : o.rz]
     o.p = [x, y, z]
     o.c = c
     return this.add(gCyl(o.n || 8, o.rt === undefined ? 1 : o.rt, o.open), o)
   }
-  cone(r, h, x, y, z, c, o = {}) {
+  cone(r: number, h: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     o.s = [r, h, r]
     o.p = [x, y, z]
     o.c = c
     return this.add(gCyl(o.n || 6, 0), o)
   }
-  ico(r, x, y, z, c, o = {}) {
+  ico(r: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     o.s = o.sc ? [r * o.sc[0], r * o.sc[1], r * o.sc[2]] : r
     o.p = [x, y, z]
     o.c = c
     return this.add(gIco(o.d === undefined ? 1 : o.d), o)
   }
-  sph(r, x, y, z, c, o = {}) {
+  sph(r: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     o.s = o.sc ? [r * o.sc[0], r * o.sc[1], r * o.sc[2]] : r
     o.p = [x, y, z]
     o.c = c
     if (o.smooth === undefined) o.smooth = true
     return this.add(gSph(o.w || 8, o.h || 6), o)
   }
-  rock(r, x, y, z, c, o = {}) {
+  rock(r: number, x: number, y: number, z: number, c: RGB, o: SoupOpts = {}) {
     const sd = soupRng() * 100,
       f = 1.5 / r,
       sq = o.sq === undefined ? 0.75 : o.sq
-    o.deform = (v) => {
+    o.deform = (v: THREE.Vector3) => {
       const k = 0.72 + 0.56 * vnoise(v.x * f + v.y * f * 0.7 + sd, v.z * f - v.y * f * 0.6 + sd, 7)
       v.multiplyScalar(k)
       v.y *= sq
@@ -723,7 +759,7 @@ export class Soup {
     o.c = c
     return this.add(gIco(o.d === undefined ? 1 : o.d), o)
   }
-  merge(o2, opt = {}) {
+  merge(o2: Soup, opt: SoupMergeOpts = {}) {
     const p = opt.p || ZERO3,
       s = opt.s === undefined ? 1 : opt.s,
       q = _sq
@@ -738,17 +774,18 @@ export class Soup {
       K = this.K
     for (let i = 0; i < nv; i += 3) {
       const ly = o2.P[i + 1]
-      _sp.set(o2.P[i] * s, ly * s, o2.P[i + 2] * s).applyQuaternion(q)
+      _sp.set(o2.P[i]! * s, ly! * s, o2.P[i + 2]! * s).applyQuaternion(q)
       P.push(_sp.x + p[0], _sp.y + p[1], _sp.z + p[2])
-      _sp.set(o2.N[i], o2.N[i + 1], o2.N[i + 2]).applyQuaternion(q)
+      _sp.set(o2.N[i]!, o2.N[i + 1]!, o2.N[i + 2]!).applyQuaternion(q)
       N.push(_sp.x, _sp.y, _sp.z)
       let g = 1
-      if (ao) g = lerp(ao[2], 1, smooth(ao[0], ao[1], ly))
-      if (tint) K.push(o2.K[i] * tint[0] * g, o2.K[i + 1] * tint[1] * g, o2.K[i + 2] * tint[2] * g)
-      else K.push(o2.K[i] * g, o2.K[i + 1] * g, o2.K[i + 2] * g)
+      if (ao) g = lerp(ao[2], 1, smooth(ao[0], ao[1], ly!))
+      if (tint)
+        K.push(o2.K[i]! * tint[0] * g, o2.K[i + 1]! * tint[1] * g, o2.K[i + 2]! * tint[2] * g)
+      else K.push(o2.K[i]! * g, o2.K[i + 1]! * g, o2.K[i + 2]! * g)
     }
-    for (let i = 0; i < o2.U.length; i++) this.U.push(o2.U[i])
-    for (let i = 0; i < o2.S.length; i++) this.S.push(o2.S[i])
+    for (let i = 0; i < o2.U.length; i++) this.U.push(o2.U[i]!)
+    for (let i = 0; i < o2.S.length; i++) this.S.push(o2.S[i]!)
     return this
   }
   mirrorXZ() {
@@ -759,17 +796,17 @@ export class Soup {
       S = this.S
     for (let i = 0; i < P.length; i += 3) {
       let t = P[i]
-      P[i] = P[i + 2]
-      P[i + 2] = t
+      P[i] = P[i + 2]!
+      P[i + 2] = t!
       t = N[i]
-      N[i] = N[i + 2]
-      N[i + 2] = t
+      N[i] = N[i + 2]!
+      N[i + 2] = t!
     }
-    const sw = (arr, a, b, n) => {
+    const sw = (arr: number[], a: number, b: number, n: number) => {
       for (let k = 0; k < n; k++) {
         const t = arr[a + k]
-        arr[a + k] = arr[b + k]
-        arr[b + k] = t
+        arr[a + k] = arr[b + k]!
+        arr[b + k] = t!
       }
     }
     for (let v = 0; v < P.length / 3; v += 3) {

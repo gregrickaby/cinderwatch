@@ -1,14 +1,30 @@
 import * as THREE from 'three'
-import { PI, TAU, damp, dist2, lerp, n1, rnd, rr, swapRemove } from './00-util.js'
-import { SH } from './10-gfx.js'
-import { R } from './20-post.js'
-import { CAM } from './90-main.js'
+import { PI, TAU, damp, dist2, lerp, n1, rnd, rr, swapRemove } from './00-util'
+import { SH } from './10-gfx'
+import { R } from './20-post'
+import { CAM } from './84-cam-state'
+import type {
+  Emitter,
+  Flame,
+  FxBolt,
+  FxDustOpts,
+  FxPart,
+  FxPartOpts,
+  FxSmoke,
+  FxSmokeOpts,
+  FxSparkOpts,
+  FxTimed,
+  FxTimedOpts,
+  LightState,
+  TorchCand,
+  Vec3,
+} from './types'
 
 export const LT = {
-  hemi: null,
-  moon: null,
-  fill: null,
-  beacon: null,
+  hemi: null!,
+  moon: null!,
+  fill: null!,
+  beacon: null!,
   spots: [],
   towers: [],
   flashes: [],
@@ -27,12 +43,13 @@ export const LT = {
   cold: 0,
   emitters: [],
   spotTimer: 0,
-}
+} as LightState
 export function initLights() {
   const S = R.scene
   LT.hemi = new THREE.HemisphereLight(0x6d83bd, 0x1c1f2a, 1.15)
   S.add(LT.hemi)
-  const sm = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 0.75 : 1
+  const sm =
+    (window as Partial<Window>).matchMedia && matchMedia('(pointer: coarse)').matches ? 0.75 : 1
   const moon = (LT.moon = new THREE.DirectionalLight(0xa9c0f6, 1.55))
   moon.castShadow = true
   moon.shadow.mapSize.set(2048 * sm, 2048 * sm)
@@ -92,39 +109,47 @@ export function initLights() {
     LT.env.push(l)
   }
 }
-export function scheduleShadows(busy) {
+export function scheduleShadows(busy: boolean) {
   const f = (LT.tick = (LT.tick + 1) % 3),
     all = LT.shadowsAt < 0 || !R.opt
   LT.shadowsAt = 0
-  const set = (l, on) => {
+  const set = (l: THREE.DirectionalLight | THREE.PointLight | THREE.SpotLight, on: boolean) => {
     l.shadow.autoUpdate = false
     l.shadow.needsUpdate = (on || all) && l.intensity > 0
   }
   set(LT.moon, busy || f === 0)
   if (f === 1 || all) LT.beacon.position.copy(LT.bp)
   set(LT.beacon, f === 1)
-  set(LT.spots[0].l, f === 0)
-  set(LT.spots[1].l, f === 2)
-  set(LT.spots[2].l, f === 2)
+  set(LT.spots[0]!.l, f === 0)
+  set(LT.spots[1]!.l, f === 2)
+  set(LT.spots[2]!.l, f === 2)
 }
-export function lightFlash(x, y, z, color, intensity, dur, range = 24) {
+export function lightFlash(
+  x: number,
+  y: number,
+  z: number,
+  color: THREE.ColorRepresentation,
+  intensity: number,
+  dur: number,
+  range = 24,
+) {
   let best = LT.flashes[0]
   for (const f of LT.flashes) {
     if (f.t >= 1) {
       best = f
       break
     }
-    if (f.l.intensity < best.l.intensity) best = f
+    if (f.l.intensity < best!.l.intensity) best = f
   }
-  best.l.position.set(x, y, z)
-  best.l.color.set(color)
-  best.l.distance = range
-  best.i0 = intensity
-  best.t = 0
-  best.dur = dur
-  best.l.intensity = intensity
+  best!.l.position.set(x, y, z)
+  best!.l.color.set(color)
+  best!.l.distance = range
+  best!.i0 = intensity
+  best!.t = 0
+  best!.dur = dur
+  best!.l.intensity = intensity
 }
-export function updateLights(dt, t, focusX, focusZ) {
+export function updateLights(dt: number, t: number, focusX: number, focusZ: number) {
   LT.beaconGutter = Math.max(0, LT.beaconGutter - dt * 1.6)
   const flick = 0.86 + 0.1 * n1(t * 6.3, 1) + 0.06 * n1(t * 17, 2)
   const lvl =
@@ -148,7 +173,7 @@ export function updateLights(dt, t, focusX, focusZ) {
   if (LT.spotTimer <= 0) {
     LT.spotTimer = 0.4
     const lit = LT.emitters.filter((e) => e && e.alive && e.on > 0.5 && e.spot)
-    const key = (e) => dist2(e.x, e.z, focusX, focusZ) - (e._spot > 0.2 ? 12 : 0)
+    const key = (e: Emitter) => dist2(e.x, e.z, focusX, focusZ) - (e._spot > 0.2 ? 12 : 0)
     lit.sort((a, b) => key(a) - key(b))
     const want = lit.slice(0, 3)
     for (const s of LT.spots) s.want = s.owner && want.includes(s.owner) ? s.owner : null
@@ -180,32 +205,32 @@ export function updateLights(dt, t, focusX, focusZ) {
     const l = LT.env[i],
       e = LT.envSrc[i]
     if (e && LT.envK > 0.01) {
-      l.position.set(e.x, e.y, e.z)
-      l.color.setHex(e.c)
-      l.distance = e.d
-      l.intensity = e.I * LT.envK * (e.flick ? 0.82 + 0.18 * n1(t * 1.7 + i * 5, i + 11) : 1)
-    } else l.intensity = 0
+      l!.position.set(e.x, e.y, e.z)
+      l!.color.setHex(e.c)
+      l!.distance = e.d
+      l!.intensity = e.I * LT.envK * (e.flick ? 0.82 + 0.18 * n1(t * 1.7 + i * 5, i + 11) : 1)
+    } else l!.intensity = 0
   }
   for (let i = 0; i < LT.towers.length; i++) {
     const l = LT.towers[i],
       e = LT.emitters[i]
     if (e && e.alive) {
       e.fl = 0.86 + 0.1 * n1(t * 7 + e.seed, e.seed) + 0.05 * n1(t * 19 + e.seed, e.seed + 1)
-      l.position.set(e.x, e.y, e.z)
-      l.color.setRGB(e.r, e.g, e.b)
-      l.distance = e.range
-      l.intensity = e.I * e.on * e.fl * (1 - 0.68 * (e._spot || 0))
-    } else l.intensity = 0
+      l!.position.set(e.x, e.y, e.z)
+      l!.color.setRGB(e.r, e.g, e.b)
+      l!.distance = e.range
+      l!.intensity = e.I * e.on * e.fl * (1 - 0.68 * (e._spot || 0))
+    } else l!.intensity = 0
   }
 }
-export function updateTorchLights(dt, cands, focusX, focusZ) {
+export function updateTorchLights(dt: number, cands: TorchCand[], focusX: number, focusZ: number) {
   for (const c of cands) c._ls = c.lI / (1 + dist2(c.lx, c.lz, focusX, focusZ) * 0.03)
-  cands.sort((a, b) => b._ls - a._ls)
+  cands.sort((a, b) => b._ls! - a._ls!)
   const top = cands.slice(0, 9)
   for (const s of LT.torches)
     if (s.owner && (!s.owner.alive || !top.includes(s.owner))) s.releasing = true
   for (let i = 0; i < Math.min(5, top.length); i++) {
-    const c = top[i]
+    const c = top[i]!
     if (LT.torches.some((s) => s.owner === c)) continue
     const s = LT.torches.find((s) => !s.owner)
     if (s) {
@@ -236,10 +261,10 @@ export function updateTorchLights(dt, cands, focusX, focusZ) {
 }
 export function collectMistLights() {
   let k = 0
-  const put = (l, gain) => {
+  const put = (l: THREE.Light, gain: number) => {
     if (k >= R.NL) return
-    R.lightPos[k].copy(l.position)
-    R.lightCol[k].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * gain)
+    R.lightPos[k]!.copy(l.position)
+    R.lightCol[k]!.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * gain)
     k++
   }
   put(LT.beacon, 0.05)
@@ -247,7 +272,7 @@ export function collectMistLights() {
   const tw = LT.towers.filter((l) => l.intensity > 0).sort((a, b) => b.intensity - a.intensity)
   for (const l of tw) put(l, 0.16)
   for (const l of LT.env) if (l.intensity > 0) put(l, 0.1)
-  for (; k < R.NL; k++) R.lightCol[k].set(0, 0, 0)
+  for (; k < R.NL; k++) R.lightCol[k]!.set(0, 0, 0)
 }
 
 const SPR_VERT = `
@@ -322,7 +347,19 @@ void main(){
 }`
 
 class SpriteBatch {
-  constructor(cap, lit) {
+  declare cap: number
+  declare n: number
+  declare aPos: THREE.InstancedBufferAttribute
+  declare aSize: THREE.InstancedBufferAttribute
+  declare aCol: THREE.InstancedBufferAttribute
+  declare aMisc: THREE.InstancedBufferAttribute
+  declare mesh: THREE.Mesh<
+    THREE.InstancedBufferGeometry,
+    THREE.ShaderMaterial,
+    THREE.Object3DEventMap
+  >
+  declare geo: THREE.InstancedBufferGeometry
+  constructor(cap: number, lit: boolean) {
     this.cap = cap
     this.n = 0
     const g = new THREE.InstancedBufferGeometry()
@@ -341,7 +378,7 @@ class SpriteBatch {
     g.setAttribute('iSize', this.aSize)
     g.setAttribute('iCol', this.aCol)
     g.setAttribute('iMisc', this.aMisc)
-    const uniforms = { uTime: SH.uTime }
+    const uniforms: Record<string, THREE.IUniform> = { uTime: SH.uTime }
     if (lit) {
       uniforms.uLightPos = { value: R.lightPos }
       uniforms.uLightCol = { value: R.lightCol }
@@ -368,7 +405,23 @@ class SpriteBatch {
   begin() {
     this.n = 0
   }
-  push(x, y, z, w, h, rot, anchor, r, g, b, a, type, seed, age, ground) {
+  push(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    rot: number,
+    anchor: number,
+    r: number,
+    g: number,
+    b: number,
+    a: number,
+    type: number,
+    seed: number,
+    age: number,
+    ground: number,
+  ) {
     if (this.n >= this.cap) return
     const i = this.n++
     const P = this.aPos.array,
@@ -402,7 +455,18 @@ class SpriteBatch {
 }
 
 class SegBatch {
-  constructor(cap) {
+  declare cap: number
+  declare n: number
+  declare aA: THREE.InstancedBufferAttribute
+  declare aB: THREE.InstancedBufferAttribute
+  declare aCol: THREE.InstancedBufferAttribute
+  declare mesh: THREE.Mesh<
+    THREE.InstancedBufferGeometry,
+    THREE.ShaderMaterial,
+    THREE.Object3DEventMap
+  >
+  declare geo: THREE.InstancedBufferGeometry
+  constructor(cap: number) {
     this.cap = cap
     this.n = 0
     const g = new THREE.InstancedBufferGeometry()
@@ -437,7 +501,20 @@ void main(){ vec4 a = viewMatrix * vec4(iA.xyz, 1.0), b = viewMatrix * vec4(iB.x
   begin() {
     this.n = 0
   }
-  push(ax, ay, az, aw, bx, by, bz, bw, r, g, b, a) {
+  push(
+    ax: number,
+    ay: number,
+    az: number,
+    aw: number,
+    bx: number,
+    by: number,
+    bz: number,
+    bw: number,
+    r: number,
+    g: number,
+    b: number,
+    a: number,
+  ) {
     if (this.n >= this.cap) return
     const i = this.n++ * 4
     const A = this.aA.array,
@@ -466,8 +543,32 @@ void main(){ vec4 a = viewMatrix * vec4(iA.xyz, 1.0), b = viewMatrix * vec4(iB.x
   }
 }
 
+interface DecalSlot {
+  life: number
+  max: number
+  a: number
+  seed: number
+  r: number
+  g: number
+  b: number
+  dead?: boolean
+}
+
 class DecalBatch {
-  constructor(cap) {
+  declare cap: number
+  declare G: number
+  declare next: number
+  declare slots: DecalSlot[]
+  declare pos: THREE.BufferAttribute
+  declare uv: THREE.BufferAttribute
+  declare col: THREE.BufferAttribute
+  declare mesh: THREE.Mesh<
+    THREE.BufferGeometry<THREE.NormalBufferAttributes>,
+    THREE.ShaderMaterial,
+    THREE.Object3DEventMap
+  >
+  declare vps: number
+  constructor(cap: number) {
     this.cap = cap
     this.G = 4
     this.next = 0
@@ -481,7 +582,7 @@ class DecalBatch {
     this.col.setUsage(THREE.DynamicDrawUsage)
     const idx = []
     for (let s = 0; s < cap; s++) {
-      this.slots.push({ life: 0, max: 1, a: 0, seed: 0 })
+      this.slots.push({ life: 0, max: 1, a: 0, seed: 0 } as DecalSlot)
       for (let j = 0; j <= this.G; j++)
         for (let i = 0; i <= this.G; i++) {
           const o = s * vps + j * (this.G + 1) + i
@@ -519,17 +620,27 @@ void main(){ float r = length(vUv); float sd = floor(vCol.a) ; float al = fract(
     this.mesh.renderOrder = 1
     this.vps = vps
   }
-  add(heightAt, x, z, size, r, g, b, alpha, life) {
+  add(
+    heightAt: (x: number, z: number) => number,
+    x: number,
+    z: number,
+    size: number,
+    r: number,
+    g: number,
+    b: number,
+    alpha: number,
+    life: number,
+  ) {
     const s = this.next
     this.next = (this.next + 1) % this.cap
     const sl = this.slots[s]
-    sl.life = life
-    sl.max = life
-    sl.a = alpha
-    sl.seed = Math.floor(rnd() * 90) + 1
-    sl.r = r
-    sl.g = g
-    sl.b = b
+    sl!.life = life
+    sl!.max = life
+    sl!.a = alpha
+    sl!.seed = Math.floor(rnd() * 90) + 1
+    sl!.r = r
+    sl!.g = g
+    sl!.b = b
     const P = this.pos.array,
       rot = rnd() * TAU,
       cs = Math.cos(rot),
@@ -547,20 +658,20 @@ void main(){ float r = length(vUv); float sd = floor(vCol.a) ; float al = fract(
       }
     this.pos.needsUpdate = true
   }
-  update(dt) {
+  update(dt: number) {
     const C = this.col.array
     for (let s = 0; s < this.cap; s++) {
       const sl = this.slots[s]
-      if (sl.life <= 0 && sl.dead) continue
-      sl.life -= dt
-      const k = sl.life <= 0 ? 0 : Math.min(1, sl.life / (sl.max * 0.25)) * sl.a
-      sl.dead = sl.life <= 0
+      if (sl!.life <= 0 && sl!.dead) continue
+      sl!.life -= dt
+      const k = sl!.life <= 0 ? 0 : Math.min(1, sl!.life / (sl!.max * 0.25)) * sl!.a
+      sl!.dead = sl!.life <= 0
       for (let v = 0; v < this.vps; v++) {
         const o = (s * this.vps + v) * 4
-        C[o] = sl.r
-        C[o + 1] = sl.g
-        C[o + 2] = sl.b
-        C[o + 3] = sl.seed + Math.min(0.97, k)
+        C[o] = sl!.r
+        C[o + 1] = sl!.g
+        C[o + 2] = sl!.b
+        C[o + 3] = sl!.seed + Math.min(0.97, k)
       }
     }
     this.col.needsUpdate = true
@@ -570,11 +681,27 @@ void main(){ float r = length(vUv); float sd = floor(vCol.a) ; float al = fract(
   }
 }
 
+interface FxState {
+  add: SpriteBatch
+  alpha: SpriteBatch
+  segs: SegBatch
+  decals: DecalBatch
+  parts: FxPart[]
+  smokes: FxSmoke[]
+  flames: Flame[]
+  timed: FxTimed[]
+  bolts: FxBolt[]
+  shake: number
+  shakeK: number
+  shakeX: number
+  shakeY: number
+  groundAt: (x: number, z: number) => number
+}
 export const FX = {
-  add: null,
-  alpha: null,
-  segs: null,
-  decals: null,
+  add: null!,
+  alpha: null!,
+  segs: null!,
+  decals: null!,
   parts: [],
   smokes: [],
   flames: [],
@@ -585,7 +712,7 @@ export const FX = {
   shakeX: 0,
   shakeY: 0,
   groundAt: () => 0,
-}
+} as FxState
 export function initFX() {
   FX.add = new SpriteBatch(2600, false)
   FX.alpha = new SpriteBatch(700, true)
@@ -593,7 +720,20 @@ export function initFX() {
   FX.decals = new DecalBatch(40)
   R.scene.add(FX.add.mesh, FX.alpha.mesh, FX.segs.mesh, FX.decals.mesh)
 }
-export function fxPart(x, y, z, vx, vy, vz, life, size, r, g, b, o) {
+export function fxPart(
+  x: number,
+  y: number,
+  z: number,
+  vx: number,
+  vy: number,
+  vz: number,
+  life: number,
+  size: number,
+  r: number,
+  g: number,
+  b: number,
+  o?: FxPartOpts,
+) {
   if (FX.parts.length > 1700) return
   FX.parts.push({
     x,
@@ -617,7 +757,22 @@ export function fxPart(x, y, z, vx, vy, vz, life, size, r, g, b, o) {
     wob: (o && o.wob) || 0,
   })
 }
-export function fxSmoke(x, y, z, vx, vy, vz, life, size, grow, r, g, b, a, o) {
+export function fxSmoke(
+  x: number,
+  y: number,
+  z: number,
+  vx: number,
+  vy: number,
+  vz: number,
+  life: number,
+  size: number,
+  grow: number,
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+  o?: FxSmokeOpts,
+) {
   if (FX.smokes.length > 640) return
   FX.smokes.push({
     x,
@@ -639,7 +794,17 @@ export function fxSmoke(x, y, z, vx, vy, vz, life, size, grow, r, g, b, a, o) {
     rise: (o && o.rise) || 0,
   })
 }
-export function fxSparks(x, y, z, n, speed, r, g, b, o = {}) {
+export function fxSparks(
+  x: number,
+  y: number,
+  z: number,
+  n: number,
+  speed: number,
+  r: number,
+  g: number,
+  b: number,
+  o: FxSparkOpts = {},
+) {
   for (let i = 0; i < n; i++) {
     const a = rnd() * TAU,
       e = rr(o.lo === undefined ? 0.1 : o.lo, o.hi === undefined ? 1.3 : o.hi),
@@ -660,7 +825,16 @@ export function fxSparks(x, y, z, n, speed, r, g, b, o = {}) {
     )
   }
 }
-export function fxEmbers(x, y, z, n, spread, r = 1, g = 0.5, b = 0.12) {
+export function fxEmbers(
+  x: number,
+  y: number,
+  z: number,
+  n: number,
+  spread: number,
+  r = 1,
+  g = 0.5,
+  b = 0.12,
+) {
   for (let i = 0; i < n; i++)
     fxPart(
       x + rr(-spread, spread),
@@ -677,7 +851,14 @@ export function fxEmbers(x, y, z, n, spread, r = 1, g = 0.5, b = 0.12) {
       { drag: 0.3, wob: 1, rise: 0.25 },
     )
 }
-export function fxDust(x, y, z, n, size, o = {}) {
+export function fxDust(
+  x: number,
+  y: number,
+  z: number,
+  n: number,
+  size: number,
+  o: FxDustOpts = {},
+) {
   const c = o.c || [0.34, 0.3, 0.27]
   for (let i = 0; i < n; i++) {
     const a = rnd() * TAU,
@@ -700,7 +881,20 @@ export function fxDust(x, y, z, n, size, o = {}) {
     )
   }
 }
-export function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
+export function fxTimed(
+  type: number,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+  life: number,
+  o: FxTimedOpts = {},
+) {
   FX.timed.push({
     type,
     x,
@@ -721,7 +915,7 @@ export function fxTimed(type, x, y, z, w, h, r, g, b, a, life, o = {}) {
     anchor: o.anchor || 0,
   })
 }
-export function fxExplosion(x, y, z, sc = 1) {
+export function fxExplosion(x: number, y: number, z: number, sc = 1) {
   lightFlash(x, y + 1.1, z, 0xffb060, 520 * sc * sc, 0.4, 20 + sc * 6)
   fxTimed(3, x, y + 0.45 * sc, z, 2.6 * sc, 2.6 * sc, 5.0, 4.2, 3.2, 1, 0.42, { grow: 1.3 })
   fxTimed(5, x, y + 0.4 * sc, z, 4.2 * sc, 4.2 * sc, 3.5, 2.4, 1.2, 1, 0.12)
@@ -750,10 +944,10 @@ export function fxExplosion(x, y, z, sc = 1) {
   fxDust(x, y, z, 6, 0.9 * sc, { speed: 2.6 })
   FX.shake = Math.min(1.2, FX.shake + 0.32 * sc)
 }
-export function fxBolt(a, b, life = 0.22, col = [0.55, 0.8, 1.6], width = 0.09) {
+export function fxBolt(a: Vec3, b: Vec3, life = 0.22, col: Vec3 = [0.55, 0.8, 1.6], width = 0.09) {
   FX.bolts.push({
-    a: a.slice(),
-    b: b.slice(),
+    a: a.slice() as Vec3,
+    b: b.slice() as Vec3,
     life,
     max: life,
     col,
@@ -761,9 +955,9 @@ export function fxBolt(a, b, life = 0.22, col = [0.55, 0.8, 1.6], width = 0.09) 
     seed: Math.floor(rnd() * 1000),
     re: 0,
     pts: null,
-  })
+  } as FxBolt)
 }
-export function addFlame(o) {
+export function addFlame(o: Partial<Flame>) {
   const f = Object.assign(
     {
       size: 1,
@@ -780,18 +974,18 @@ export function addFlame(o) {
       smoke: 0,
     },
     o,
-  )
+  ) as Flame
   FX.flames.push(f)
   return f
 }
-export function removeFlame(f) {
+export function removeFlame(f: Flame | null) {
   if (!f) return
   f.alive = false
   const i = FX.flames.indexOf(f)
   if (i >= 0) swapRemove(FX.flames, i)
 }
 
-export function updateFX(dt, t) {
+export function updateFX(dt: number, t: number) {
   const A = FX.add,
     AL = FX.alpha,
     SG = FX.segs,
@@ -895,49 +1089,49 @@ export function updateFX(dt, t) {
   const P = FX.parts
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]
-    p.life -= dt
-    if (p.life <= 0) {
+    p!.life -= dt
+    if (p!.life <= 0) {
       swapRemove(P, i)
       continue
     }
-    p.vy += (p.rise - p.grav) * dt
-    const dr = Math.exp(-p.drag * dt)
-    p.vx *= dr
-    p.vy *= dr
-    p.vz *= dr
-    if (p.wob) {
-      p.vx += n1(t * 1.7 + p.seed, p.seed) * dt * 1.4
-      p.vz += n1(t * 1.3 + p.seed * 2, p.seed + 3) * dt * 1.4
+    p!.vy += (p!.rise - p!.grav) * dt
+    const dr = Math.exp(-p!.drag * dt)
+    p!.vx *= dr
+    p!.vy *= dr
+    p!.vz *= dr
+    if (p!.wob) {
+      p!.vx += n1(t * 1.7 + p!.seed, p!.seed) * dt * 1.4
+      p!.vz += n1(t * 1.3 + p!.seed * 2, p!.seed + 3) * dt * 1.4
     }
-    p.x += p.vx * dt
-    p.y += p.vy * dt
-    p.z += p.vz * dt
-    if (p.bounce) {
-      const gy = groundAt(p.x, p.z) + 0.03
-      if (p.y < gy) {
-        p.y = gy
-        p.vy = -p.vy * p.bounce
-        p.vx *= 0.6
-        p.vz *= 0.6
+    p!.x += p!.vx * dt
+    p!.y += p!.vy * dt
+    p!.z += p!.vz * dt
+    if (p!.bounce) {
+      const gy = groundAt(p!.x, p!.z) + 0.03
+      if (p!.y < gy) {
+        p!.y = gy
+        p!.vy = -p!.vy * p!.bounce
+        p!.vx *= 0.6
+        p!.vz *= 0.6
       }
     }
-    const k = p.life / p.max,
-      fade = Math.min(1, k * 2.5) * (p.wob ? 0.7 + 0.3 * Math.sin(t * 30 + p.seed) : 1)
-    if (p.streak) {
-      const sx = p.vx * rx + p.vz * rz,
-        sy = p.vx * ux + p.vy * uy + p.vz * uz,
+    const k = p!.life / p!.max,
+      fade = Math.min(1, k * 2.5) * (p!.wob ? 0.7 + 0.3 * Math.sin(t * 30 + p!.seed) : 1)
+    if (p!.streak) {
+      const sx = p!.vx * rx + p!.vz * rz,
+        sy = p!.vx * ux + p!.vy * uy + p!.vz * uz,
         sp = Math.hypot(sx, sy)
       A.push(
-        p.x,
-        p.y,
-        p.z,
-        p.size * (1 + sp * 0.22),
-        p.size * 0.8,
+        p!.x,
+        p!.y,
+        p!.z,
+        p!.size * (1 + sp * 0.22),
+        p!.size * 0.8,
         Math.atan2(sy, sx),
         0,
-        p.r,
-        p.g * (0.4 + 0.6 * k),
-        p.b * k,
+        p!.r,
+        p!.g * (0.4 + 0.6 * k),
+        p!.b * k,
         fade,
         6,
         0,
@@ -946,16 +1140,16 @@ export function updateFX(dt, t) {
       )
     } else
       A.push(
-        p.x,
-        p.y,
-        p.z,
-        p.size,
-        p.size,
+        p!.x,
+        p!.y,
+        p!.z,
+        p!.size,
+        p!.size,
         0,
         0,
-        p.r,
-        p.g * (0.35 + 0.65 * k),
-        p.b * k,
+        p!.r,
+        p!.g * (0.35 + 0.65 * k),
+        p!.b * k,
         fade,
         0,
         0,
@@ -966,34 +1160,34 @@ export function updateFX(dt, t) {
   const Sm = FX.smokes
   for (let i = Sm.length - 1; i >= 0; i--) {
     const p = Sm[i]
-    p.life -= dt
-    if (p.life <= 0) {
+    p!.life -= dt
+    if (p!.life <= 0) {
       swapRemove(Sm, i)
       continue
     }
-    const dr = Math.exp(-p.drag * dt)
-    p.vx *= dr
-    p.vy = p.vy * dr + p.rise * dt
-    p.vz *= dr
-    p.x += (p.vx + 0.12) * dt
-    p.y += p.vy * dt
-    p.z += (p.vz + 0.05) * dt
-    const k = 1 - p.life / p.max,
-      sz = p.size + p.grow * (1 - Math.exp(-k * 3))
+    const dr = Math.exp(-p!.drag * dt)
+    p!.vx *= dr
+    p!.vy = p!.vy * dr + p!.rise * dt
+    p!.vz *= dr
+    p!.x += (p!.vx + 0.12) * dt
+    p!.y += p!.vy * dt
+    p!.z += (p!.vz + 0.05) * dt
+    const k = 1 - p!.life / p!.max,
+      sz = p!.size + p!.grow * (1 - Math.exp(-k * 3))
     AL.push(
-      p.x,
-      p.y,
-      p.z,
+      p!.x,
+      p!.y,
+      p!.z,
       sz,
       sz,
-      p.seed,
+      p!.seed,
       0,
-      p.r,
-      p.g,
-      p.b,
-      p.a * Math.min(1, k * 8) * (1 - k) * (1 - k * 0.3),
+      p!.r,
+      p!.g,
+      p!.b,
+      p!.a * Math.min(1, k * 8) * (1 - k) * (1 - k * 0.3),
       0,
-      p.seed,
+      p!.seed,
       k,
       0,
     )
@@ -1001,79 +1195,92 @@ export function updateFX(dt, t) {
   const Tm = FX.timed
   for (let i = Tm.length - 1; i >= 0; i--) {
     const s = Tm[i]
-    s.life -= dt
-    if (s.life <= 0) {
+    s!.life -= dt
+    if (s!.life <= 0) {
       swapRemove(Tm, i)
       continue
     }
-    const k = 1 - s.life / s.max,
-      g = 1 + s.grow * (1 - Math.exp(-k * 4))
+    const k = 1 - s!.life / s!.max,
+      g = 1 + s!.grow * (1 - Math.exp(-k * 4))
     A.push(
-      s.x,
-      s.y,
-      s.z,
-      s.w * g,
-      s.h * g,
-      s.rot,
-      s.anchor,
-      s.r,
-      s.g,
-      s.b,
-      s.a,
-      s.type,
-      s.seed,
+      s!.x,
+      s!.y,
+      s!.z,
+      s!.w * g,
+      s!.h * g,
+      s!.rot,
+      s!.anchor,
+      s!.r,
+      s!.g,
+      s!.b,
+      s!.a,
+      s!.type,
+      s!.seed,
       k,
-      s.ground,
+      s!.ground,
     )
   }
   const Bo = FX.bolts
   for (let i = Bo.length - 1; i >= 0; i--) {
     const b = Bo[i]
-    b.life -= dt
-    if (b.life <= 0) {
+    b!.life -= dt
+    if (b!.life <= 0) {
       swapRemove(Bo, i)
       continue
     }
-    b.re -= dt
-    if (!b.pts || b.re <= 0) {
-      b.re = 0.045
+    b!.re -= dt
+    if (!b!.pts || b!.re <= 0) {
+      b!.re = 0.045
       const n = Math.max(
           3,
-          Math.round(Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1], b.b[2] - b.a[2]) / 0.45),
+          Math.round(Math.hypot(b!.b[0] - b!.a[0], b!.b[1] - b!.a[1], b!.b[2] - b!.a[2]) / 0.45),
         ),
-        pts = []
+        pts: Vec3[] = []
       for (let k = 0; k <= n; k++) {
         const u = k / n,
           j = Math.sin(u * PI) * 0.34
         pts.push([
-          lerp(b.a[0], b.b[0], u) + rr(-j, j),
-          lerp(b.a[1], b.b[1], u) + rr(-j, j),
-          lerp(b.a[2], b.b[2], u) + rr(-j, j),
+          lerp(b!.a[0], b!.b[0], u) + rr(-j, j),
+          lerp(b!.a[1], b!.b[1], u) + rr(-j, j),
+          lerp(b!.a[2], b!.b[2], u) + rr(-j, j),
         ])
       }
-      b.pts = pts
-      b.fork = rnd() < 0.7 ? Math.floor(rr(1, n - 1)) : -1
-      b.fd = [rr(-1, 1), rr(-0.2, 0.8), rr(-1, 1)]
+      b!.pts = pts
+      b!.fork = rnd() < 0.7 ? Math.floor(rr(1, n - 1)) : -1
+      b!.fd = [rr(-1, 1), rr(-0.2, 0.8), rr(-1, 1)]
     }
-    const k = b.life / b.max,
-      c = b.col,
-      w = b.width * (0.5 + 0.5 * k)
-    for (let j = 0; j < b.pts.length - 1; j++) {
-      const p = b.pts[j],
-        q = b.pts[j + 1]
-      SG.push(p[0], p[1], p[2], w, q[0], q[1], q[2], w, c[0] * 4, c[1] * 4, c[2] * 4, k)
-      SG.push(p[0], p[1], p[2], w * 3.5, q[0], q[1], q[2], w * 3.5, c[0], c[1], c[2], k * 0.35)
-    }
-    if (b.fork > 0) {
-      const p = b.pts[b.fork]
+    const k = b!.life / b!.max,
+      c = b!.col,
+      w = b!.width * (0.5 + 0.5 * k)
+    for (let j = 0; j < b!.pts.length - 1; j++) {
+      const p = b!.pts[j],
+        q = b!.pts[j + 1]
+      SG.push(p![0], p![1], p![2], w, q![0], q![1], q![2], w, c[0] * 4, c[1] * 4, c[2] * 4, k)
       SG.push(
-        p[0],
-        p[1],
-        p[2],
+        p![0],
+        p![1],
+        p![2],
+        w * 3.5,
+        q![0],
+        q![1],
+        q![2],
+        w * 3.5,
+        c[0],
+        c[1],
+        c[2],
+        k * 0.35,
+      )
+    }
+    if (b!.fork > 0) {
+      const p = b!.pts[b!.fork]
+      SG.push(
+        p![0],
+        p![1],
+        p![2],
         w * 0.7,
-        p[0] + b.fd[0] * 0.7,
-        p[1] + b.fd[1] * 0.7,
-        p[2] + b.fd[2] * 0.7,
+        p![0] + b!.fd[0] * 0.7,
+        p![1] + b!.fd[1] * 0.7,
+        p![2] + b!.fd[2] * 0.7,
         w * 0.2,
         c[0] * 3,
         c[1] * 3,

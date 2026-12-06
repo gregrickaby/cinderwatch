@@ -1,3 +1,4 @@
+import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
 export const AU = (function () {
   const api = {
     ready: false,
@@ -10,51 +11,51 @@ export const AU = (function () {
     update: update,
   }
 
-  let ctx = null,
+  let ctx: AudioContext = null!,
     sr = 44100
-  let nMaster = null,
-    nMute = null,
-    nSfx = null,
-    nAmb = null,
-    nMusic = null,
-    nRevIn = null
-  let bufWhite = null,
-    bufPink = null,
-    bufBrown = null
-  let V = null
-  const shapeCurves = {}
-  const ends = []
-  const last = {}
-  const tgt = { fire: 0, wind: 0, tension: 0 },
-    cur = { fire: 0, wind: 0, tension: 0 },
-    app = { fire: -1, wind: -1, tension: -1 }
+  let nMaster: GainNode = null!,
+    nMute: GainNode = null!,
+    nSfx: GainNode = null!,
+    nAmb: GainNode = null!,
+    nMusic: GainNode = null!,
+    nRevIn: GainNode = null!
+  let bufWhite: AudioBuffer = null!,
+    bufPink: AudioBuffer = null!,
+    bufBrown: AudioBuffer = null!
+  let V: AuVoice | null = null
+  const shapeCurves: Record<string, Float32Array<ArrayBuffer>> = {}
+  const ends: number[] = []
+  const last: Record<string, number> = {}
+  const tgt: Record<string, number> = { fire: 0, wind: 0, tension: 0 },
+    cur: Record<string, number> = { fire: 0, wind: 0, tension: 0 },
+    app: Record<string, number> = { fire: -1, wind: -1, tension: -1 }
   const bed = {
-    windG: null,
-    gustG: null,
-    windLP: [],
-    whG: null,
-    whF: null,
-    fireG: null,
-    popBus: null,
-    droneG: null,
-    droneLP: null,
+    windG: null! as GainNode,
+    gustG: null! as GainNode,
+    windLP: [] as BiquadFilterNode[],
+    whG: null! as GainNode,
+    whF: null! as BiquadFilterNode,
+    fireG: null! as GainNode,
+    popBus: null! as GainNode,
+    droneG: null! as GainNode,
+    droneLP: null! as BiquadFilterNode,
     timer: 0,
     popAcc: 0,
   }
   const mus = { nextChord: 0, chord: 0, lastNote: -1, timpAt: 0, timpN: 0 }
 
   const rnd = Math.random
-  const rr = (a, b) => a + (b - a) * rnd()
-  const cl = (x, a, b) => (x < a ? a : x > b ? b : x)
-  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12)
+  const rr = (a: number, b: number) => a + (b - a) * rnd()
+  const cl = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
+  const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
 
-  function gn(dest, v) {
+  function gn(dest: AudioNode | AudioParam | null | undefined, v?: number) {
     const g = ctx.createGain()
     g.gain.value = v === undefined ? 0 : v
-    if (dest) g.connect(dest)
+    if (dest) g.connect(dest as AudioNode)
     return g
   }
-  function flt(dest, type, f, q) {
+  function flt(dest: AudioNode | null | undefined, type: BiquadFilterType, f: number, q?: number) {
     const b = ctx.createBiquadFilter()
     b.type = type
     b.frequency.value = f
@@ -62,7 +63,7 @@ export const AU = (function () {
     if (dest) b.connect(dest)
     return b
   }
-  function panNode(pan, dest) {
+  function panNode(pan: number, dest: AudioNode | null | undefined) {
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner()
       p.pan.value = cl(pan, -1, 1)
@@ -71,7 +72,7 @@ export const AU = (function () {
     }
     return gn(dest, 1)
   }
-  function shape(dest, drive) {
+  function shape(dest: AudioNode | null | undefined, drive: number) {
     const ws = ctx.createWaveShaper()
     let c = shapeCurves[drive]
     if (!c) {
@@ -85,13 +86,13 @@ export const AU = (function () {
     if (dest) ws.connect(dest)
     return ws
   }
-  function keep(src, e) {
+  function keep(src: AudioScheduledSourceNode, e: number) {
     if (V && e > V.lastT) {
       V.last = src
       V.lastT = e
     }
   }
-  function osc(type, f, t, dur, dest) {
+  function osc(type: OscillatorType, f: number, t: number, dur: number, dest?: AudioNode | null) {
     const o = ctx.createOscillator()
     o.type = type
     o.frequency.value = f
@@ -102,7 +103,13 @@ export const AU = (function () {
     keep(o, e)
     return o
   }
-  function noi(t, dur, dest, buf, rate) {
+  function noi(
+    t: number,
+    dur: number,
+    dest?: AudioNode | null,
+    buf?: AudioBuffer | null,
+    rate?: number,
+  ) {
     const s = ctx.createBufferSource()
     s.buffer = buf || bufWhite
     s.loop = true
@@ -114,7 +121,7 @@ export const AU = (function () {
     keep(s, e)
     return s
   }
-  function loopSrc(buf, dest, rate) {
+  function loopSrc(buf: AudioBuffer, dest: AudioNode, rate: number) {
     const s = ctx.createBufferSource()
     s.buffer = buf
     s.loop = true
@@ -123,7 +130,7 @@ export const AU = (function () {
     s.start(ctx.currentTime, rnd() * (buf.duration - 0.1))
     return s
   }
-  function loopOsc(type, f, dest) {
+  function loopOsc(type: OscillatorType, f: number, dest?: AudioNode | null) {
     const o = ctx.createOscillator()
     o.type = type
     o.frequency.value = f
@@ -132,20 +139,32 @@ export const AU = (function () {
     return o
   }
 
-  function ad(param, t, peak, a, d) {
+  function ad(param: AudioParam, t: number, peak: number, a: number, d: number) {
     param.setValueAtTime(0.0001, t)
     param.linearRampToValueAtTime(Math.max(0.0002, peak), t + a)
     param.exponentialRampToValueAtTime(0.0001, t + a + d)
   }
-  function sw(param, t, f0, f1, dur) {
+  function sw(param: AudioParam, t: number, f0: number, f1: number, dur: number) {
     param.setValueAtTime(Math.max(1, f0), t)
     param.exponentialRampToValueAtTime(Math.max(1, f1), t + dur)
   }
 
-  function grains(dest, t, n, span, peak, dMin, dMax, f0, f1, q, shp) {
+  function grains(
+    dest: AudioNode,
+    t: number,
+    n: number,
+    span: number,
+    peak: number,
+    dMin: number,
+    dMax: number,
+    f0: number,
+    f1: number,
+    q?: number,
+    shp?: number,
+  ) {
     const g = gn(dest, 0),
       f = flt(g, 'bandpass', (f0 + f1) * 0.5, q || 4)
-    const ts = []
+    const ts: number[] = []
     for (let i = 0; i < n; i++) {
       let u = rnd()
       if (shp === 1) u = u * u
@@ -156,11 +175,11 @@ export const AU = (function () {
     let end = t + 0.01
     g.gain.setValueAtTime(0, t)
     for (let i = 0; i < n; i++) {
-      const ti = t + ts[i],
-        room = i < n - 1 ? ts[i + 1] - ts[i] - 0.004 : 9
+      const ti = t + ts[i]!,
+        room = i < n - 1 ? ts[i + 1]! - ts[i]! - 0.004 : 9
       if (room < 0.004) continue
       const d = Math.min(rr(dMin, dMax), room),
-        a = peak * rr(0.35, 1) * (shp === 1 ? 1 - (0.6 * ts[i]) / span : 1)
+        a = peak * rr(0.35, 1) * (shp === 1 ? 1 - (0.6 * ts[i]!) / span : 1)
       f.frequency.setValueAtTime(rr(f0, f1), ti)
       g.gain.setValueAtTime(0.0001, ti)
       g.gain.linearRampToValueAtTime(Math.max(0.0002, a), ti + 0.0015)
@@ -171,18 +190,18 @@ export const AU = (function () {
     return end
   }
 
-  function voice(pan, gain, send, bus) {
+  function voice(pan: number, gain: number, send: number, bus: AudioNode | null | undefined) {
     const out = gn(null, gain)
     const tail = panNode(pan, bus || nSfx)
     out.connect(tail)
-    let wet = null
+    let wet: GainNode | null = null
     if (send > 0) {
       wet = gn(nRevIn, send)
       tail.connect(wet)
     }
-    return { out: out, tail: tail, wet: wet, last: null, lastT: 0 }
+    return { out: out, tail: tail, wet: wet, last: null, lastT: 0 } as AuVoice
   }
-  function finishVoice(v) {
+  function finishVoice(v: AuVoice) {
     const done = () => {
       try {
         v.out.disconnect()
@@ -196,27 +215,27 @@ export const AU = (function () {
   }
 
   function makeBuffers() {
-    const mk = (secs, fill) => {
+    const mk = (secs: number, fill: (x: Float32Array<ArrayBuffer>) => void) => {
       const len = (sr * secs) | 0,
         fade = (sr * 0.06) | 0,
         x = new Float32Array(len + fade)
       fill(x)
       let pk = 0
-      for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]))
+      for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]!))
       const b = ctx.createBuffer(1, len, sr),
         d = b.getChannelData(0),
         k = 1 / (pk || 1)
-      for (let i = 0; i < len; i++) d[i] = x[i] * k
+      for (let i = 0; i < len; i++) d[i] = x[i]! * k
       for (let i = 0; i < fade; i++) {
         const u = i / fade
-        d[i] = (x[i] * u + x[len + i] * (1 - u)) * k
+        d[i] = (x[i]! * u + x[len + i]! * (1 - u)) * k
       }
       return b
     }
-    bufWhite = mk(2, (x) => {
+    bufWhite = mk(2, (x: Float32Array<ArrayBuffer>) => {
       for (let i = 0; i < x.length; i++) x[i] = rnd() * 2 - 1
     })
-    bufPink = mk(5, (x) => {
+    bufPink = mk(5, (x: Float32Array<ArrayBuffer>) => {
       let b0 = 0,
         b1 = 0,
         b2 = 0,
@@ -236,7 +255,7 @@ export const AU = (function () {
         b6 = w * 0.115926
       }
     })
-    bufBrown = mk(5, (x) => {
+    bufBrown = mk(5, (x: Float32Array<ArrayBuffer>) => {
       let b = 0
       for (let i = 0; i < x.length; i++) {
         b = (b + 0.02 * (rnd() * 2 - 1)) / 1.02
@@ -266,7 +285,7 @@ export const AU = (function () {
     return b
   }
 
-  function ding(d, t, f, peak) {
+  function ding(d: AudioNode, t: number, f: number, peak: number) {
     const g = gn(d)
     osc('sine', f, t, 0.3, g)
     ad(g.gain, t, peak, 0.002, 0.2)
@@ -274,7 +293,7 @@ export const AU = (function () {
     osc('sine', f * 2.42, t, 0.15, g2)
     ad(g2.gain, t, peak * 0.3, 0.001, 0.06)
   }
-  function whoomp(d, t, peak, len) {
+  function whoomp(d: AudioNode, t: number, peak: number, len: number) {
     const w = gn(d),
       wf = flt(w, 'lowpass', 300, 1.2)
     noi(t, len + 0.2, wf)
@@ -287,17 +306,17 @@ export const AU = (function () {
     sw(o.frequency, t, 62, 115, len * 0.5)
     ad(g.gain, t, peak * 0.6, len * 0.15, len * 0.5)
   }
-  function hornNote(d, t, f, dur, peak, bright) {
+  function hornNote(d: AudioNode, t: number, f: number, dur: number, peak: number, bright: number) {
     const env = gn(d),
       body = flt(env, 'peaking', 480, 1.0)
     body.gain.value = 5
     const lp = flt(body, 'lowpass', 300, 0.8),
       cents = [-8, 0, 7],
-      oscs = [],
+      oscs: [OscillatorNode, number][] = [],
       vib = gn(null, 0)
     for (let i = 0; i < 3; i++) {
       const o = osc('sawtooth', f, t, dur + 0.6, gn(lp, 0.33))
-      o.detune.value = cents[i]
+      o.detune.value = cents[i]!
       vib.connect(o.detune)
       oscs.push([o, f])
     }
@@ -322,8 +341,8 @@ export const AU = (function () {
     return oscs
   }
 
-  const S = {}
-  S.bow = (d, t) => {
+  const S: Record<string, SfxFn> = {}
+  S.bow = (d, t: number) => {
     const k = rr(0.92, 1.1)
     const g = gn(d),
       bp = flt(g, 'bandpass', 900 * k, 1.1)
@@ -338,7 +357,7 @@ export const AU = (function () {
     sw(wf.frequency, t, 2400, 700, 0.18)
     ad(w.gain, t + 0.005, 0.22, 0.02, 0.15)
   }
-  S.arrowHit = (d, t) => {
+  S.arrowHit = (d, t: number) => {
     const k = rr(0.85, 1.2)
     const g = gn(d),
       o = osc('sine', 170 * k, t, 0.12, g)
@@ -353,7 +372,7 @@ export const AU = (function () {
     noi(t, 0.04, cf)
     ad(c.gain, t, 0.16, 0.0005, 0.014)
   }
-  S.cannon = (d, t, p) => {
+  S.cannon = (d, t: number, p) => {
     const k = rr(0.9, 1.08) * (1 - 0.18 * p),
       sh = shape(d, 2.2)
     const g = gn(sh),
@@ -378,7 +397,7 @@ export const AU = (function () {
     noi(t + 0.05, 1.5, rf, bufBrown)
     ad(r.gain, t + 0.05, 0.5, 0.12, 1.2)
   }
-  S.explode = (d, t, p) => {
+  S.explode = (d, t: number, p) => {
     const k = rr(0.88, 1.12) * (1 - 0.25 * p),
       L = 1 + 0.5 * p,
       sh = shape(d, 1.8)
@@ -401,7 +420,7 @@ export const AU = (function () {
     noi(t + 0.05, 1.1 * L, rf, bufBrown)
     ad(r.gain, t + 0.05, 0.4, 0.1, 0.9 * L)
   }
-  S.charge = (d, t) => {
+  S.charge = (d, t: number) => {
     const k = rr(0.94, 1.06),
       D = 0.55,
       lp = flt(d, 'lowpass', 3200),
@@ -421,7 +440,7 @@ export const AU = (function () {
     n.gain.exponentialRampToValueAtTime(0.05, t + D * 0.9)
     n.gain.exponentialRampToValueAtTime(0.0001, t + D + 0.02)
   }
-  S.zap = (d, t, p) => {
+  S.zap = (d, t: number, p) => {
     const k = rr(0.9, 1.1),
       lp = flt(d, 'lowpass', 7500)
     const c = gn(lp),
@@ -451,15 +470,15 @@ export const AU = (function () {
     sw(to.frequency, t, 80, 38, 0.2)
     ad(th.gain, t, 0.45, 0.003, 0.22)
   }
-  S.clash = (d, t) => {
+  S.clash = (d, t: number) => {
     const f0 = rr(1500, 2300),
       lp = flt(d, 'lowpass', 7000)
     const R = [1, 1.48, 2.08, 2.57, 3.31, 4.13],
       A = [0.3, 0.22, 0.2, 0.13, 0.09, 0.06]
     for (let i = 0; i < 6; i++) {
       const g = gn(lp)
-      osc(i % 2 ? 'sine' : 'triangle', f0 * R[i] * rr(0.995, 1.005), t, 0.4, g)
-      ad(g.gain, t, A[i], 0.001, rr(0.2, 0.32) / (1 + i * 0.45))
+      osc(i % 2 ? 'sine' : 'triangle', f0 * R[i]! * rr(0.995, 1.005), t, 0.4, g)
+      ad(g.gain, t, A[i]!, 0.001, rr(0.2, 0.32) / (1 + i * 0.45))
     }
     const c = gn(lp),
       cf = flt(c, 'highpass', 3000)
@@ -470,7 +489,7 @@ export const AU = (function () {
     noi(t, 0.06, bf)
     ad(b.gain, t, 0.35, 0.001, 0.035)
   }
-  S.slash = (d, t) => {
+  S.slash = (d, t: number) => {
     const k = rr(0.85, 1.2)
     const s = gn(d),
       sf = flt(s, 'bandpass', 2600, 1.5)
@@ -492,7 +511,7 @@ export const AU = (function () {
     noi(t1, 0.05, bf)
     ad(b.gain, t1, 0.25, 0.001, 0.03)
   }
-  S.ratSqueal = (d, t) => {
+  S.ratSqueal = (d, t: number) => {
     const k = rr(0.85, 1.2),
       lp = flt(d, 'lowpass', 4800),
       bp = flt(lp, 'bandpass', 2700 * k, 2.5)
@@ -509,7 +528,7 @@ export const AU = (function () {
       ad(g.gain, ti, i ? 0.1 : 0.16, 0.008, 0.11)
     }
   }
-  S.boneRattle = (d, t) => {
+  S.boneRattle = (d, t: number) => {
     grains(d, t, 8 + ((rnd() * 4) | 0), 0.38, 0.5, 0.012, 0.04, 600, 1900, 11, 1)
     grains(d, t + 0.02, 4, 0.3, 0.3, 0.02, 0.05, 250, 520, 8, 1)
     const g = gn(d),
@@ -517,7 +536,7 @@ export const AU = (function () {
     sw(o.frequency, t, 230, 130, 0.05)
     ad(g.gain, t, 0.3, 0.002, 0.05)
   }
-  S.squelch = (d, t, p) => {
+  S.squelch = (d, t: number, p) => {
     const k = rr(0.8, 1.2) * (1 - 0.3 * p)
     const g = gn(d),
       f = flt(g, 'lowpass', 500, 7)
@@ -541,7 +560,7 @@ export const AU = (function () {
       ad(dg.gain, ti, 0.12, 0.003, 0.035)
     }
   }
-  S.batScreech = (d, t) => {
+  S.batScreech = (d, t: number) => {
     const k = rr(0.88, 1.15),
       lp = flt(d, 'lowpass', 5200),
       bp = flt(lp, 'bandpass', 3300 * k, 3.5)
@@ -557,7 +576,7 @@ export const AU = (function () {
     noi(t, 0.16, nf)
     ad(n.gain, t, 0.05, 0.01, 0.12)
   }
-  S.roar = (d, t, p) => {
+  S.roar = (d, t: number, p) => {
     const k = rr(0.92, 1.06) * (1 - 0.15 * p),
       D = 1.25
     const env = gn(d),
@@ -572,17 +591,17 @@ export const AU = (function () {
     const src = gn(pre, 0.5),
       base = [80 * k, 81.3 * k, 40 * k]
     const os = [
-      osc('sawtooth', base[0], t, D + 0.2, src),
-      osc('sawtooth', base[1], t, D + 0.2, src),
-      osc('square', base[2], t, D + 0.2, gn(src, 0.5)),
+      osc('sawtooth', base[0]!, t, D + 0.2, src),
+      osc('sawtooth', base[1]!, t, D + 0.2, src),
+      osc('square', base[2]!, t, D + 0.2, gn(src, 0.5)),
     ]
     for (let i = 0; i < 3; i++) {
       const b = base[i],
-        fr = os[i].frequency
-      fr.setValueAtTime(b * 0.85, t)
-      fr.linearRampToValueAtTime(b * 1.3, t + 0.3)
-      fr.linearRampToValueAtTime(b * 1.1, t + 0.7)
-      fr.linearRampToValueAtTime(b * 0.65, t + D)
+        fr = os[i]!.frequency
+      fr.setValueAtTime(b! * 0.85, t)
+      fr.linearRampToValueAtTime(b! * 1.3, t + 0.3)
+      fr.linearRampToValueAtTime(b! * 1.1, t + 0.7)
+      fr.linearRampToValueAtTime(b! * 0.65, t + D)
     }
     f1.frequency.setValueAtTime(330, t)
     f1.frequency.linearRampToValueAtTime(640, t + 0.35)
@@ -598,7 +617,7 @@ export const AU = (function () {
     env.gain.linearRampToValueAtTime(0.7, t + 0.7)
     env.gain.exponentialRampToValueAtTime(0.0001, t + D + 0.15)
   }
-  S.bossStep = (d, t, p) => {
+  S.bossStep = (d, t: number, p) => {
     const k = rr(0.9, 1.1) * (1 - 0.2 * p),
       sh = shape(d, 1.6)
     const g = gn(sh),
@@ -615,7 +634,7 @@ export const AU = (function () {
     ad(c.gain, t + 0.015, 0.1, 0.004, 0.13)
     grains(d, t + 0.05, 4, 0.25, 0.07, 0.01, 0.03, 700, 2000, 4, 1)
   }
-  S.bossDie = (d, t) => {
+  S.bossDie = (d, t: number) => {
     const D = 1.5,
       k = rr(0.95, 1.05)
     const env = gn(d),
@@ -653,7 +672,7 @@ export const AU = (function () {
     noi(tc, 1.4, rf, bufBrown)
     ad(r.gain, tc, 0.6, 0.1, 1.2)
   }
-  S.coin = (d, t, p) => {
+  S.coin = (d, t: number, p) => {
     const f = 1560 * Math.pow(2, (p * 5 + rr(-0.4, 0.4)) / 12),
       lp = flt(d, 'lowpass', 6500)
     const g = gn(lp)
@@ -668,7 +687,7 @@ export const AU = (function () {
     noi(t, 0.02, cf)
     ad(c.gain, t, 0.06, 0.0005, 0.008)
   }
-  S.hammer = (d, t, p) => {
+  S.hammer = (d, t: number, p) => {
     const k = rr(0.82, 1.22) * (1 + 0.3 * (p - 0.5))
     const n = gn(d),
       nf = flt(n, 'bandpass', 760 * k, 9)
@@ -686,7 +705,7 @@ export const AU = (function () {
     noi(t, 0.02, cf)
     ad(c.gain, t, 0.12, 0.0005, 0.008)
   }
-  S.buildDone = (d, t) => {
+  S.buildDone = (d, t: number) => {
     const g = gn(d),
       o = osc('sine', 125, t, 0.25, g)
     sw(o.frequency, t, 130, 58, 0.14)
@@ -698,7 +717,7 @@ export const AU = (function () {
     whoomp(d, t + 0.1, 0.5, 0.5)
     grains(d, t + 0.2, 7, 0.5, 0.12, 0.004, 0.02, 1800, 5000, 3, 1)
   }
-  S.sell = (d, t) => {
+  S.sell = (d, t: number) => {
     grains(d, t, 9, 0.42, 0.7, 0.03, 0.07, 280, 900, 6, 1)
     const g = gn(d),
       o = osc('sine', 110, t + 0.08, 0.25, g)
@@ -708,17 +727,17 @@ export const AU = (function () {
     for (let i = 0; i < 3; i++)
       ding(lp, t + 0.26 + i * 0.085, 1500 * Math.pow(2, (i * 2) / 12), 0.16)
   }
-  S.horn = (d, t) => {
+  S.horn = (d, t: number) => {
     const f = 146.83 * rr(0.985, 1.015)
     const os = hornNote(d, t, f, 1.5, 0.5, 1)
     for (let i = 0; i < os.length; i++) {
-      const fr = os[i][0].frequency,
-        b = os[i][1]
+      const fr = os[i]![0].frequency,
+        b = os[i]![1]
       fr.setValueAtTime(b, t + 0.52)
       fr.exponentialRampToValueAtTime(b * 1.4983, t + 0.6)
     }
   }
-  S.hornBoss = (d, t) => {
+  S.hornBoss = (d, t: number) => {
     const f = 73.42 * rr(0.99, 1.01)
     hornNote(d, t, f, 1.25, 0.55, 0.8)
     hornNote(d, t + 1.45, f * 0.7937, 1.9, 0.6, 0.85)
@@ -727,7 +746,7 @@ export const AU = (function () {
     noi(t + 1.45, 2.2, rf, bufBrown)
     ad(r.gain, t + 1.45, 0.35, 0.6, 1.5)
   }
-  S.leak = (d, t) => {
+  S.leak = (d, t: number) => {
     const f = 196 * rr(0.97, 1.03),
       lp = flt(d, 'lowpass', 1900)
     const R = [0.5, 1, 1.19, 1.56, 2, 2.51],
@@ -735,8 +754,8 @@ export const AU = (function () {
       D = [1.3, 1.1, 0.8, 0.6, 0.45, 0.3]
     for (let i = 0; i < 6; i++) {
       const g = gn(lp)
-      osc('sine', f * R[i], t, D[i] + 0.1, g)
-      ad(g.gain, t, A[i] * 0.6, 0.006, D[i])
+      osc('sine', f * R[i]!, t, D[i]! + 0.1, g)
+      ad(g.gain, t, A[i]! * 0.6, 0.006, D[i]!)
     }
     const th = gn(d),
       tf = flt(th, 'lowpass', 300)
@@ -750,7 +769,7 @@ export const AU = (function () {
     sw(ff.frequency, t, 900, 260, 0.6)
     ad(fl.gain, t + 0.02, 0.4, 0.06, 0.55)
   }
-  S.footmanDie = (d, t) => {
+  S.footmanDie = (d, t: number) => {
     const k = rr(0.9, 1.1)
     const g = gn(d),
       o = osc('sine', 115 * k, t, 0.25, g)
@@ -762,7 +781,7 @@ export const AU = (function () {
     ad(n.gain, t, 0.5, 0.003, 0.12)
     grains(d, t + 0.04, 6, 0.36, 0.22, 0.02, 0.06, 1700, 3600, 10, 1)
   }
-  S.uiHover = (d, t) => {
+  S.uiHover = (d, t: number) => {
     const g = gn(d)
     osc('sine', rr(1250, 1400), t, 0.05, g)
     ad(g.gain, t, 0.07, 0.002, 0.03)
@@ -771,7 +790,7 @@ export const AU = (function () {
     noi(t, 0.02, cf)
     ad(c.gain, t, 0.05, 0.0005, 0.008)
   }
-  S.uiClick = (d, t) => {
+  S.uiClick = (d, t: number) => {
     const g = gn(d),
       o = osc('triangle', 900, t, 0.09, g)
     sw(o.frequency, t, 880, 1320, 0.035)
@@ -784,7 +803,7 @@ export const AU = (function () {
     noi(t, 0.03, cf)
     ad(c.gain, t, 0.2, 0.0005, 0.012)
   }
-  S.uiDeny = (d, t) => {
+  S.uiDeny = (d, t: number) => {
     const lp = flt(d, 'lowpass', 700)
     for (let i = 0; i < 2; i++) {
       const ti = t + i * 0.11,
@@ -797,7 +816,7 @@ export const AU = (function () {
       g.gain.linearRampToValueAtTime(0.0001, ti + 0.085)
     }
   }
-  S.crumble = (d, t) => {
+  S.crumble = (d, t: number) => {
     const D = 3.0
     const r = gn(d),
       rf = flt(r, 'lowpass', 130, 0.6)
@@ -814,7 +833,7 @@ export const AU = (function () {
     grains(d, t + 0.1, 26, D - 0.3, 0.5, 0.05, 0.2, 180, 700, 3, 0)
     grains(d, t + 0.2, 16, D - 0.5, 0.2, 0.01, 0.04, 800, 2600, 5, 0)
   }
-  S.rise = (d, t) => {
+  S.rise = (d, t: number) => {
     const D = 3.0
     const r = gn(d),
       rf = flt(r, 'lowpass', 70, 0.7)
@@ -840,7 +859,7 @@ export const AU = (function () {
     noi(tf, 0.3, nf)
     ad(n.gain, tf, 0.5, 0.003, 0.2)
   }
-  S.beaconOut = (d, t) => {
+  S.beaconOut = (d, t: number) => {
     const w = gn(d),
       am = gn(w, 0.7),
       wf = flt(am, 'bandpass', 2400, 1.4)
@@ -872,7 +891,7 @@ export const AU = (function () {
     a.gain.linearRampToValueAtTime(0.06, td + 1.0)
     a.gain.exponentialRampToValueAtTime(0.0001, td + 2.6)
   }
-  S.ignite = (d, t, p) => {
+  S.ignite = (d, t: number, p) => {
     whoomp(d, t, 0.75, 0.7 + 0.3 * p)
     grains(d, t + 0.12, 12, 0.9, 0.16, 0.004, 0.02, 1800, 5200, 3, 1)
     const r = gn(d),
@@ -880,7 +899,7 @@ export const AU = (function () {
     noi(t + 0.1, 1.1, rf)
     ad(r.gain, t + 0.1, 0.18, 0.15, 0.85)
   }
-  S.splash = (d, t) => {
+  S.splash = (d, t: number) => {
     const k = rr(0.85, 1.15)
     const g = gn(d),
       f = flt(g, 'bandpass', 1300 * k, 0.8)
@@ -894,7 +913,7 @@ export const AU = (function () {
     grains(d, t + 0.08, 5, 0.32, 0.12, 0.006, 0.02, 2000, 4200, 6, 1)
   }
 
-  S.crossbow = (d, t) => {
+  S.crossbow = (d, t: number) => {
     const k = rr(0.92, 1.08)
     const g = gn(d),
       bp = flt(g, 'bandpass', 520 * k, 1.2),
@@ -915,7 +934,7 @@ export const AU = (function () {
     sw(to.frequency, t, 90, 45, 0.15)
     ad(th.gain, t, 0.5, 0.002, 0.18)
   }
-  S.rocket = (d, t) => {
+  S.rocket = (d, t: number) => {
     const k = rr(0.9, 1.1)
     const b = gn(d),
       bf = flt(b, 'lowpass', 900)
@@ -930,12 +949,12 @@ export const AU = (function () {
     w.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
     grains(d, t + 0.05, 10, 0.6, 0.12, 0.004, 0.015, 1500, 4500, 3, 1)
   }
-  S.plasma = (d, t, p) => {
+  S.plasma = (d, t: number, p) => {
     const k = 1 + 0.25 * p,
       lp = flt(d, 'lowpass', 4200),
       g = gn(lp, 0)
-    const o = osc('sawtooth', 110 * k, t, 0.46, g),
-      _o2 = osc('square', 221 * k, t, 0.46, gn(g, 0.25))
+    const o = osc('sawtooth', 110 * k, t, 0.46, g)
+    osc('square', 221 * k, t, 0.46, gn(g, 0.25))
     sw(o.frequency, t, 108 * k, 116 * k, 0.45)
     g.gain.setValueAtTime(0.0001, t)
     g.gain.linearRampToValueAtTime(0.13, t + 0.04)
@@ -947,7 +966,7 @@ export const AU = (function () {
     ad(n.gain, t, 0.05, 0.05, 0.38)
   }
 
-  const DEF = {
+  const DEF: Record<string, [SfxFn | undefined, number, number, number, number, number]> = {
     crossbow: [S.crossbow, 0.08, 0.25, 1, 0.4, 0.6],
     rocket: [S.rocket, 0.08, 0.35, 1, 0.9, 0.7],
     plasma: [S.plasma, 0.3, 0.2, 0, 0.5, 0.6],
@@ -985,7 +1004,7 @@ export const AU = (function () {
   }
   const CAP = [16, 22, 28, 34]
 
-  function play(name, pan, gain, p) {
+  function play(name: string, pan?: number, gain?: number, p?: number) {
     if (!api.ready) return
     const df = DEF[name]
     if (!df) return
@@ -995,18 +1014,18 @@ export const AU = (function () {
     if (now - (last[name] === undefined ? -9 : last[name]) < df[1]) return
     let c = 0
     for (let i = ends.length - 1; i >= 0; i--) {
-      if (ends[i] <= now) {
-        ends[i] = ends[ends.length - 1]
+      if (ends[i]! <= now) {
+        ends[i] = ends[ends.length - 1]!
         ends.pop()
       } else c++
     }
-    if (c >= CAP[df[3]]) return
+    if (c >= CAP[df[3]]!) return
     last[name] = now
     const t = now + 0.006 + rnd() * 0.014
-    const v = voice(+pan || 0, cl(g, 0, 1.5) * df[5], df[2], nSfx)
+    const v = voice(+pan! || 0, cl(g, 0, 1.5) * df[5], df[2], nSfx)
     V = v
     try {
-      df[0](v.out, t, cl(+p || 0, 0, 1))
+      df[0]!(v.out, t, cl(+p! || 0, 0, 1))
     } catch {}
     finishVoice(v)
     ends.push(t + df[4])
@@ -1050,8 +1069,8 @@ export const AU = (function () {
       [36.71, 0, 0.3],
       [110.0, 3, 0.12],
     ].forEach((a) => {
-      const o = loopOsc('sawtooth', a[0], gn(bed.droneLP, a[2]))
-      o.detune.value = a[1]
+      const o = loopOsc('sawtooth', a[0]!, gn(bed.droneLP, a[2]))
+      o.detune.value = a[1]!
       dv.connect(o.detune)
     })
   }
@@ -1078,25 +1097,25 @@ export const AU = (function () {
       } catch {}
     }
   }
-  function setAmbience(fire, wind, tension) {
+  function setAmbience(fire: number, wind: number, tension: number) {
     tgt.fire = cl(+fire || 0, 0, 1)
     tgt.wind = cl(+wind || 0, 0, 1)
     tgt.tension = cl(+tension || 0, 0, 1)
   }
 
-  const CH = [
+  const CH: Chord[] = [
     { n: [38, 45, 50, 53, 57], m: [62, 65, 69, 72, 74, 76], to: [1, 2, 4, 3] },
     { n: [34, 41, 50, 53, 58], m: [62, 65, 70, 74, 69], to: [2, 0, 4] },
     { n: [31, 43, 46, 50, 55], m: [62, 67, 70, 74, 69], to: [0, 3, 1] },
     { n: [33, 40, 45, 48, 52], m: [64, 69, 72, 76, 67], to: [0, 1] },
     { n: [29, 41, 45, 48, 53], m: [60, 65, 69, 72, 77, 67], to: [2, 0, 1] },
   ]
-  function padChord(t, c, dur) {
+  function padChord(t: number, c: Chord, dur: number) {
     const v = voice(0, 1, 0.5, nMusic)
     V = v
     const env = gn(v.out),
       hp = flt(env, 'highpass', 50),
-      sides = [],
+      sides: BiquadFilterNode[] = [],
       open = rr(560, 700)
     for (let s = 0; s < 2; s++) {
       const l = flt(panNode(s ? 0.4 : -0.4, hp), 'lowpass', 380, 0.5)
@@ -1108,7 +1127,7 @@ export const AU = (function () {
     const vib = gn(null, rr(2.5, 4))
     osc('sine', rr(4.4, 5.2), t, dur + 7, vib)
     for (let i = 0; i < c.n.length; i++) {
-      const f = mtof(c.n[i])
+      const f = mtof(c.n[i]!)
       for (let s = 0; s < 2; s++) {
         const o = osc('sawtooth', f, t, dur + 7, gn(sides[s], i === 0 ? 0.05 : 0.036))
         o.detune.value = (s ? 1 : -1) * rr(4, 8)
@@ -1120,7 +1139,7 @@ export const AU = (function () {
     env.gain.setTargetAtTime(0.0001, t + dur, 1.3)
     finishVoice(v)
   }
-  function pianoNote(t, m, vel) {
+  function pianoNote(t: number, m: number, vel: number) {
     const f = mtof(m),
       v = voice(rr(-0.3, 0.3), 1, 0.8, nMusic)
     V = v
@@ -1137,8 +1156,8 @@ export const AU = (function () {
     for (let i = 0; i < H.length; i++) {
       const h = H[i],
         g = gn(lp)
-      osc('sine', f * h[0], t, dec * h[2] + 0.1, g)
-      ad(g.gain, t, vel * 0.11 * h[1], 0.007, dec * h[2])
+      osc('sine', f * h![0]!, t, dec * h![2]! + 0.1, g)
+      ad(g.gain, t, vel * 0.11 * h![1]!, 0.007, dec * h![2]!)
     }
     const tg = gn(lp)
     osc('triangle', f, t, dec * 0.5, tg)
@@ -1149,7 +1168,7 @@ export const AU = (function () {
     ad(n.gain, t, vel * 0.03, 0.002, 0.03)
     finishVoice(v)
   }
-  function timp(t, vel) {
+  function timp(t: number, vel: number) {
     const v = voice(rr(-0.15, 0.15), 1, 0.6, nMusic)
     V = v
     const g = gn(v.out),
@@ -1168,31 +1187,31 @@ export const AU = (function () {
     ad(n.gain, t, vel * 0.6, 0.003, 0.06)
     finishVoice(v)
   }
-  function pickNote(c) {
+  function pickNote(c: Chord) {
     let m = c.m[(rnd() * c.m.length) | 0]
     if (m === mus.lastNote) m = c.m[(c.m.indexOf(m) + 1) % c.m.length]
-    mus.lastNote = m
+    mus.lastNote = m!
     return m
   }
-  function musicTick(now) {
+  function musicTick(now: number) {
     if (now > mus.nextChord - 0.3) {
       const t = Math.max(mus.nextChord, now + 0.05),
         c = CH[mus.chord],
         dur = rr(11, 15)
-      padChord(t, c, dur)
+      padChord(t, c!, dur)
       if (rnd() < 0.75) {
         const t1 = t + rr(3, 6.5)
-        pianoNote(t1, pickNote(c), rr(0.6, 1))
-        if (rnd() < 0.35) pianoNote(t1 + rr(2.4, 4.2), pickNote(c), rr(0.45, 0.8))
+        pianoNote(t1, pickNote(c!)!, rr(0.6, 1))
+        if (rnd() < 0.35) pianoNote(t1 + rr(2.4, 4.2), pickNote(c!)!, rr(0.45, 0.8))
       }
       mus.nextChord = t + dur - 1.0
-      mus.chord = c.to[(rnd() * c.to.length) | 0]
+      mus.chord = c!.to[(rnd() * c!.to.length) | 0]!
     }
-    if (cur.tension > 0.12) {
+    if (cur.tension! > 0.12) {
       if (mus.timpAt < now - 1) mus.timpAt = now + 0.4
       if (now > mus.timpAt - 0.2) {
         const t = Math.max(mus.timpAt, now + 0.03),
-          vel = 0.22 * cur.tension
+          vel = 0.22 * cur.tension!
         timp(t, vel * (mus.timpN % 4 === 0 ? 1 : 0.7))
         if (mus.timpN % 4 === 3) timp(t + 1.8, vel * 0.45)
         mus.timpN++
@@ -1213,7 +1232,7 @@ export const AU = (function () {
     lim.attack.value = 0.002
     lim.release.value = 0.18
     lim.connect(ctx.destination)
-    const sh = (dest, type, f, g, q) => {
+    const sh = (dest: AudioNode, type: BiquadFilterType, f: number, g: number, q?: number) => {
       const b = flt(dest, type, f, q)
       b.gain.value = g
       return b
@@ -1251,7 +1270,9 @@ export const AU = (function () {
   }
   function unlock() {
     if (!ctx) {
-      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
+      const AC =
+        typeof window !== 'undefined' &&
+        (window.AudioContext || (window as WebkitWin).webkitAudioContext)
       if (!AC) return false
       try {
         ctx = new AC()
@@ -1261,7 +1282,7 @@ export const AU = (function () {
         try {
           if (ctx && ctx.close) ctx.close()
         } catch {}
-        ctx = null
+        ctx = null!
         api.ready = false
         return false
       }
@@ -1274,7 +1295,7 @@ export const AU = (function () {
     return api.ready
   }
   let pausedByPage = false
-  function setPaused(b) {
+  function setPaused(b: boolean) {
     if (!ctx) return
     if (b && ctx.state === 'running') {
       pausedByPage = true
@@ -1287,48 +1308,48 @@ export const AU = (function () {
       }
     }
   }
-  function setMuted(b) {
+  function setMuted(b: boolean) {
     api.muted = !!b
     if (ctx && nMute) nMute.gain.setTargetAtTime(api.muted ? 0 : 1, ctx.currentTime, 0.06)
   }
-  function setP(key, param, v, now) {
-    if (Math.abs(v - app[key]) > 0.004) {
+  function setP(key: string, param: AudioParam, v: number, now: number) {
+    if (Math.abs(v - app[key]!) > 0.004) {
       app[key] = v
       param.setTargetAtTime(v, now, 0.12)
     }
   }
-  function update(dt) {
+  function update(dt: number) {
     if (!ctx) return
     sync()
     if (!api.ready) return
     dt = cl(+dt || 0.016, 0, 0.1)
     const now = ctx.currentTime,
       k = 1 - Math.exp(-dt * 2.5)
-    cur.fire += (tgt.fire - cur.fire) * k
-    cur.wind += (tgt.wind - cur.wind) * k
-    cur.tension += (tgt.tension - cur.tension) * k
-    setP('fire', bed.fireG.gain, cur.fire, now)
-    setP('wind', bed.windG.gain, cur.wind, now)
-    if (Math.abs(cur.tension - app.tension) > 0.004) {
-      app.tension = cur.tension
-      bed.droneG.gain.setTargetAtTime(cur.tension * 0.1, now, 0.3)
-      bed.droneLP.frequency.setTargetAtTime(280 + 220 * cur.tension, now, 0.3)
-      nMusic.gain.setTargetAtTime(0.5 + 0.15 * cur.tension, now, 0.3)
+    cur.fire! += (tgt.fire! - cur.fire!) * k
+    cur.wind! += (tgt.wind! - cur.wind!) * k
+    cur.tension! += (tgt.tension! - cur.tension!) * k
+    setP('fire', bed.fireG.gain, cur.fire!, now)
+    setP('wind', bed.windG.gain, cur.wind!, now)
+    if (Math.abs(cur.tension! - app.tension!) > 0.004) {
+      app.tension = cur.tension!
+      bed.droneG.gain.setTargetAtTime(cur.tension! * 0.1, now, 0.3)
+      bed.droneLP.frequency.setTargetAtTime(280 + 220 * cur.tension!, now, 0.3)
+      nMusic.gain.setTargetAtTime(0.5 + 0.15 * cur.tension!, now, 0.3)
     }
     bed.timer -= dt
     if (bed.timer <= 0) {
       bed.timer = rr(2, 5)
       const tc = rr(1.2, 3),
-        f = rr(200, 520) * (0.7 + 0.6 * cur.wind)
+        f = rr(200, 520) * (0.7 + 0.6 * cur.wind!)
       for (let i = 0; i < bed.windLP.length; i++)
-        bed.windLP[i].frequency.setTargetAtTime(f * rr(0.85, 1.15), now, tc)
+        bed.windLP[i]!.frequency.setTargetAtTime(f * rr(0.85, 1.15), now, tc)
       bed.gustG.gain.setTargetAtTime(rr(0.45, 1.0), now, tc)
       const w = rnd()
       bed.whG.gain.setTargetAtTime(w * w * 0.3, now, tc)
       bed.whF.frequency.setTargetAtTime(rr(600, 1100), now, tc)
     }
-    if (cur.fire > 0.02) {
-      bed.popAcc += dt * (1.5 + 13 * cur.fire)
+    if (cur.fire! > 0.02) {
+      bed.popAcc += dt * (1.5 + 13 * cur.fire!)
       let n = 0
       while (bed.popAcc >= 1 && n++ < 4) {
         bed.popAcc -= rr(0.5, 1.5)

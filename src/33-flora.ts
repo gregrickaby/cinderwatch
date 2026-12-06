@@ -1,4 +1,4 @@
-import { C, HPI, PI, TAU, mixC, mulC, sat, vnoise } from './00-util.js'
+import { C, HPI, PI, TAU, mixC, mulC, sat, vnoise } from './00-util'
 import {
   COL,
   L_PLAIN,
@@ -12,11 +12,12 @@ import {
   gCyl,
   gDome,
   gOct,
-} from './10-gfx.js'
-import { BH, ROAD_HALF } from './30-layout.js'
-import { BIOME_DRESS, PROP } from './32-props.js'
+} from './10-gfx'
+import { BH, ROAD_HALF } from './30-layout'
+import { BIOME_DRESS, PROP } from './32-props'
+import type { DressCtx, RGB, Rng, Vec3 } from './types'
 
-function ribbon(S, a, b, c, d, col, sw) {
+function ribbon(S: Soup, a: Vec3, b: Vec3, c: Vec3, d: Vec3, col: RGB, sw: number[]) {
   _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   _sb.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])
   _sn.crossVectors(_sa, _sb)
@@ -28,21 +29,21 @@ function ribbon(S, a, b, c, d, col, sw) {
   for (const [order, s] of [
     [[0, 1, 2, 0, 2, 3], 1],
     [[0, 2, 1, 0, 3, 2], -1],
-  ])
+  ] as [number[], number][])
     for (const k of order) {
       const p = P[k]
       S.v(
-        p[0],
-        p[1],
-        p[2],
+        p![0],
+        p![1],
+        p![2],
         nx * s,
         ny * s,
         nz * s,
         col[0],
         col[1],
         col[2],
-        p[0] * 0.5,
-        p[1] * 0.5,
+        p![0] * 0.5,
+        p![1] * 0.5,
         L_PLAIN,
         0.8,
         sw[k],
@@ -52,7 +53,7 @@ function ribbon(S, a, b, c, d, col, sw) {
 }
 
 Object.assign(PROP, {
-  pine(S, rng, h) {
+  pine(S: Soup, rng: Rng, h: number) {
     const bark = mulC(COL.bark, 0.8 + 0.4 * rng()),
       lx = rng.range(-0.05, 0.05),
       lz = rng.range(-0.05, 0.05)
@@ -85,26 +86,26 @@ Object.assign(PROP, {
       })
     }
   },
-  willow(S, rng, h) {
+  willow(S: Soup, rng: Rng, h: number) {
     const bark = mulC(COL.bark, 0.85 + 0.3 * rng())
-    let p = [0, -0.1, 0],
-      d = [rng.range(-0.25, 0.25), 1, rng.range(-0.25, 0.25)],
+    let p: Vec3 = [0, -0.1, 0],
+      d: Vec3 = [rng.range(-0.25, 0.25), 1, rng.range(-0.25, 0.25)],
       r = h * 0.085
-    const tips = []
+    const tips: Vec3[] = []
     for (let k = 0; k < 4; k++) {
       const l = h * rng.range(0.15, 0.2),
-        q = [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l]
+        q: Vec3 = [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l]
       S.seg(p, q, r, r * 0.8, bark, { l: L_WOOD, n: 6 })
       p = q
       r *= 0.8
       d = [d[0] + rng.range(-0.4, 0.4), 1, d[2] + rng.range(-0.4, 0.4)]
       const dl = Math.hypot(d[0], d[1], d[2])
-      d = d.map((v) => v / dl)
+      d = d.map((v) => v / dl) as Vec3
     }
     for (let k = 0; k < 4; k++) {
       const a = rng() * TAU + k * 1.6,
         len = h * rng.range(0.28, 0.42),
-        q = [
+        q: Vec3 = [
           p[0] + Math.cos(a) * len * 0.8,
           p[1] + len * rng.range(0.1, 0.45),
           p[2] + Math.sin(a) * len * 0.8,
@@ -162,23 +163,23 @@ Object.assign(PROP, {
       )
     }
   },
-  charred(S, rng, h) {
+  charred(S: Soup, rng: Rng, h: number) {
     PROP.tree(S, rng, h, {
       bark: mulC(COL.bark, 0.7 + 0.3 * rng()),
       tip: [0.6, 0.16, 0.03],
       tipEmis: 0.09,
     })
   },
-  palm(S, rng, h) {
+  palm(S: Soup, rng: Rng, h: number) {
     const bark = mulC(C(0x6a5238), 0.85 + 0.3 * rng()),
       a0 = rng() * TAU,
       bend = rng.range(0.1, 0.3),
       N = 7
-    let p = [0, -0.1, 0]
+    let p: Vec3 = [0, -0.1, 0]
     for (let k = 0; k < N; k++) {
       const u = (k + 1) / N,
         off = bend * h * u * u,
-        q = [Math.cos(a0) * off, h * u, Math.sin(a0) * off],
+        q: Vec3 = [Math.cos(a0) * off, h * u, Math.sin(a0) * off],
         r = h * (0.052 - 0.02 * u)
       S.seg(p, q, r * (k & 1 ? 1.1 : 1), r * 0.9, mulC(bark, k & 1 ? 0.82 : 1.05), {
         l: L_WOOD,
@@ -195,7 +196,7 @@ Object.assign(PROP, {
         up = rng.range(0.2, 0.62),
         c = mulC(mixC(COL.leaf, COL.leafL, rng()), 0.8 + 0.4 * rng()),
         M = 5
-      let prev = null
+      let prev: { c: Vec3; l: Vec3; r: Vec3; sw: number } | null = null
       for (let k = 0; k <= M; k++) {
         const u = k / M,
           out = len * u,
@@ -206,7 +207,7 @@ Object.assign(PROP, {
           sx = -Math.sin(a) * w,
           sz = Math.cos(a) * w,
           sw = 0.2 + 0.8 * u
-        const cur = {
+        const cur: { c: Vec3; l: Vec3; r: Vec3; sw: number } = {
           c: [cx, y, cz],
           l: [cx + sx, y - w * 0.6, cz + sz],
           r: [cx - sx, y - w * 0.6, cz - sz],
@@ -229,7 +230,7 @@ Object.assign(PROP, {
         { d: 0 },
       )
   },
-  cactus(S, rng) {
+  cactus(S: Soup, rng: Rng) {
     const c = mulC(C(0x4f6a3c), 0.8 + 0.3 * rng()),
       hh = rng.range(1.0, 1.9),
       r = 0.17
@@ -248,7 +249,7 @@ Object.assign(PROP, {
     }
     if (rng() < 0.4) S.ico(0.06, 0, hh + 0.1, 0, C(0xe86a8a), { d: 0, emis: 0.03 })
   },
-  reeds(S, rng) {
+  reeds(S: Soup, rng: Rng) {
     for (let k = 0, n = rng.int(5, 9); k < n; k++) {
       const x = rng.range(-0.3, 0.3),
         z = rng.range(-0.3, 0.3),
@@ -276,7 +277,7 @@ Object.assign(PROP, {
         )
     }
   },
-  lily(S, rng) {
+  lily(S: Soup, rng: Rng) {
     for (let k = 0, n = rng.int(2, 4); k < n; k++) {
       const x = rng.range(-0.4, 0.4),
         z = rng.range(-0.4, 0.4),
@@ -290,7 +291,7 @@ Object.assign(PROP, {
         S.ico(0.05, x + r * 0.3, 0.05, z, C(0xe8c8d8), { d: 0, emis: 0.03, sc: [1, 0.7, 1] })
     }
   },
-  shroom(S, rng) {
+  shroom(S: Soup, rng: Rng) {
     const col = rng() < 0.5 ? C(0x4fe0c0) : C(0x7fd0ff)
     for (let k = 0, n = rng.int(3, 6); k < n; k++) {
       const x = rng.range(-0.3, 0.3),
@@ -308,7 +309,7 @@ Object.assign(PROP, {
       })
     }
   },
-  log(S, rng) {
+  log(S: Soup, rng: Rng) {
     const len = rng.range(1.5, 2.6),
       r = rng.range(0.14, 0.2),
       bark = mulC(COL.bark, 0.9 + 0.4 * rng())
@@ -336,7 +337,7 @@ Object.assign(PROP, {
       )
     }
   },
-  basalt(S, rng) {
+  basalt(S: Soup, rng: Rng) {
     const n = rng.int(5, 10),
       R = 0.3,
       G = [
@@ -355,27 +356,27 @@ Object.assign(PROP, {
       const q = G[k],
         hh = rng.range(0.35, 2.2) * (k < 3 ? 1.25 : 0.8),
         c = mulC(mixC(COL.stoneD, COL.stone, rng() * 0.7), 0.8 + 0.3 * rng())
-      S.cyl(R * 1.04, hh, q[0] * R * 1.75, hh / 2 - 0.1, q[1] * R * 1.75, c, {
+      S.cyl(R * 1.04, hh, q![0]! * R * 1.75, hh / 2 - 0.1, q![1]! * R * 1.75, c, {
         n: 6,
         l: L_ROCK,
         r: [0, PI / 6, 0],
         grad: [-hh / 2, hh * 0.1, 0.65],
       })
-      S.cyl(R * 0.9, 0.05, q[0] * R * 1.75, hh - 0.08, q[1] * R * 1.75, mulC(c, 1.3), {
+      S.cyl(R * 0.9, 0.05, q![0]! * R * 1.75, hh - 0.08, q![1]! * R * 1.75, mulC(c, 1.3), {
         n: 6,
         l: L_ROCK,
         r: [0, PI / 6, 0],
       })
     }
   },
-  spire(S, rng, hh, cols) {
+  spire(S: Soup, rng: Rng, hh: number, cols: RGB[]) {
     let y = 0,
       r = hh * rng.range(0.2, 0.28),
       x = 0,
       z = 0,
       k = rng.int(0, 3)
     while (y < hh && r > 0.12) {
-      S.rock(r, x, y + r * 0.4, z, mulC(cols[k % cols.length], 0.8 + 0.3 * rng()), {
+      S.rock(r, x, y + r * 0.4, z, mulC(cols[k % cols.length]!, 0.8 + 0.3 * rng()), {
         sq: 0.62,
         d: 1,
       })
@@ -386,7 +387,7 @@ Object.assign(PROP, {
       k++
     }
   },
-  vent(S, rng) {
+  vent(S: Soup, rng: Rng) {
     for (let k = 0; k < 7; k++) {
       const a = (k / 7) * TAU + rng() * 0.3,
         r = rng.range(0.2, 0.34)
@@ -401,7 +402,7 @@ Object.assign(PROP, {
     }
     S.cyl(0.4, 0.06, 0, 0.09, 0, [0.8, 0.22, 0.03], { n: 8, emis: 0.3, jit: 0 })
   },
-  jar(S, rng) {
+  jar(S: Soup, rng: Rng) {
     const c = mulC(C(0x9a5a3c), 0.8 + 0.35 * rng()),
       s = rng.range(0.8, 1.25)
     S.cyl(0.2 * s, 0.22 * s, 0, 0.11 * s, 0, c, { n: 8, rt: 0.62 })
@@ -410,7 +411,7 @@ Object.assign(PROP, {
     S.cyl(0.09 * s, 0.1 * s, 0, 0.6 * s, 0, mulC(c, 0.9), { n: 8, rt: 1.25 })
     S.cyl(0.105 * s, 0.02 * s, 0, 0.655 * s, 0, COL.black, { n: 8, jit: 0 })
   },
-  icicles(S, rng, len, n, maxH) {
+  icicles(S: Soup, rng: Rng, len: number, n: number, maxH: number) {
     for (let k = 0; k < n; k++) {
       const x = ((k + 0.5) / n) * len - len / 2 + rng.range(-0.05, 0.05),
         h = rng.range(0.15, maxH) * (rng() < 0.2 ? 1.5 : 1)
@@ -423,7 +424,7 @@ Object.assign(PROP, {
       })
     }
   },
-  drift(S, rng, r, col) {
+  drift(S: Soup, _rng: Rng, r: number, col: RGB) {
     S.ico(r, 0, r * 0.04, 0, col, {
       sc: [1.25, 0.3, 0.85],
       d: 2,
@@ -432,7 +433,7 @@ Object.assign(PROP, {
       jit: 0.03,
     })
   },
-  crystal(S, rng, col, emis) {
+  crystal(S: Soup, rng: Rng, col: RGB, emis: number) {
     for (let k = 0, n = rng.int(3, 6); k < n; k++) {
       const hh = rng.range(0.3, 0.9) * (k ? 0.7 : 1.25),
         a = rng() * TAU,
@@ -450,15 +451,19 @@ Object.assign(PROP, {
 })
 
 Object.assign(BIOME_DRESS, {
-  ashen(X) {
-    for (let k = 0; k < 3; k++) X.drop((T) => PROP.log(T, X.rng), 0.9, { far: 1.2 })
+  ashen(X: DressCtx) {
+    for (let k = 0; k < 3; k++) X.drop((T: Soup) => PROP.log(T, X.rng), 0.9, { far: 1.2 })
   },
-  frost(X) {
+  frost(X: DressCtx) {
     const { B, rng, drop } = X,
       snow = B.bio.coverCol
     for (let k = 0; k < 30; k++) {
       const r = rng.range(0.5, 1.25)
-      drop((T) => PROP.drift(T, rng, r, snow), r * 0.35, { roadMin: 0.5, ao: null, steep: true })
+      drop((T: Soup) => PROP.drift(T, rng, r, snow), r * 0.35, {
+        roadMin: 0.5,
+        ao: null,
+        steep: true,
+      })
     }
     for (const q of B.ponds)
       for (let k = 0; k < 2; k++) {
@@ -467,13 +472,13 @@ Object.assign(BIOME_DRESS, {
         X.at(
           q.x + Math.cos(a) * d,
           q.z + Math.sin(a) * d,
-          (T) => PROP.crystal(T, rng, COL.ice, 0.03),
+          (T: Soup) => PROP.crystal(T, rng, COL.ice, 0.03),
           0.5,
         )
       }
     for (let k = 0; k < 5; k++)
-      drop((T) => PROP.crystal(T, rng, COL.ice, 0.03), 0.5, { water: 3.2 })
-    for (let k = 0; k < 2; k++) drop((T) => PROP.log(T, rng), 0.9, { far: 1.2 })
+      drop((T: Soup) => PROP.crystal(T, rng, COL.ice, 0.03), 0.5, { water: 3.2 })
+    for (let k = 0; k < 2; k++) drop((T: Soup) => PROP.log(T, rng), 0.9, { far: 1.2 })
     if (B.ponds[0])
       B.env.push({
         x: B.ponds[0].x,
@@ -484,27 +489,27 @@ Object.assign(BIOME_DRESS, {
         d: 7,
       })
   },
-  fen(X) {
+  fen(X: DressCtx) {
     const { B, rng, drop } = X
     for (let k = 0; k < 52; k++) {
       const u = rng.int(2, B.SP.length - 2),
         a = B.SP[u - 1],
         b = B.SP[u + 1],
-        dx = b[0] - a[0],
-        dz = b[1] - a[1],
+        dx = b![0] - a![0],
+        dz = b![1] - a![1],
         l = Math.hypot(dx, dz) || 1,
         off = rng.sign() * rng.range(0.95, 1.9),
-        x = B.SP[u][0] - (dz / l) * off,
-        z = B.SP[u][1] + (dx / l) * off
+        x = B.SP[u]![0] - (dz / l) * off,
+        z = B.SP[u]![1] + (dx / l) * off
       if (Math.abs(x) > BH - 0.8 || Math.abs(z) > BH - 0.8 || B.dRoadAt(x, z) < ROAD_HALF + 0.9)
         continue
-      X.at(x, z, (T) => PROP.reeds(T, rng), 0)
+      X.at(x, z, (T: Soup) => PROP.reeds(T, rng), 0)
     }
     for (const q of B.ponds) {
       for (let k = 0; k < 9; k++) {
         const a = rng() * TAU,
           d = q.r * rng.range(0.75, 1.2)
-        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T) => PROP.reeds(T, rng), 0)
+        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T: Soup) => PROP.reeds(T, rng), 0)
       }
       for (let k = 0; k < 4; k++) {
         const a = rng() * TAU,
@@ -516,30 +521,30 @@ Object.assign(BIOME_DRESS, {
     }
     const sh = []
     for (let k = 0; k < 16; k++) {
-      const p = drop((T) => PROP.shroom(T, rng), 0.35, { ao: null })
+      const p = drop((T: Soup) => PROP.shroom(T, rng), 0.35, { ao: null })
       if (p) sh.push(p)
     }
     for (let k = 0; k < Math.min(2, sh.length); k++)
       B.env.push({
-        x: sh[k][0],
-        y: X.H(sh[k][0], sh[k][1]) + 0.7,
-        z: sh[k][1],
+        x: sh[k]![0],
+        y: X.H(sh[k]![0], sh[k]![1]) + 0.7,
+        z: sh[k]![1],
         c: 0x45e0b8,
         I: 5,
         d: 6,
       })
-    for (let k = 0; k < 5; k++) drop((T) => PROP.log(T, rng), 0.9, { far: 1.2 })
+    for (let k = 0; k < 5; k++) drop((T: Soup) => PROP.log(T, rng), 0.9, { far: 1.2 })
   },
-  ember(X) {
+  ember(X: DressCtx) {
     const { B, rng, drop } = X,
       cols = [COL.stoneD, COL.stone, C(0x5a2a22), COL.stoneD]
-    for (let k = 0; k < 9; k++) drop((T) => PROP.basalt(T, rng), 1.0, { far: 1.4 })
+    for (let k = 0; k < 9; k++) drop((T: Soup) => PROP.basalt(T, rng), 1.0, { far: 1.4 })
     for (let k = 0; k < 6; k++) {
       const hh = rng.range(2.0, 4.2)
-      drop((T) => PROP.spire(T, rng, hh, cols), hh * 0.28, { far: 1.6, steep: true })
+      drop((T: Soup) => PROP.spire(T, rng, hh, cols), hh * 0.28, { far: 1.6, steep: true })
     }
     for (let k = 0; k < 4; k++) {
-      const p = drop((T) => PROP.vent(T, rng), 0.8, { far: 2.2 })
+      const p = drop((T: Soup) => PROP.vent(T, rng), 0.8, { far: 2.2 })
       if (p)
         B.fires.push({
           x: p[0],
@@ -573,25 +578,25 @@ Object.assign(BIOME_DRESS, {
         flick: 1,
       })
   },
-  dunes(X) {
+  dunes(X: DressCtx) {
     const { B, rng, drop } = X,
       cols = B.bio.strata.map((h) => C(h))
-    for (let k = 0; k < 11; k++) drop((T) => PROP.cactus(T, rng), 0.4, { far: 0.9 })
+    for (let k = 0; k < 11; k++) drop((T: Soup) => PROP.cactus(T, rng), 0.4, { far: 0.9 })
     for (let k = 0; k < 6; k++) {
       const hh = rng.range(2.2, 4.6)
-      drop((T) => PROP.spire(T, rng, hh, cols), hh * 0.28, { far: 1.6, steep: true })
+      drop((T: Soup) => PROP.spire(T, rng, hh, cols), hh * 0.28, { far: 1.6, steep: true })
     }
     for (const q of B.ponds) {
       for (let k = 0; k < 4; k++) {
         const a = rng() * TAU,
           d = q.r + rng.range(1.1, 1.9),
           h = rng.range(3, 4.4)
-        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T) => PROP.palm(T, rng, h), 0.5)
+        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T: Soup) => PROP.palm(T, rng, h), 0.5)
       }
       for (let k = 0; k < 7; k++) {
         const a = rng() * TAU,
           d = q.r * rng.range(0.8, 1.2)
-        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T) => PROP.reeds(T, rng), 0)
+        X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, (T: Soup) => PROP.reeds(T, rng), 0)
       }
     }
     for (const pad of B.pads) {

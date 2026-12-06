@@ -1,9 +1,18 @@
 import * as THREE from 'three'
-import { makeRng } from './00-util.js'
-import { SH } from './10-gfx.js'
-import { R } from './20-post.js'
+import { makeRng } from './00-util'
+import { SH } from './10-gfx'
+import { R } from './20-post'
+import type { WeatherDef } from './types'
 
-export const WX = { mesh: null, u: null, fade: 1 }
+export const WX = {
+  mesh: null!,
+  u: null!,
+  fade: 1,
+} as {
+  mesh: THREE.Mesh
+  u: Record<string, THREE.IUniform>
+  fade: number
+}
 export function initWeather() {
   const N = 2600,
     g = new THREE.InstancedBufferGeometry(),
@@ -83,21 +92,21 @@ void main(){ float a = smoothstep(1.0, 0.25, length(vUv)) * vCol.a; gl_FragColor
   WX.mesh.renderOrder = 4
   R.scene.add(WX.mesh)
 }
-export function setWeather(w, instant) {
+export function setWeather(w: WeatherDef, instant: boolean) {
   const u = WX.u
-  u.uN.value.fromArray(w.n)
-  u.uVelA.value.fromArray(w.velA)
-  u.uVelB.value.fromArray(w.velB)
-  u.uSwayA.value.fromArray(w.swayA)
-  u.uSwayB.value.fromArray(w.swayB)
-  u.uSizeA.value.fromArray(w.sizeA)
-  u.uSizeB.value.fromArray(w.sizeB)
-  u.uColA.value.fromArray(w.colA)
-  u.uColB.value.fromArray(w.colB)
-  u.uAlA.value.fromArray(w.alA)
-  u.uAlB.value.fromArray(w.alB)
-  u.uYA.value.fromArray(w.yA)
-  u.uYB.value.fromArray(w.yB)
+  u.uN!.value.fromArray(w.n)
+  u.uVelA!.value.fromArray(w.velA)
+  u.uVelB!.value.fromArray(w.velB)
+  u.uSwayA!.value.fromArray(w.swayA)
+  u.uSwayB!.value.fromArray(w.swayB)
+  u.uSizeA!.value.fromArray(w.sizeA)
+  u.uSizeB!.value.fromArray(w.sizeB)
+  u.uColA!.value.fromArray(w.colA)
+  u.uColB!.value.fromArray(w.colB)
+  u.uAlA!.value.fromArray(w.alA)
+  u.uAlB!.value.fromArray(w.alB)
+  u.uYA!.value.fromArray(w.yA)
+  u.uYB!.value.fromArray(w.yB)
   WX.fade = instant ? 1 : 0
-  u.uFade.value = WX.fade
+  u.uFade!.value = WX.fade
 }

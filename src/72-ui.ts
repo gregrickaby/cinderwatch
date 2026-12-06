@@ -1,14 +1,14 @@
 import * as THREE from 'three'
-import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './00-util.js'
-import { R, resizeRenderer } from './20-post.js'
-import { fxTimed } from './40-fx.js'
-import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, upgradeCost } from './60-towers.js'
-import { MON } from './61-monsters.js'
-import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './62-game.js'
-import { PX } from './70-pixelfont.js'
-import { AU } from './80-audio.js'
+import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './00-util'
+import { R, resizeRenderer } from './20-post'
+import { fxTimed } from './40-fx'
+import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './60-towers'
+import { MON } from './61-monsters'
+import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './62-game'
+import { PX } from './70-pixelfont'
+import { AU } from './80-audio'
+import { CAM } from './84-cam-state'
 import {
-  CAM,
   camPan,
   camReset,
   camZoomAt,
@@ -16,17 +16,33 @@ import {
   camZoomMin,
   camZoomNow,
   camZoomTo,
-  sfx,
-} from './90-main.js'
+} from './85-camera'
+import { sfx } from './86-sfx'
+import type {
+  Pad,
+  PlateOpts,
+  PxOpts,
+  RingMesh,
+  StandaloneNav,
+  TowerDef,
+  TowerPath,
+  UIState,
+  UiCoin,
+  UiGest,
+  UiPtr,
+  UiRect,
+  WebkitDoc,
+  WebkitEl,
+} from './types'
 
 export const UI = (() => {
   const U = {
-    ctx: null,
+    ctx: null! as CanvasRenderingContext2D,
     s: 3,
     insetTop: 0,
     goldShown: 0,
     hurt: 0,
-    coins: [],
+    coins: [] as UiCoin[],
     msg: null,
     hover: null,
     menu: null,
@@ -35,10 +51,10 @@ export const UI = (() => {
     mx: -1,
     my: -1,
     inside: false,
-    btns: [],
+    btns: [] as UiRect[],
     hotBtn: null,
     press: null,
-    gp: { sel: -1, t: 0, prev: [], active: false },
+    gp: { sel: -1, t: 0, prev: [] as boolean[], active: false },
     goldBump: 0,
     deny: 0,
     hintT: 0,
@@ -53,7 +69,7 @@ export const UI = (() => {
     slainBump: 0,
     lastSlain: 0,
     touch: false,
-    ptrs: new Map(),
+    ptrs: new Map<number, UiPtr>(),
     gest: null,
     lastTap: { t: -9, x: 0, y: 0 },
     waveRect: null,
@@ -62,14 +78,14 @@ export const UI = (() => {
     wake: null,
     panning: false,
     panEnd: -9e3,
-    hud: [],
-    tips: [],
+    hud: [] as UiRect[],
+    tips: [] as string[],
     tip: null,
-    keys: new Set(),
+    keys: new Set<string>(),
     sndArmed: false,
     vvT: 0,
     vvN: 0,
-  }
+  } as UIState
   const COLR = {
     bg: 'rgba(9,11,17,0.86)',
     bg2: 'rgba(24,27,38,0.94)',
@@ -87,7 +103,7 @@ export const UI = (() => {
   const _pv = new THREE.Vector3(),
     _o = new THREE.Vector3(),
     _d = new THREE.Vector3()
-  function proj(x, y, z) {
+  function proj(x: number, y: number, z: number) {
     _pv.set(x, y, z).project(R.cam)
     return { x: (_pv.x * 0.5 + 0.5) * R.dw, y: (1 - (_pv.y * 0.5 + 0.5)) * R.dh }
   }
@@ -100,10 +116,10 @@ export const UI = (() => {
       U.armed = null
     }
   }
-  U.banner = (text, dur, big) => {
+  U.banner = (text: string, dur: number, big) => {
     U.msg = { text, t: 0, dur, big }
   }
-  U.ping = (x, y, z, byPlayer) => {
+  U.ping = (x: number, y: number, z: number, byPlayer: boolean) => {
     fxTimed(
       4,
       x,
@@ -123,7 +139,7 @@ export const UI = (() => {
     U.menu = null
     U.armed = null
   }
-  U.coinFrom = (x, y, z, value) => {
+  U.coinFrom = (x: number, y: number, z: number, value) => {
     if (U.coins.length > 70) {
       U.goldShown += value
       return
@@ -140,7 +156,7 @@ export const UI = (() => {
     })
   }
 
-  function plate(x, y, w, h, o = {}) {
+  function plate(x: number, y: number, w: number, h: number, o: PlateOpts = {}) {
     const c = U.ctx,
       s = U.s
     x = Math.round(x)
@@ -158,25 +174,25 @@ export const UI = (() => {
       c.fillRect(x + 2 * s, y + s, w - 4 * s, s)
     }
   }
-  function text(str, x, y, col, o) {
+  function text(str: string, x: number, y: number, col?: string, o?: PxOpts) {
     return PX.text(U.ctx, str, x, y, U.s, col || COLR.tx, o)
   }
-  const tw = (str) => PX.measure(str) * U.s
+  const tw = (str: string) => PX.measure(str) * U.s
 
   function initUI() {
-    const cv = document.getElementById('hud')
-    U.ctx = cv.getContext('2d')
+    const cv = document.getElementById('hud') as HTMLCanvasElement
+    U.ctx = cv.getContext('2d')!
     U.ctx.imageSmoothingEnabled = false
-    const mk = (seg, col) => {
+    const mk = (seg: number, col: THREE.Color) => {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((seg + 1) * 6), 3))
-      const idx = []
+      const idx: number[] = []
       for (let i = 0; i < seg; i++) {
         const a = i * 2
         idx.push(a, a + 1, a + 3, a, a + 3, a + 2)
       }
       g.setIndex(idx)
-      const m = new THREE.Mesh(
+      const m: RingMesh = new THREE.Mesh(
         g,
         new THREE.MeshBasicMaterial({
           color: col,
@@ -199,9 +215,9 @@ export const UI = (() => {
     }
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, 0.6))
     U.padMesh = mk(40, new THREE.Color(2.2, 1.7, 0.9))
-    U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)
+    U.touch = !!((window as Partial<Window>).matchMedia && matchMedia('(pointer: coarse)').matches)
     const D = () => R.dpr || 1,
-      pos = (e) => [e.clientX * D(), e.clientY * D()]
+      pos = (e: PointerEvent | MouseEvent): [number, number] => [e.clientX * D(), e.clientY * D()]
     window.addEventListener(
       'pointerdown',
       (e) => {
@@ -211,8 +227,8 @@ export const UI = (() => {
         }
         const [x, y] = pos(e)
         U.touch = e.pointerType !== 'mouse'
-        U.mx = x
-        U.my = y
+        U.mx = x!
+        U.my = y!
         U.inside = true
         U.gp.active = false
         U.moved = 0
@@ -220,21 +236,21 @@ export const UI = (() => {
         audioGesture()
         CAM.za = null
         if (U.ptrs.size === 1) {
-          const b = btnAt(x, y)
-          U.gest = { mode: 'tap', hud: !!b || hudAt(x, y), btn: b }
+          const b = btnAt(x!, y!)
+          U.gest = { mode: 'tap', hud: !!b || hudAt(x!, y!), btn: b }
           if (!U.touch) {
-            const hp = pickPad(x, y)
+            const hp = pickPad(x!, y!)
             U.gest.pad0 = hp ? hp.pad : null
             U.gest.late = performance.now() - U.panEnd < 120
           }
-          U.press = b ? b.id : null
+          U.press = b ? b.id! : null
         } else if (U.ptrs.size === 2) {
           const [a, b] = [...U.ptrs.values()]
           U.gest = {
             mode: 'pinch',
-            d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-            cx: (a.x + b.x) / 2,
-            cy: (a.y + b.y) / 2,
+            d: Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1,
+            cx: (a!.x + b!.x) / 2,
+            cy: (a!.y + b!.y) / 2,
           }
           U.press = null
         }
@@ -246,8 +262,8 @@ export const UI = (() => {
       const [x, y] = pos(e),
         p = U.ptrs.get(e.pointerId)
       if (e.pointerType === 'mouse' || p) {
-        U.mx = x
-        U.my = y
+        U.mx = x!
+        U.my = y!
         U.inside = true
         U.moved = 0
         U.gp.active = false
@@ -255,14 +271,14 @@ export const UI = (() => {
       if (!p) return
       const g = U.gest
       if (g && g.mode === 'pinch' && U.ptrs.size >= 2) {
-        p.x = x
-        p.y = y
+        p.x = x!
+        p.y = y!
         const [a, b] = [...U.ptrs.values()],
-          d = Math.hypot(a.x - b.x, a.y - b.y) || 1,
-          cx = (a.x + b.x) / 2,
-          cy = (a.y + b.y) / 2
-        camPan(cx - g.cx, cy - g.cy)
-        camZoomAt(d / g.d, cx, cy)
+          d = Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1,
+          cx = (a!.x + b!.x) / 2,
+          cy = (a!.y + b!.y) / 2
+        camPan(cx - g.cx!, cy - g.cy!)
+        camZoomAt(d / g.d!, cx, cy)
         g.d = d
         g.cx = cx
         g.cy = cy
@@ -272,7 +288,7 @@ export const UI = (() => {
         g &&
         g.mode === 'tap' &&
         !g.hud &&
-        Math.hypot(x - p.x0, y - p.y0) > (U.touch ? 10 : 6) * D()
+        Math.hypot(x! - p.x0, y! - p.y0) > (U.touch ? 10 : 6) * D()
       ) {
         g.mode = 'pan'
         U.press = null
@@ -281,11 +297,11 @@ export const UI = (() => {
             R.canvas.setPointerCapture(e.pointerId)
           } catch {}
       }
-      if (g && g.mode === 'pan') camPan(x - p.x, y - p.y)
-      p.x = x
-      p.y = y
+      if (g && g.mode === 'pan') camPan(x! - p.x, y! - p.y)
+      p.x = x!
+      p.y = y!
     })
-    const up = (e) => {
+    const up = (e: PointerEvent) => {
       const p = U.ptrs.get(e.pointerId)
       if (!p) return
       U.ptrs.delete(e.pointerId)
@@ -299,13 +315,13 @@ export const UI = (() => {
         } catch {}
       }
       if (U.ptrs.size === 0) {
-        if (g && g.mode === 'tap' && e.type === 'pointerup' && tapOk(g, p)) onTap(p.x, p.y, g.btn)
+        if (g && g.mode === 'tap' && e.type === 'pointerup' && tapOk(g, p)) onTap(p.x, p.y, g.btn!)
         U.gest = null
         U.press = null
         if (U.touch) U.inside = false
       } else if (g && g.mode === 'pinch') U.gest = { mode: 'pan' }
     }
-    const tapOk = (g, p) => {
+    const tapOk = (g: UiGest, p: UiPtr) => {
       if (U.touch) return true
       if (g.btn) return inRect(g.btn, p.x, p.y, 8)
       if (g.hud) return true
@@ -336,7 +352,7 @@ export const UI = (() => {
       },
       { passive: false },
     )
-    const stop = (e) => {
+    const stop = (e: Event) => {
       if (e.cancelable) e.preventDefault()
     }
     for (const ev of [
@@ -355,7 +371,7 @@ export const UI = (() => {
         const n = e.touches.length
         if (n < U.ptrs.size) {
           const keys = [...U.ptrs.keys()]
-          for (let i = 0; i < keys.length - n; i++) U.ptrs.delete(keys[i])
+          for (let i = 0; i < keys.length - n; i++) U.ptrs.delete(keys[i]!)
           if (U.ptrs.size <= 1) {
             const p = [...U.ptrs.values()][0]
             U.gest = p ? { mode: 'tap', hud: !!btnAt(p.x, p.y) || hudAt(p.x, p.y) } : null
@@ -380,7 +396,7 @@ export const UI = (() => {
       for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom)
     try {
       if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true
-      G.best = +localStorage.getItem('cinderwatch.best7') || 0
+      G.best = +localStorage.getItem('cinderwatch.best7')! || 0
     } catch {}
     window.addEventListener('keyup', (e) => {
       U.keys.delete(e.code)
@@ -403,7 +419,7 @@ export const UI = (() => {
         doUpgrade(fk, +k - 1)
         e.preventDefault()
       } else if (k >= '1' && k <= '4') {
-        pickKind(TOWER_KINDS[+k - 1])
+        pickKind(TOWER_KINDS[+k - 1]!)
         e.preventDefault()
       } else if (k === ' ' || k === 'Enter') {
         callWave()
@@ -420,9 +436,9 @@ export const UI = (() => {
         const t = U.menu && U.menu.tower
         if (t) {
           touchInput()
-          if (U.menu.sellArm) doSell(t)
+          if (U.menu!.sellArm) doSell(t)
           else {
-            U.menu.sellArm = true
+            U.menu!.sellArm = true
             sfx('uiHover', t.x, t.z, 0.8)
           }
         }
@@ -446,7 +462,7 @@ export const UI = (() => {
       }
     })
   }
-  const PAN = {
+  const PAN: Record<string, number[]> = {
     ArrowLeft: [1, 0],
     ArrowRight: [-1, 0],
     ArrowUp: [0, 1],
@@ -471,7 +487,7 @@ export const UI = (() => {
   U.sawMonster = (type) => {
     if (G.seen[type]) return
     G.seen[type] = 1
-    if (MON[type].tip && U.tips.length < 4) U.tips.push(type)
+    if (MON[type]!.tip && U.tips.length < 4) U.tips.push(type)
   }
   U.keepAwake = () => {
     try {
@@ -512,23 +528,26 @@ export const UI = (() => {
       resizeRenderer()
     }, 40)
   }
-  function setMute(b) {
+  function setMute(b: boolean) {
     AU.setMuted(b)
     try {
       localStorage.setItem('cinderwatch.muted', b ? '1' : '0')
     } catch {}
   }
   function fullscreenOK() {
-    const d = document
-    return !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !window.navigator.standalone
+    const d = document as WebkitDoc
+    return (
+      !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) &&
+      !(window.navigator as StandaloneNav).standalone
+    )
   }
   function isFull() {
-    const d = document
+    const d = document as WebkitDoc
     return !!(d.fullscreenElement || d.webkitFullscreenElement)
   }
   function toggleFull() {
-    const d = document,
-      el = d.documentElement
+    const d = document as WebkitDoc,
+      el = d.documentElement as WebkitEl
     try {
       if (isFull()) (d.exitFullscreen || d.webkitExitFullscreen).call(d)
       else {
@@ -539,27 +558,27 @@ export const UI = (() => {
       }
     } catch {}
   }
-  function buzz(p) {
+  function buzz(p: number | number[]) {
     if (U.touch && navigator.vibrate) {
       try {
         navigator.vibrate(p)
       } catch {}
     }
   }
-  function inRect(r, x, y, min = 0) {
+  function inRect(r: UiRect | null | undefined, x: number, y: number, min = 0) {
     if (!r) return false
     const m = min * (R.dpr || 1),
       mw = Math.max(0, m - r.w) / 2,
       mh = Math.max(0, m - r.h) / 2
     return x >= r.x - mw && x <= r.x + r.w + mw && y >= r.y - mh && y <= r.y + r.h + mh
   }
-  function btnAt(x, y) {
+  function btnAt(x: number, y: number) {
     const m = U.touch ? 44 : 0
     for (const b of U.btns) if (inRect(b, x, y, m)) return b
     for (const b of U.hud) if (inRect(b, x, y, m)) return b
     return null
   }
-  function hudAt(x, y) {
+  function hudAt(x: number, y: number) {
     return inRect(U.menuRect, x, y, 0)
   }
   function callWave() {
@@ -586,7 +605,7 @@ export const UI = (() => {
     sfx('uiDeny', CAM.x, CAM.z, 0.6)
     buzz([18, 40, 18])
   }
-  function doBuild(pad, kind) {
+  function doBuild(pad: Pad, kind: string) {
     touchInput()
     if (buildTower(pad, kind, true)) {
       sfx('uiClick', pad.x, pad.z, 0.8)
@@ -598,7 +617,7 @@ export const UI = (() => {
     deny()
     return false
   }
-  function doUpgrade(t, pi) {
+  function doUpgrade(t: Tower, pi?: number): boolean {
     if (t.lvl === 2 && pi === undefined) {
       if (!U.menu || U.menu.tower !== t) {
         U.menu = { pad: t.pad, tower: t, t: 0, focus: 0, sel: null, psel: null, sellArm: false }
@@ -615,30 +634,30 @@ export const UI = (() => {
     deny()
     return false
   }
-  function statLine(d, lvl, kind) {
+  function statLine(d: TowerDef, lvl: number, kind: string) {
     if (kind === 'guard')
       return (
-        d.n[lvl] +
+        d.n![lvl] +
         ' ' +
         (d.path === 'knights' ? 'knights' : d.path === 'assassins' ? 'assassins' : 'footmen') +
         ' · ' +
-        d.hp[lvl] +
+        d.hp![lvl] +
         ' health'
       )
-    const r = 'Range ' + d.range[lvl].toFixed(1) + ' · '
+    const r = 'Range ' + d.range[lvl]!.toFixed(1) + ' · '
     if (d.beam) return r + 'Burn ' + d.beam[0] + '-' + d.beam[1] + '/s'
     if (d.poison) return r + 'Damage ' + d.dmg[lvl] + ' + poison'
     if (d.salvo) return r + 'Damage ' + d.salvo + 'x' + d.dmg[lvl]
     return r + 'Damage ' + d.dmg[lvl]
   }
-  function doSell(t) {
+  function doSell(t: Tower) {
     if (sellTower(t)) {
       U.menu = null
       return true
     }
     return false
   }
-  function pickKind(kind) {
+  function pickKind(kind: string) {
     touchInput()
     if (U.menu && U.menu.pad && !U.menu.pad.tower) {
       doBuild(U.menu.pad, kind)
@@ -648,20 +667,20 @@ export const UI = (() => {
       doBuild(U.hover.pad, kind)
       return
     }
-    if (U.gp.active && U.gp.sel >= 0 && !G.B.pads[U.gp.sel].tower) {
-      doBuild(G.B.pads[U.gp.sel], kind)
+    if (U.gp.active && U.gp.sel >= 0 && !G.B.pads[U.gp.sel]!.tower) {
+      doBuild(G.B.pads[U.gp.sel]!, kind)
       return
     }
     U.armed = U.armed === kind ? null : kind
     U.menu = null
     sfx('uiHover', CAM.x, CAM.z, 0.7)
   }
-  function pickPad(mx, my) {
+  function pickPad(mx: number, my: number) {
     if (!G.B || G.phase !== 'play') return null
     const cam = R.cam
     _o.set((mx / R.dw) * 2 - 1, 1 - (my / R.dh) * 2, -1).unproject(cam)
     cam.getWorldDirection(_d)
-    let best = null,
+    let best: Pad | null = null,
       bd = 1e9
     const slop = U.touch ? clamp((24 * (R.viewW || 40)) / (R.cssW || 800), 1.55, 2.3) : 1.55
     for (const pad of G.B.pads) {
@@ -680,12 +699,12 @@ export const UI = (() => {
     }
     return best ? { pad: best, tower: best.tower } : null
   }
-  function onTap(x, y, held) {
+  function onTap(x: number, y: number, held?: UiRect | null) {
     const now = performance.now()
     const b = held && inRect(held, x, y, U.touch ? 44 : 8) ? held : btnAt(x, y)
     if (b) {
       if (!b.hud) touchInput()
-      b.fn()
+      b.fn!()
       return
     }
     if (inRect(U.menuRect, x, y, 0)) return
@@ -726,13 +745,13 @@ export const UI = (() => {
       U.lastTap.y = y
     }
   }
-  function setRing(mesh, cx, cz, radius, width) {
+  function setRing(mesh: RingMesh, cx: number, cz: number, radius: number, width: number) {
     const P = mesh.geometry.attributes.position,
-      a = P.array,
+      a = P!.array,
       H = G.B.heightAt,
       n = mesh.seg
-    for (let i = 0; i <= n; i++) {
-      const t = (i / n) * TAU,
+    for (let i = 0; i <= n!; i++) {
+      const t = (i / n!) * TAU,
         c = Math.cos(t),
         s = Math.sin(t)
       for (let k = 0; k < 2; k++) {
@@ -745,10 +764,10 @@ export const UI = (() => {
         a[o + 2] = z
       }
     }
-    P.needsUpdate = true
+    P!.needsUpdate = true
     mesh.visible = true
   }
-  function pollGamepad(dt) {
+  function pollGamepad(dt: number) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : []
     let gp = null
     for (const p of pads)
@@ -758,15 +777,17 @@ export const UI = (() => {
       }
     if (!gp || !G.B || G.phase !== 'play') return
     const st = U.gp,
-      b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed),
-      was = (i) => !!st.prev[i],
-      hit = (i) => b(i) && !was(i)
+      b = (i: number) => !!(gp.buttons[i] && gp.buttons[i].pressed),
+      was = (i: number) => !!st.prev[i],
+      hit = (i: number) => b(i) && !was(i)
     let ax =
-        (Math.abs(gp.axes[0]) > 0.5 ? Math.sign(gp.axes[0]) : 0) +
+        (Math.abs(gp.axes[0]!) > 0.5 ? Math.sign(gp.axes[0]!) : 0) +
         (b(15) ? 1 : 0) -
         (b(14) ? 1 : 0),
       ay =
-        (Math.abs(gp.axes[1]) > 0.5 ? Math.sign(gp.axes[1]) : 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0)
+        (Math.abs(gp.axes[1]!) > 0.5 ? Math.sign(gp.axes[1]!) : 0) +
+        (b(13) ? 1 : 0) -
+        (b(12) ? 1 : 0)
     st.t -= dt
     if ((ax || ay) && st.t <= 0) {
       st.t = 0.22
@@ -780,7 +801,7 @@ export const UI = (() => {
       } else {
         const P = G.B.pads
         if (st.sel < 0) st.sel = 0
-        const cur = proj(P[st.sel].x, P[st.sel].y, P[st.sel].z)
+        const cur = proj(P[st.sel]!.x, P[st.sel]!.y, P[st.sel]!.z)
         let best = -1,
           bs = 1e9
         P.forEach((p, i) => {
@@ -811,11 +832,19 @@ export const UI = (() => {
       if (st.sel < 0) st.sel = 0
       if (U.menu) {
         const bt = U.btns[U.menu.focus]
-        if (bt) bt.fn()
+        if (bt) bt.fn!()
       } else {
         const pad = G.B.pads[st.sel]
-        U.menu = { pad, tower: pad.tower, t: 0, focus: 0, sel: null, psel: null, sellArm: false }
-        sfx('uiHover', pad.x, pad.z, 0.9)
+        U.menu = {
+          pad: pad!,
+          tower: pad!.tower,
+          t: 0,
+          focus: 0,
+          sel: null,
+          psel: null,
+          sellArm: false,
+        }
+        sfx('uiHover', pad!.x, pad!.z, 0.9)
       }
     }
     if (hit(1)) {
@@ -833,7 +862,7 @@ export const UI = (() => {
     for (let i = 0; i < 16; i++) st.prev[i] = b(i)
   }
 
-  function update(dt) {
+  function update(dt: number) {
     U.idle += dt
     U.moved += dt
     U.hurt = Math.max(0, U.hurt - dt * 1.6)
@@ -847,7 +876,7 @@ export const UI = (() => {
     }
     {
       const dpr = R.dpr || 1,
-        iw = (n) => PX.iconSize(n)[0],
+        iw = (n: string) => PX.iconSize(n)[0],
         m3 = PX.measure('000')
       let sc = Math.max(2, Math.round(clamp(Math.min(R.cssH / 430, R.cssW / 225), 1.6, 4) * dpr))
       let st = 4
@@ -855,11 +884,11 @@ export const UI = (() => {
         ['flame', G.lives],
         ['coin', Math.floor(U.goldShown)],
         ['skull', G.slain],
-      ])
-        st += iw(ic) + 8 + Math.max(PX.measure('' + v), m3)
+      ] as [string, number][])
+        st += iw(ic)! + 8 + Math.max(PX.measure('' + v), m3)
       const cm =
           Math.max(
-            iw('helm') + 3 + PX.measure('AI commander'),
+            iw('helm')! + 3 + PX.measure('AI commander'),
             PX.measure(U.touch ? 'Tap a pad to play' : 'Click a pad to take over'),
           ) + 12,
         minS = Math.max(2, Math.ceil(1.3 * dpr))
@@ -872,8 +901,8 @@ export const UI = (() => {
       let kx = 0,
         ky = 0
       for (const k of U.keys) {
-        kx += PAN[k][0]
-        ky += PAN[k][1]
+        kx += PAN[k]![0]!
+        ky += PAN[k]![1]!
       }
       if (kx || ky) {
         CAM.za = null
@@ -883,7 +912,7 @@ export const UI = (() => {
     if (U.tip) {
       U.tip.t += dt
       if (U.tip.t > 5.2) U.tip = null
-    } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift(), t: 0 }
+    } else if (U.tips.length && U.titleT > 7.5) U.tip = { type: U.tips.shift()!, t: 0 }
     if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02) fixPageZoom()
     pollGamepad(dt)
     if (U.menu) {
@@ -901,13 +930,13 @@ export const UI = (() => {
     const tgt = U.menu
       ? U.menu
       : U.gp.active && U.gp.sel >= 0 && G.phase === 'play'
-        ? { pad: G.B.pads[U.gp.sel], tower: G.B.pads[U.gp.sel].tower }
+        ? { pad: G.B.pads[U.gp.sel], tower: G.B.pads[U.gp.sel]!.tower }
         : U.hover
     if (tgt && G.B && G.phase === 'play') {
       const pad = tgt.pad,
         pulse = 0.5 + 0.5 * Math.sin(G.t * 5)
-      setRing(U.padMesh, pad.x, pad.z, 1.5, 0.1)
-      U.padMesh.material.opacity = tgt === U.hover ? 0.75 : 0.45 + 0.25 * pulse
+      setRing(U.padMesh!, pad!.x, pad!.z, 1.5, 0.1)
+      U.padMesh!.material.opacity = tgt === U.hover ? 0.75 : 0.45 + 0.25 * pulse
       let range = 0
       if (tgt.tower)
         range =
@@ -915,21 +944,21 @@ export const UI = (() => {
           U.menu.tower === tgt.tower &&
           U.menu.pview !== undefined &&
           U.menu.pview !== null
-            ? PATH_DEF[TOWER_PATHS[tgt.tower.kind][U.menu.pview].key].range[3]
+            ? PATH_DEF[TOWER_PATHS[tgt.tower.kind]![U.menu.pview]!.key]!.range[3]!
             : tgt.tower.range
       else {
         const kind =
           (U.menu && (U.menu.sel || (U.hotBtn && U.hotBtn.kind))) ||
           U.armed ||
-          (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus].kind) ||
+          (U.menu && U.btns[U.menu.focus] && U.gp.active && U.btns[U.menu.focus]!.kind) ||
           'archer'
-        range = TOWER[kind].range[0]
+        range = TOWER[kind]!.range[0]!
       }
-      setRing(U.rangeMesh, pad.x, pad.z, range, 0.07)
-      U.rangeMesh.material.opacity = 0.34
+      setRing(U.rangeMesh!, pad!.x, pad!.z, range, 0.07)
+      U.rangeMesh!.material.opacity = 0.34
     } else {
-      U.padMesh.visible = false
-      U.rangeMesh.visible = false
+      U.padMesh!.visible = false
+      U.rangeMesh!.visible = false
     }
     R.canvas.style.cursor = U.panning
       ? 'grabbing'
@@ -947,7 +976,7 @@ export const UI = (() => {
       LH = PX.LINE * s
     c.clearRect(0, 0, W, H)
     U.btns.length = 0
-    let hot = null
+    let hot: UiRect | null = null
     const pix = Math.max(1, Math.round(R.dh / R.ih))
     const mt = U.menu && U.menu.tower ? U.menu.tower : null
     if (mt && mt !== U.cueMenuT && U.cues && U.cues.some((q) => q.idx === mt.idx))
@@ -965,15 +994,15 @@ export const UI = (() => {
         )
           continue
         const cost =
-          t.lvl === 2 ? Math.min(upgradeCost(t, 0), upgradeCost(t, 1)) : upgradeCost(t, 0)
-        if (G.gold < cost) continue
+          t.lvl === 2 ? Math.min(upgradeCost(t, 0)!, upgradeCost(t, 1)!) : upgradeCost(t, 0)
+        if (G.gold < cost!) continue
         const q = (G.t + t.idx * 0.37) % 2.4,
           lit = q >= 1.2,
           [cw, ch] = PX.iconSize('chevLit'),
           p = proj(t.x, t.pad.y + (t.mounts ? t.mounts.top : 2) + 0.45, t.z)
-        const x = p.x - (cw * s) / 2,
-          y = p.y - 2 * s - ch * s - (q >= 1.2 && q < 2 ? s : 0)
-        if (x < -cw * s || x > W || y < -ch * s || y > H) continue
+        const x = p.x - (cw! * s) / 2,
+          y = p.y - 2 * s - ch! * s - (q >= 1.2 && q < 2 ? s : 0)
+        if (x < -cw! * s || x > W || y < -ch! * s || y > H) continue
         PX.icon(c, lit ? 'chevLit' : 'chevDim', x, y, s)
         U.cues.push({ idx: t.idx })
       }
@@ -990,14 +1019,15 @@ export const UI = (() => {
       c.fillStyle = b.man ? '#7fb6ea' : b.f > 0.5 ? '#d9a13c' : b.f > 0.25 ? '#e0762c' : '#e04a32'
       c.fillRect(x, y, Math.max(pix, Math.round(w * b.f)), h)
       c.globalAlpha = 1
-      if (b.boss) text(b.name, p.x, y - LH - 2 * pix, COLR.tx, { align: 'c', outline: COLR.dark })
+      if (b.boss) text(b.name!, p.x, y - LH - 2 * pix, COLR.tx, { align: 'c', outline: COLR.dark })
     }
     const [iL, iT, iR, iB] = R.safe,
       Wr = W - iR,
       Hb = H - iB,
       tch = U.touch,
       mouse = U.inside && !tch && !U.panning
-    const over = (x, y, w, h) => mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h
+    const over = (x: number, y: number, w: number, h: number) =>
+      mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h
     const stats = [
       ['flame', '' + G.lives, U.hurt > 0 ? COLR.red : COLR.tx],
       [
@@ -1009,7 +1039,7 @@ export const UI = (() => {
     ]
     let wS = pad
     for (const st of stats)
-      wS += PX.iconSize(st[0])[0] * s + 2 * s + Math.max(tw(st[1]), tw('000')) + 6 * s
+      wS += PX.iconSize(st[0]!)[0]! * s + 2 * s + Math.max(tw(st[1]!), tw('000')) + 6 * s
     wS += pad - 6 * s
     const hS = 10 * s + pad * 2 - 2 * s,
       x0 = 5 * s + iL,
@@ -1018,16 +1048,16 @@ export const UI = (() => {
     let x = x0 + pad
     const goldPos = { x: 0, y: 0 }
     for (const st of stats) {
-      const [iw, ih] = PX.iconSize(st[0])
-      const iy = y0 + Math.round((hS - ih * s) / 2)
-      PX.icon(c, st[0], x, iy, s, st[0] === 'flame' ? 0.55 + 0.45 * (G.lives / G.maxLives) : 1)
+      const [iw, ih] = PX.iconSize(st[0]!)
+      const iy = y0 + Math.round((hS - ih! * s) / 2)
+      PX.icon(c, st[0]!, x, iy, s, st[0] === 'flame' ? 0.55 + 0.45 * (G.lives / G.maxLives) : 1)
       if (st[0] === 'coin') {
-        goldPos.x = x + (iw * s) / 2
-        goldPos.y = iy + (ih * s) / 2
+        goldPos.x = x + (iw! * s) / 2
+        goldPos.y = iy + (ih! * s) / 2
       }
-      x += iw * s + 2 * s
-      text(st[1], x, y0 + Math.round((hS - LH) / 2) + s, st[2])
-      x += Math.max(tw(st[1]), tw('000')) + 6 * s
+      x += iw! * s + 2 * s
+      text(st[1]!, x, y0 + Math.round((hS - LH) / 2) + s, st[2])
+      x += Math.max(tw(st[1]!), tw('000')) + 6 * s
     }
     const wn = G.B.bio.name,
       wp = progressLabel(),
@@ -1059,7 +1089,7 @@ export const UI = (() => {
           : G.phase === 'clear'
             ? 'Boss defeated'
             : 'A new pass awaits'
-    const bw = PX.iconSize('banner')[0] * s,
+    const bw = PX.iconSize('banner')[0]! * s,
       wW =
         Math.max(
           bw + 3 * s + tw(wn),
@@ -1082,7 +1112,7 @@ export const UI = (() => {
           ? 'Click here for the AI'
           : 'Click a pad to take over'
     const ic = you ? 'hand' : 'helm',
-      icw = PX.iconSize(ic)[0] * s,
+      icw = PX.iconSize(ic)[0]! * s,
       cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s,
       xc = Wr - cW - 5 * s,
       g3 = 3 * s
@@ -1100,7 +1130,7 @@ export const UI = (() => {
     U.waveRect = callable
       ? { id: 'wave', x: xw, y: yw, w: wW, h: hV, hot: hotW, fn: callWave, hud: true }
       : null
-    if (callable) U.hud.push(U.waveRect)
+    if (callable) U.hud.push(U.waveRect!)
     if (hotW) U.hudHot = true
     plate(
       xw,
@@ -1134,9 +1164,17 @@ export const UI = (() => {
       hB = LH + pad * 2 - s,
       zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB,
       yB = Hb - zb - 5 * s
-    let tipB = null
-    const sq = (id, x, w, fn, tip, icon, on) => {
-      const r = { id, x, y: yB, w, h: zb, fn, hud: true },
+    let tipB = null as { x: number; tip: string } | null
+    const sq = (
+      id: string,
+      x: number,
+      w: number,
+      fn: () => void,
+      tip: string,
+      icon: (x: number, y: number, hot: boolean) => void,
+      on?: boolean,
+    ) => {
+      const r: UiRect = { id, x, y: yB, w, h: zb, fn, hud: true },
         hot = over(x, yB, w, zb),
         down = U.press === id,
         dy = down ? s : 0
@@ -1155,15 +1193,15 @@ export const UI = (() => {
       icon(x, yB + dy, hot || down)
       return r
     }
-    const glyph = (g, col) => (x, y) => {
+    const glyph = (g: string, col: string) => (x: number, y: number) => {
       const k = Math.max(s, Math.floor(zb / 10))
       PX.text(c, g, x + zb / 2, y + Math.round(zb / 2 - 3.5 * k), k, col, { align: 'c' })
     }
-    const label = (t, col) => (x, y) => {
+    const label = (t: string, col: string) => (x: number, y: number) => {
       const k = Math.max(s, Math.floor(zb / 15))
       PX.text(c, t, x + zb / 2, y + Math.round((zb - PX.LINE * k) / 2) + k, k, col, { align: 'c' })
     }
-    const bars = (x, y) => {
+    const bars = (x: number, y: number) => {
       const u = zb / 18
       c.fillStyle = COLR.tx
       if (G.paused) {
@@ -1189,7 +1227,7 @@ export const UI = (() => {
         )
       }
     }
-    const corners = (x, y) => {
+    const corners = (x: number, y: number) => {
       const u = Math.round(zb / 9),
         q = Math.round(zb / 5),
         f = isFull()
@@ -1231,7 +1269,7 @@ export const UI = (() => {
         k = Math.max(s, Math.floor(zb / 14)),
         [iw2, ih2] = PX.iconSize(icn),
         lbl = tch ? 'Tap for sound' : 'Click for sound',
-        wl = iw2 * s + 3 * s + tw(lbl) + pad * 2
+        wl = iw2! * s + 3 * s + tw(lbl) + pad * 2
       const wide = !AU.ready && xl + wl + g3 + rightW + 5 * s + iR <= W
       U.soundRect = sq(
         'sound',
@@ -1239,16 +1277,16 @@ export const UI = (() => {
         wide ? wl : zb,
         soundTap,
         AU.ready ? (AU.muted ? 'Sound is off (M)' : 'Sound is on (M)') : 'Sound',
-        (x, y) => {
+        (x: number, y: number) => {
           if (wide) {
-            PX.icon(c, icn, x + pad, y + Math.round((zb - ih2 * s) / 2), s, 0.85)
-            text(lbl, x + pad + iw2 * s + 3 * s, y + Math.round((zb - LH) / 2) + s, COLR.tx)
+            PX.icon(c, icn, x + pad, y + Math.round((zb - ih2! * s) / 2), s, 0.85)
+            text(lbl, x + pad + iw2! * s + 3 * s, y + Math.round((zb - LH) / 2) + s, COLR.tx)
           } else
             PX.icon(
               c,
               icn,
-              x + Math.round((zb - iw2 * k) / 2),
-              y + Math.round((zb - ih2 * k) / 2),
+              x + Math.round((zb - iw2! * k) / 2),
+              y + Math.round((zb - ih2! * k) / 2),
               k,
               AU.ready ? 1 : 0.8,
             )
@@ -1316,8 +1354,8 @@ export const UI = (() => {
       text(tipB.tip, x + pad, yB - g3 - hB + pad - s, COLR.tx)
       yUp = Math.min(yUp, yB - g3 - hB - g3)
     }
-    const wrap = (str, maxW) => {
-      const out = []
+    const wrap = (str: string, maxW: number) => {
+      const out: string[] = []
       let cur2 = ''
       for (const wd of str.split(' ')) {
         const t = cur2 ? cur2 + ' ' + wd : wd
@@ -1342,8 +1380,8 @@ export const UI = (() => {
     if (U.tip && !U.menu) {
       const d = MON[U.tip.type],
         a = sat(Math.min(U.tip.t * 4, (5.2 - U.tip.t) * 2)),
-        head = (d.boss ? 'Boss: ' : 'New: ') + d.name,
-        lines = wrap(d.tip, Math.min(boxW - pad * 2, 46 * 6 * s))
+        head = (d!.boss ? 'Boss: ' : 'New: ') + d!.name,
+        lines = wrap(d!.tip!, Math.min(boxW - pad * 2, 46 * 6 * s))
       let w = tw(head)
       for (const l of lines) w = Math.max(w, tw(l))
       w += pad * 2
@@ -1351,7 +1389,7 @@ export const UI = (() => {
         x = Math.round((iL + Wr - w) / 2),
         y = yUp - h
       c.globalAlpha = a
-      plate(x, y, w, h, { bd: d.boss ? COLR.ember : '#8a6a3a' })
+      plate(x, y, w, h, { bd: d!.boss ? COLR.ember : '#8a6a3a' })
       text(head, x + w / 2, y + pad - s, COLR.amber, { align: 'c' })
       lines.forEach((l, k) =>
         text(l, x + w / 2, y + pad - s + (k + 1) * LH, COLR.tx, { align: 'c' }),
@@ -1385,7 +1423,7 @@ export const UI = (() => {
               'Wheel zooms, drag moves the view',
             ]
         let lines = [parts.join(' · ')]
-        if (tw(lines[0]) + pad * 2 > boxW) {
+        if (tw(lines[0]!) + pad * 2 > boxW) {
           lines =
             parts.length > 3 ? [parts.slice(0, 2).join(' · '), parts.slice(2).join(' · ')] : parts
           if (lines.some((l) => tw(l) + pad * 2 > boxW)) lines = parts
@@ -1408,12 +1446,12 @@ export const UI = (() => {
     }
     for (let i = U.coins.length - 1; i >= 0; i--) {
       const q = U.coins[i]
-      q.t += R.frameDt
-      const u = sat(q.t / q.T),
+      q!.t += R.frameDt!
+      const u = sat(q!.t / q!.T),
         e = u * u * (3 - 2 * u),
         a = 1 - e
-      const px = a * a * q.sx + 2 * a * e * q.cx + e * e * goldPos.x,
-        py = a * a * q.sy + 2 * a * e * q.cy + e * e * goldPos.y
+      const px = a * a * q!.sx + 2 * a * e * q!.cx + e * e * goldPos.x,
+        py = a * a * q!.sy + 2 * a * e * q!.cy + e * e * goldPos.y
       PX.icon(
         c,
         'coin',
@@ -1423,7 +1461,7 @@ export const UI = (() => {
         1,
       )
       if (u >= 1) {
-        U.goldShown = Math.min(G.gold, U.goldShown + q.value)
+        U.goldShown = Math.min(G.gold, U.goldShown + q!.value)
         U.goldBump = 1
         sfx('coin', CAM.x, CAM.z, 0.35, rnd())
         U.coins.splice(i, 1)
@@ -1431,7 +1469,7 @@ export const UI = (() => {
     }
     if (U.msg) {
       const m = U.msg
-      m.t += R.frameDt
+      m.t += R.frameDt!
       const a = sat(Math.min(m.t * 3, (m.dur - m.t) * 2))
       if (m.t >= m.dur) U.msg = null
       else {
@@ -1452,10 +1490,20 @@ export const UI = (() => {
         p = proj(m.pad.x, m.pad.y + (m.tower ? Math.min(3.6, m.tower.mounts.top) : 1.2), m.pad.z),
         a = sat(m.t * 8),
         mp = 6 * s
-      const button = (bx, by, bw2, bh2, id, enabled, fn, kind, on) => {
+      const button = (
+        bx: number,
+        by: number,
+        bw2: number,
+        bh2: number,
+        id: string,
+        enabled: boolean,
+        fn: (() => void) | null,
+        kind: string | null,
+        on?: boolean,
+      ) => {
         const ov = over(bx, by, bw2, bh2) && !U.gp.active,
           focused = U.gp.active && U.btns.length === m.focus
-        const b = { id, fn, kind, x: bx, y: by, w: bw2, h: bh2 }
+        const b: UiRect = { id, fn, kind, x: bx, y: by, w: bw2, h: bh2 }
         U.btns.push(b)
         if (ov) hot = b
         const down = U.press === id,
@@ -1467,7 +1515,7 @@ export const UI = (() => {
         })
         return { lit, dy: down ? s : 0 }
       }
-      const place = (wP, hP) => {
+      const place = (wP: number, hP: number) => {
         const below = p.y - hP - 7 * s < y0 + topH + 2 * s && p.y + 26 * s + hP < Hb - 4 * s
         return [
           clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
@@ -1488,26 +1536,26 @@ export const UI = (() => {
           rowW = 4 * bwid + 3 * gapb
         let lit = null
         const fk = U.gp.active ? TOWER_KINDS[m.focus % 4] : null
-        const lines = (k) =>
+        const lines = (k: string | null) =>
           k
-            ? [TOWER[k].name].concat(TOWER[k].desc)
+            ? [TOWER[k]!.name].concat(TOWER[k]!.desc)
             : tch
               ? ['Choose a tower', 'Tap one to see what it does,', 'then tap it again to build.']
               : ['Choose a tower', 'Hover or press 1 to 4', 'to see what each does.']
         let textW = tw('Tap again to build')
-        for (const k of [null].concat(TOWER_KINDS))
+        for (const k of ([null] as (string | null)[]).concat(TOWER_KINDS))
           for (const l of lines(k)) textW = Math.max(textW, tw(l))
         const wP = Math.max(rowW, textW) + mp * 2,
           hP = mp * 2 + LH + 3 * s + bh + 4 * s + LH * 3 + 2 * s + (tch ? LH + s : 0),
           [px, py] = place(wP, hP)
-        U.menuRect = { x: px, y: py, w: wP, h: hP }
-        plate(px, py, wP, hP)
-        text('Build here', px + mp, py + mp - s, COLR.amber)
-        const bx0 = px + Math.round((wP - rowW) / 2),
-          by = py + mp + LH + 3 * s
+        U.menuRect = { x: px!, y: py!, w: wP, h: hP }
+        plate(px!, py!, wP, hP)
+        text('Build here', px! + mp, py! + mp - s, COLR.amber)
+        const bx0 = px! + Math.round((wP - rowW) / 2),
+          by = py! + mp + LH + 3 * s
         TOWER_KINDS.forEach((kind, i) => {
           const d = TOWER[kind],
-            can = G.gold >= d.cost[0],
+            can = G.gold >= d!.cost[0]!,
             bx = bx0 + i * (bwid + gapb)
           const r = button(
             bx,
@@ -1525,37 +1573,37 @@ export const UI = (() => {
             kind,
             m.sel === kind,
           )
-          const [iw] = PX.iconSize(d.icon)
+          const [iw] = PX.iconSize(d!.icon)
           PX.icon(
             c,
-            d.icon,
-            bx + Math.round((bwid - iw * s) / 2),
+            d!.icon,
+            bx + Math.round((bwid - iw! * s) / 2),
             by + 6 * s + r.dy,
             s,
             can ? 1 : 0.45,
           )
           if (!tch) text('' + (i + 1), bx + 3 * s, by + 2 * s + r.dy, COLR.dim)
-          const cw2 = 8 * s + 2 * s + tw('' + d.cost[0]),
+          const cw2 = 8 * s + 2 * s + tw('' + d!.cost[0]),
             cx0 = bx + Math.round((bwid - cw2) / 2)
           PX.icon(c, 'coin', cx0, by + bh - LH - 3 * s + r.dy, s, can ? 1 : 0.5)
           text(
-            '' + d.cost[0],
+            '' + d!.cost[0],
             cx0 + 10 * s,
             by + bh - LH - 3 * s + r.dy,
             can ? COLR.amber : COLR.red,
           )
           if (r.lit) lit = kind
         })
-        const ls = lines(lit || fk),
+        const ls = lines(lit || fk!),
           ty = by + bh + 4 * s
-        text(ls[0], px + mp, ty, lit || fk ? COLR.tx : COLR.dim)
-        text(ls[1], px + mp, ty + LH + s, COLR.dim)
-        if (ls[2]) text(ls[2], px + mp, ty + LH * 2 + s, COLR.dim)
+        text(ls[0]!, px! + mp, ty, lit || fk ? COLR.tx : COLR.dim)
+        text(ls[1]!, px! + mp, ty + LH + s, COLR.dim)
+        if (ls[2]) text(ls[2], px! + mp, ty + LH * 2 + s, COLR.dim)
         if (tch && m.sel) {
-          const can = G.gold >= TOWER[m.sel].cost[0]
+          const can = G.gold >= TOWER[m.sel]!.cost[0]!
           text(
             can ? 'Tap again to build' : 'Not enough gold yet',
-            px + mp,
+            px! + mp,
             ty + LH * 3 + 2 * s,
             can ? COLR.amber : COLR.red,
           )
@@ -1574,36 +1622,36 @@ export const UI = (() => {
           sl = m.sellArm ? 'Confirm +' + refund : 'Sell +' + refund
         let lit = null
         const fkey = U.gp.active && m.focus < 2 ? m.focus : null
-        const label = (p) => (tch ? '' : P.indexOf(p) + 1 + ' ') + p.short,
+        const label = (p: TowerPath) => (tch ? '' : P!.indexOf(p) + 1 + ' ') + p.short,
           bwp =
             Math.max(
-              ...P.map((p) => tw(label(p)) + 8 * s + tw('' + upgradeCost(t, P.indexOf(p)))),
+              ...P!.map((p) => tw(label(p)) + 8 * s + tw('' + upgradeCost(t, P!.indexOf(p)))),
             ) +
             12 * s
-        const info = (i) => {
+        const info = (i: number | null) => {
           if (i === null)
             return tch
               ? ['Level 4: pick a path.', 'Tap one to see it,', 'then tap it again to buy.']
               : ['Level 4: pick a path.', 'Hover one to see it,', 'or press 1 or 2.']
-          const p = P[i]
-          return [p.desc[0], p.desc[1], statLine(PATH_DEF[p.key], 3, t.kind)]
+          const p = P![i]
+          return [p!.desc[0], p!.desc[1], statLine(PATH_DEF[p!.key]!, 3, t.kind)]
         }
         let textW = Math.max(tw(d.name) + 6 * s + tw(lvl), tw(st))
-        for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l))
+        for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l!))
         const wP = Math.max(bwp * 2 + 3 * s, textW) + mp * 2,
           hP = mp * 2 + LH * 5 + 8 * s + bh * 2 + 3 * s,
           [px, py] = place(wP, hP)
-        U.menuRect = { x: px, y: py, w: wP, h: hP }
-        plate(px, py, wP, hP)
-        text(d.name, px + mp, py + mp - s, COLR.amber)
-        text(lvl, px + wP - mp, py + mp - s, COLR.dim, { align: 'r' })
-        text(st, px + mp, py + mp + LH + s, COLR.tx)
-        const by = py + mp + LH * 5 + 8 * s,
+        U.menuRect = { x: px!, y: py!, w: wP, h: hP }
+        plate(px!, py!, wP, hP)
+        text(d.name, px! + mp, py! + mp - s, COLR.amber)
+        text(lvl, px! + wP - mp, py! + mp - s, COLR.dim, { align: 'r' })
+        text(st, px! + mp, py! + mp + LH + s, COLR.tx)
+        const by = py! + mp + LH * 5 + 8 * s,
           bwf = Math.floor((wP - mp * 2 - 3 * s) / 2)
-        P.forEach((p, i) => {
+        P!.forEach((p, i) => {
           const pc = upgradeCost(t, i),
-            can = ready && G.gold >= pc,
-            bx = px + mp + i * (bwf + 3 * s)
+            can = ready && G.gold >= pc!,
+            bx = px! + mp + i * (bwf + 3 * s)
           const r = button(
             bx,
             by,
@@ -1631,13 +1679,13 @@ export const UI = (() => {
         const vi = lit !== null ? lit : m.psel !== null ? m.psel : fkey
         m.pview = vi
         const ls = info(vi),
-          iy = py + mp + LH * 2 + 4 * s
-        text(ls[0], px + mp, iy, vi === null ? COLR.amber : COLR.tx)
-        text(ls[1], px + mp, iy + LH, COLR.dim)
-        text(ls[2], px + mp, iy + LH * 2, vi === null ? COLR.dim : COLR.ok)
+          iy = py! + mp + LH * 2 + 4 * s
+        text(ls[0]!, px! + mp, iy, vi === null ? COLR.amber : COLR.tx)
+        text(ls[1]!, px! + mp, iy + LH, COLR.dim)
+        text(ls[2]!, px! + mp, iy + LH * 2, vi === null ? COLR.dim : COLR.ok)
         const sy = by + bh + 3 * s,
           r = button(
-            px + mp + bwf + 3 * s,
+            px! + mp + bwf + 3 * s,
             sy,
             bwf,
             bh,
@@ -1655,20 +1703,20 @@ export const UI = (() => {
             null,
             m.sellArm,
           )
-        PX.icon(c, 'sell', px + mp + bwf + 7 * s, sy + by0 + r.dy, s)
+        PX.icon(c, 'sell', px! + mp + bwf + 7 * s, sy + by0 + r.dy, s)
         text(
           sl,
-          px + mp + bwf + 7 * s + iw9 + 3 * s,
+          px! + mp + bwf + 7 * s + iw9 + 3 * s,
           sy + by0 + r.dy,
           m.sellArm ? COLR.ember : COLR.tx,
         )
-        text(t.kills + ' kills', px + mp, sy + by0, COLR.dim)
+        text(t.kills + ' kills', px! + mp, sy + by0, COLR.dim)
       } else {
         const t = m.tower,
           d = t.def,
           maxed = t.lvl >= 3,
           upc = upgradeCost(t),
-          can = !maxed && G.gold >= upc && t.state === 'active',
+          can = !maxed && G.gold >= upc! && t.state === 'active',
           refund = Math.round(t.spent * 0.6),
           L1 = t.lvl + 1
         m.pview = null
@@ -1684,24 +1732,24 @@ export const UI = (() => {
         const wP = Math.max(bw3 * 2 + 3 * s, tw(d.name) + 6 * s + tw(lvl), tw(st), tw(nx)) + mp * 2,
           hP = mp * 2 + LH * 3 + 6 * s + bh,
           [px, py] = place(wP, hP)
-        U.menuRect = { x: px, y: py, w: wP, h: hP }
-        plate(px, py, wP, hP)
-        text(d.name, px + mp, py + mp - s, COLR.amber)
-        text(lvl, px + wP - mp, py + mp - s, COLR.dim, { align: 'r' })
-        text(st, px + mp, py + mp + LH + s, COLR.tx)
-        text(nx, px + mp, py + mp + LH * 2 + 2 * s, maxed ? COLR.dim : COLR.ok)
-        const by = py + mp + LH * 3 + 6 * s,
+        U.menuRect = { x: px!, y: py!, w: wP, h: hP }
+        plate(px!, py!, wP, hP)
+        text(d.name, px! + mp, py! + mp - s, COLR.amber)
+        text(lvl, px! + wP - mp, py! + mp - s, COLR.dim, { align: 'r' })
+        text(st, px! + mp, py! + mp + LH + s, COLR.tx)
+        text(nx, px! + mp, py! + mp + LH * 2 + 2 * s, maxed ? COLR.dim : COLR.ok)
+        const by = py! + mp + LH * 3 + 6 * s,
           bwf = Math.floor((wP - mp * 2 - 3 * s) / 2)
-        let r = button(px + mp, by, bwf, bh, 'up', can, () => doUpgrade(t), null, false)
-        PX.icon(c, 'upgrade', px + mp + 4 * s, by + by0 + r.dy, s, can ? 1 : 0.4)
+        let r = button(px! + mp, by, bwf, bh, 'up', can, () => doUpgrade(t), null, false)
+        PX.icon(c, 'upgrade', px! + mp + 4 * s, by + by0 + r.dy, s, can ? 1 : 0.4)
         text(
           ul,
-          px + mp + 4 * s + iw9 + 3 * s,
+          px! + mp + 4 * s + iw9 + 3 * s,
           by + by0 + r.dy,
           can ? COLR.tx : maxed ? COLR.dim : COLR.red,
         )
         r = button(
-          px + mp + bwf + 3 * s,
+          px! + mp + bwf + 3 * s,
           by,
           bwf,
           bh,
@@ -1719,10 +1767,10 @@ export const UI = (() => {
           null,
           m.sellArm,
         )
-        PX.icon(c, 'sell', px + mp + bwf + 7 * s, by + by0 + r.dy, s)
+        PX.icon(c, 'sell', px! + mp + bwf + 7 * s, by + by0 + r.dy, s)
         text(
           sl,
-          px + mp + bwf + 7 * s + iw9 + 3 * s,
+          px! + mp + bwf + 7 * s + iw9 + 3 * s,
           by + by0 + r.dy,
           m.sellArm ? COLR.ember : COLR.tx,
         )
@@ -1732,7 +1780,7 @@ export const UI = (() => {
     if (hot !== U.hotBtn && hot) sfx('uiHover', CAM.x, CAM.z, 0.5)
     U.hotBtn = hot
     if (U.armed && mouse && G.phase === 'play') {
-      const l = TOWER[U.armed].name + ': click a pad',
+      const l = TOWER[U.armed]!.name + ': click a pad',
         w = tw(l) + pad * 2
       const xx = clamp(U.mx + 10 * s, 2 * s, W - w - 2 * s),
         yy = clamp(U.my + 10 * s, 2 * s, H - LH - pad * 2)

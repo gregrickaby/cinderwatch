@@ -1,4 +1,4 @@
-import { C, HPI, PI, easeOut, makeRng, mulC, sat, smooth, vnoise } from './00-util.js'
+import { C, HPI, PI, easeOut, makeRng, mulC, sat, smooth, vnoise } from './00-util'
 import {
   COL,
   L_BONE,
@@ -12,9 +12,10 @@ import {
   gCyl,
   gDome,
   gOct,
-} from './10-gfx.js'
-import { PROP, clothPanel } from './32-props.js'
-import { KIT, PartBatch, SPEC, _M, setBestiaryInit, xf } from './50-rig.js'
+} from './10-gfx'
+import { PROP, clothPanel } from './32-props'
+import { KIT, PartBatch, SPEC, _M, setBestiaryInit, xf } from './50-rig'
+import type { Kit, RGB, RigEntity, Vec3 } from './types'
 
 SPEC.golem = {
   hip: 0.5,
@@ -36,22 +37,22 @@ SPEC.golem = {
   top: 1.35,
 }
 
-function golemKit(cap) {
-  const k = {},
+function golemKit(cap: number) {
+  const k: Kit = {},
     limb = cap * 2,
-    c = [0.34, 0.34, 0.37],
-    cd = [0.22, 0.22, 0.25],
-    gl = [1, 0.9, 0.8],
+    c: RGB = [0.34, 0.34, 0.37],
+    cd: RGB = [0.22, 0.22, 0.25],
+    gl: RGB = [1, 0.9, 0.8],
     rk = () => ({ l: L_ROCK, jit: 0.08 })
   k.pelvis = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.2, 0, 0, 0, cd, { sq: 0.7 })
     },
     cap,
     { rad: 0.2, shadow: false },
   )
   k.torso = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.3, 0, 0.2, 0, c, { sq: 0.9 })
       S.rock(0.27, 0, 0.4, -0.02, c, { sq: 0.7 })
       S.rock(0.13, -0.1, 0.56, -0.12, cd, { sq: 0.9 })
@@ -64,7 +65,7 @@ function golemKit(cap) {
     { rad: 0.3 },
   )
   k.head = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.14, 0, 0.1, 0.03, c, { sq: 0.85 })
       S.box(0.22, 0.05, 0.1, 0, 0.17, 0.1, cd, rk())
       S.box(0.15, 0.035, 0.03, 0, 0.1, 0.155, gl, { emis: 0.22, jit: 0 })
@@ -73,14 +74,14 @@ function golemKit(cap) {
     { rad: 0.14, shadow: false },
   )
   k.uArm = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.13, 0, -0.12, 0, c, { sq: 1.25 })
     },
     limb,
     { rad: 0.12, shadow: false },
   )
   k.lArm = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.17, 0, -0.15, 0, c, { sq: 1.15 })
       S.rock(0.15, 0, -0.36, 0.02, cd, { sq: 0.9 })
     },
@@ -88,14 +89,14 @@ function golemKit(cap) {
     { rad: 0.15, shadow: false },
   )
   k.uLeg = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.15, 0, -0.1, 0, cd, { sq: 1.1 })
     },
     limb,
     { rad: 0.13, shadow: false },
   )
   k.lLeg = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.rock(0.15, 0, -0.12, 0, c, { sq: 1.1 })
       S.box(0.24, 0.1, 0.32, 0, -0.24, 0.04, cd, rk())
     },
@@ -113,7 +114,7 @@ export function initBestiary() {
     N = { rad: 0.2, shadow: false }
   KIT.golem = golemKit(8)
   I.hood = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.add(gDome(8, 4), { s: [0.2, 0.17, 0.21], p: [0, 0.19, -0.03], c: cloth, l: L_CLOTH })
       S.box(0.34, 0.24, 0.1, 0, 0.1, -0.15, cloth, { l: L_CLOTH })
       S.box(0.3, 0.05, 0.05, 0, 0.2, 0.15, clothL, { l: L_CLOTH })
@@ -124,7 +125,7 @@ export function initBestiary() {
     N,
   )
   I.robe = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.add(gCyl(8, 0.5, true), {
         s: [0.3, 1.12, 0.27],
         p: [0, -0.12, 0],
@@ -148,7 +149,7 @@ export function initBestiary() {
     N,
   )
   I.staff = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.seg([0, -0.55, 0], [0, 0.95, 0], 0.028, 0.024, COL.woodD, { l: L_WOOD, n: 5 })
       for (let a = 0; a < 3; a++)
         S.seg(
@@ -165,7 +166,7 @@ export function initBestiary() {
     N,
   )
   I.drum = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       const T = new Soup()
       T.cyl(0.2, 0.2, 0, 0, 0, C(0x7a2c24), { n: 10, l: L_WOOD })
       T.cyl(0.205, 0.03, 0, 0.1, 0, C(0xc9b28a), { n: 10 })
@@ -178,7 +179,7 @@ export function initBestiary() {
     N,
   )
   I.standard = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.seg([0, 0.1, -0.14], [0, 1.55, -0.2], 0.022, 0.018, COL.woodD, { l: L_WOOD, n: 4 })
       S.seg([-0.2, 1.42, -0.2], [0.2, 1.42, -0.2], 0.016, 0.016, COL.woodD, { l: L_WOOD, n: 4 })
       clothPanel(S, {
@@ -200,7 +201,7 @@ export function initBestiary() {
     { rad: 0.3, shadow: false },
   )
   I.stick = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.seg([0, -0.05, 0], [0, 0.3, 0], 0.02, 0.018, COL.bone, { l: L_BONE, n: 4 })
       S.ico(0.04, 0, 0.32, 0, COL.boneD, { d: 0, l: L_BONE })
     },
@@ -208,7 +209,7 @@ export function initBestiary() {
     N,
   )
   I.keg = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       const T = new Soup()
       PROP.barrel(T, 0, 0, 0, 0.8, makeRng(3))
       S.merge(T, { p: [0.215, 0.26, -0.24], r: [0, 0, HPI], ao: null })
@@ -220,14 +221,14 @@ export function initBestiary() {
     N,
   )
   I.wraps = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       let k = 0
       for (const [y, w, rz] of [
         [0.12, 0.3, 0.1],
         [0.2, 0.33, -0.12],
         [0.29, 0.35, 0.08],
         [0.37, 0.37, -0.06],
-      ])
+      ] as [number, number, number][])
         S.box(w, 0.05, 0.25, 0, y, 0, mulC(wrap, 0.8 + 0.1 * (k++ & 1) * 3), {
           l: L_CLOTH,
           r: [0, 0, rz],
@@ -238,7 +239,7 @@ export function initBestiary() {
     N,
   )
   I.wrapHead = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.cyl(0.16, 0.07, 0, 0.26, 0, wrap, { n: 8, l: L_CLOTH })
       S.cyl(0.158, 0.05, 0, 0.09, 0.01, mulC(wrap, 0.85), { n: 8, l: L_CLOTH })
       S.box(0.04, 0.22, 0.02, 0.1, 0.06, -0.15, wrap, { l: L_CLOTH, r: [0.3, 0, 0.2] })
@@ -247,7 +248,7 @@ export function initBestiary() {
     N,
   )
   I.crown = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       const g = mulC(COL.gold, 0.9)
       S.cyl(0.165, 0.07, 0, 0.3, 0, g, { n: 8, l: L_METAL, rough: 0.35, emis: 0.03 })
       for (let a = 0; a < 6; a++)
@@ -265,21 +266,21 @@ export function initBestiary() {
     N,
   )
   I.khopesh = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       const g = mulC(COL.gold, 0.85)
       S.box(0.04, 0.2, 0.04, 0, 0, 0, COL.leather, {})
       S.box(0.14, 0.03, 0.05, 0, 0.11, 0, g, { l: L_METAL })
-      let p = [0.24, 0]
+      let p: [number, number] = [0.24, 0]
       for (const [y, z] of [
         [0.4, 0.03],
         [0.52, 0.1],
         [0.62, 0.2],
         [0.66, 0.32],
-      ]) {
-        const dy = y - p[0],
-          dz = z - p[1],
+      ] as [number, number][]) {
+        const dy = y! - p[0]!,
+          dz = z! - p[1]!,
           l = Math.hypot(dy, dz)
-        S.box(0.02, l + 0.02, 0.075, 0, (y + p[0]) / 2, (z + p[1]) / 2, g, {
+        S.box(0.02, l + 0.02, 0.075, 0, (y! + p[0]!) / 2, (z! + p[1]!) / 2, g, {
           l: L_METAL,
           rough: 0.35,
           r: [Math.atan2(dz, dy), 0, 0],
@@ -292,7 +293,7 @@ export function initBestiary() {
     N,
   )
   I.iceclub = new PartBatch(
-    (S) => {
+    (S: Soup) => {
       S.seg([0, -0.12, 0], [0, 0.5, 0], 0.045, 0.06, COL.wood, { l: L_WOOD, n: 6 })
       for (let a = 0; a < 5; a++)
         S.add(gOct(), {
@@ -310,9 +311,9 @@ export function initBestiary() {
 
   KIT.spider = {
     body: new PartBatch(
-      (S) => {
-        const c = [0.3, 0.27, 0.27],
-          cd = [0.19, 0.17, 0.18]
+      (S: Soup) => {
+        const c: RGB = [0.3, 0.27, 0.27],
+          cd: RGB = [0.19, 0.17, 0.18]
         S.ico(0.2, 0, 0.03, -0.2, c, { sc: [0.95, 0.8, 1.25], d: 1 })
         S.ico(0.13, 0, 0, 0.08, cd, { sc: [1, 0.72, 1.1], d: 1 })
         S.box(0.07, 0.02, 0.13, 0, 0.19, -0.2, [1, 0.25, 0.12], { emis: 0.12, jit: 0 })
@@ -322,15 +323,15 @@ export function initBestiary() {
             [0.035, 0.06, 0.19],
             [0.075, 0.05, 0.16],
           ])
-            S.box(0.022, 0.022, 0.02, s * ex, ey, ez, COL.black, { jit: 0 })
+            S.box(0.022, 0.022, 0.02, s * ex!, ey!, ez!, COL.black, { jit: 0 })
         }
       },
       70,
       { rad: 0.2 },
     ),
     leg: new PartBatch(
-      (S) => {
-        const c = [0.2, 0.18, 0.19]
+      (S: Soup) => {
+        const c: RGB = [0.2, 0.18, 0.19]
         S.seg([0, 0, 0], [0.2, 0.15, 0], 0.024, 0.02, c, { n: 4 })
         S.seg([0.2, 0.15, 0], [0.4, -0.17, 0], 0.02, 0.009, c, { n: 4 })
       },
@@ -340,9 +341,9 @@ export function initBestiary() {
   }
   KIT.wolf = {
     body: new PartBatch(
-      (S) => {
-        const f = [0.3, 0.3, 0.33],
-          fd = [0.2, 0.2, 0.23]
+      (S: Soup) => {
+        const f: RGB = [0.3, 0.3, 0.33],
+          fd: RGB = [0.2, 0.2, 0.23]
         S.ico(0.2, 0, 0.02, 0.16, f, { sc: [0.78, 0.95, 1.15], d: 1 })
         S.ico(0.16, 0, 0, -0.2, fd, { sc: [0.78, 0.85, 1.35], d: 1 })
         S.ico(0.1, 0, 0, 0.3, [0.42, 0.42, 0.45], { sc: [0.7, 0.7, 0.6], d: 1 })
@@ -363,8 +364,8 @@ export function initBestiary() {
       { rad: 0.22 },
     ),
     leg: new PartBatch(
-      (S) => {
-        const fd = [0.2, 0.2, 0.23]
+      (S: Soup) => {
+        const fd: RGB = [0.2, 0.2, 0.23]
         S.seg([0, 0, 0], [0, -0.2, -0.03], 0.055, 0.038, fd, { n: 5 })
         S.seg([0, -0.2, -0.03], [0, -0.39, 0.02], 0.034, 0.026, fd, { n: 5 })
         S.box(0.06, 0.035, 0.09, 0, -0.4, 0.04, [0.13, 0.13, 0.15], {})
@@ -373,7 +374,7 @@ export function initBestiary() {
       { rad: 0.05, shadow: false },
     ),
     tail: new PartBatch(
-      (S) => {
+      (S: Soup) => {
         S.seg([0, 0, 0], [0, -0.07, -0.3], 0.055, 0.02, [0.2, 0.2, 0.23], { n: 5 })
       },
       28,
@@ -382,9 +383,9 @@ export function initBestiary() {
   }
   KIT.wraith = {
     body: new PartBatch(
-      (S) => {
-        const c = [0.2, 0.25, 0.32],
-          cd = [0.12, 0.15, 0.2]
+      (S: Soup) => {
+        const c: RGB = [0.2, 0.25, 0.32],
+          cd: RGB = [0.12, 0.15, 0.2]
         S.add(gCyl(8, 0.32, true), {
           s: [0.36, 0.96, 0.36],
           p: [0, 0.5, 0],
@@ -421,8 +422,8 @@ export function initBestiary() {
       { rad: 0.3 },
     ),
     arm: new PartBatch(
-      (S) => {
-        const c = [0.16, 0.2, 0.27]
+      (S: Soup) => {
+        const c: RGB = [0.16, 0.2, 0.27]
         S.seg([0, 0, 0], [0, -0.1, 0.3], 0.075, 0.05, c, { l: L_CLOTH, n: 5 })
         for (let k = -1; k <= 1; k++)
           S.seg([k * 0.025, -0.1, 0.3], [k * 0.05, -0.16, 0.42], 0.012, 0.006, COL.bone, {
@@ -436,9 +437,9 @@ export function initBestiary() {
   }
   KIT.garg = {
     body: new PartBatch(
-      (S) => {
-        const st = [0.3, 0.31, 0.35],
-          sd = [0.2, 0.21, 0.24]
+      (S: Soup) => {
+        const st: RGB = [0.3, 0.31, 0.35],
+          sd: RGB = [0.2, 0.21, 0.24]
         S.ico(0.17, 0, 0, 0, st, { sc: [0.9, 1.0, 1.05], d: 1, l: L_ROCK })
         S.ico(0.11, 0, 0.13, 0.17, st, { sc: [0.95, 0.9, 1.05], d: 1, l: L_ROCK })
         S.box(0.1, 0.06, 0.1, 0, 0.08, 0.27, sd, { l: L_ROCK })
@@ -456,10 +457,10 @@ export function initBestiary() {
       { rad: 0.2 },
     ),
     wing: new PartBatch(
-      (S) => {
-        const c = [0.26, 0.27, 0.31],
-          c2 = [0.17, 0.18, 0.21],
-          pts = [
+      (S: Soup) => {
+        const c: RGB = [0.26, 0.27, 0.31],
+          c2: RGB = [0.17, 0.18, 0.21],
+          pts: Vec3[] = [
             [0, 0, 0.12],
             [0.3, 0.06, 0.2],
             [0.74, 0.04, 0.1],
@@ -470,8 +471,8 @@ export function initBestiary() {
             [0, 0, -0.18],
           ]
         for (let i = 1; i < pts.length - 1; i++) {
-          S.tri(pts[0], pts[i + 1], pts[i], i & 1 ? c : c2, L_PLAIN, 0.9)
-          S.tri(pts[0], pts[i], pts[i + 1], i & 1 ? c : c2, L_PLAIN, 0.9)
+          S.tri(pts[0]!, pts[i + 1]!, pts[i]!, i & 1 ? c : c2, L_PLAIN, 0.9)
+          S.tri(pts[0]!, pts[i]!, pts[i + 1]!, i & 1 ? c : c2, L_PLAIN, 0.9)
         }
         S.seg([0, 0, 0.12], [0.3, 0.06, 0.2], 0.03, 0.022, c2, { n: 4 })
         S.seg([0.3, 0.06, 0.2], [0.74, 0.04, 0.1], 0.022, 0.01, c2, { n: 4 })
@@ -482,19 +483,19 @@ export function initBestiary() {
   }
   KIT.wisp = {
     core: new PartBatch(
-      (S) => {
+      (S: Soup) => {
         S.ico(0.07, 0, 0, 0, [0.5, 0.5, 0.5], { d: 1, emis: 0.45, jit: 0 })
       },
       60,
       { rad: 0.07, shadow: false },
     ),
   }
-  const tc = [0.2, 0.29, 0.15],
-    tcd = [0.13, 0.2, 0.1],
-    pale = [0.46, 0.46, 0.28]
-  const toadLeg = (sg) =>
+  const tc: RGB = [0.2, 0.29, 0.15],
+    tcd: RGB = [0.13, 0.2, 0.1],
+    pale: RGB = [0.46, 0.46, 0.28]
+  const toadLeg = (sg: number) =>
     new PartBatch(
-      (S) => {
+      (S: Soup) => {
         S.seg([0, 0, 0], [sg * 0.17, 0.05, -0.1], 0.075, 0.06, tc, { n: 5 })
         S.seg([sg * 0.17, 0.05, -0.1], [sg * 0.2, -0.12, 0.08], 0.055, 0.04, tcd, { n: 5 })
         S.box(0.1, 0.03, 0.18, sg * 0.21, -0.14, 0.14, tcd, {})
@@ -504,7 +505,7 @@ export function initBestiary() {
     )
   KIT.toad = {
     body: new PartBatch(
-      (S) => {
+      (S: Soup) => {
         S.ico(0.27, 0, 0.17, -0.02, tc, {
           sc: [1.1, 0.72, 1.2],
           d: 1,
@@ -525,7 +526,7 @@ export function initBestiary() {
           [0.02, 0.36, -0.2],
           [-0.05, 0.33, 0.05],
         ])
-          S.ico(0.035, x, y, z, tcd, { d: 0 })
+          S.ico(0.035, x!, y!, z!, tcd, { d: 0 })
       },
       40,
       { rad: 0.3 },
@@ -535,7 +536,7 @@ export function initBestiary() {
   }
 }
 
-export function rigSpider(e) {
+export function rigSpider(e: RigEntity) {
   const K = KIT.spider,
     s = e.scale || 1,
     fl = e.flash || 0,
@@ -544,7 +545,7 @@ export function rigSpider(e) {
     Z = [0.15, 0.08, 0, -0.08],
     A = [1.0, 0.4, -0.3, -0.9]
   const M0 = xf(
-    _M[0],
+    _M[0]!,
     null,
     e.x,
     e.y + (0.19 + Math.abs(Math.sin(ph * 2)) * 0.015 * mv) * s,
@@ -556,21 +557,30 @@ export function rigSpider(e) {
     s,
     s,
   )
-  K.body.put(M0, fl, e.tint)
+  K.body!.put(M0, fl, e.tint)
   for (let i = 0; i < 4; i++)
     for (const sd of [-1, 1]) {
       const g = (i + (sd > 0 ? 0 : 1)) & 1 ? PI : 0,
-        a = A[i] + Math.sin(ph * 2 + g) * 0.32 * mv,
+        a = A[i]! + Math.sin(ph * 2 + g) * 0.32 * mv,
         lift = Math.max(0, Math.cos(ph * 2 + g)) * 0.3 * mv
-      K.leg.put(
-        xf(_M[1 + i * 2 + (sd > 0 ? 0 : 1)], M0, sd * 0.09, 0, Z[i], 0, sd > 0 ? -a : PI + a, lift),
+      K.leg!.put(
+        xf(
+          _M[1 + i * 2 + (sd > 0 ? 0 : 1)]!,
+          M0,
+          sd * 0.09,
+          0,
+          Z[i]!,
+          0,
+          sd > 0 ? -a : PI + a,
+          lift,
+        ),
         fl,
         e.tint,
       )
     }
   return M0
 }
-export function rigWolf(e) {
+export function rigWolf(e: RigEntity) {
   const K = KIT.wolf,
     ph = e.ph,
     s = e.scale || 1,
@@ -578,7 +588,7 @@ export function rigWolf(e) {
     mv = e.mv,
     g = Math.sin(ph * 2)
   const M0 = xf(
-    _M[0],
+    _M[0]!,
     null,
     e.x,
     e.y + (0.43 + Math.abs(g) * 0.06 * mv) * s,
@@ -590,27 +600,27 @@ export function rigWolf(e) {
     s,
     s,
   )
-  K.body.put(M0, fl, e.tint)
+  K.body!.put(M0, fl, e.tint)
   for (let i = 0; i < 4; i++) {
     const fr = i < 2,
       sd = i & 1 ? -1 : 1,
       a = Math.sin(ph * 2 + (fr ? 0 : 2.6) + (sd > 0 ? 0 : 0.5)) * 0.85 * mv
-    K.leg.put(xf(_M[4 + i], M0, sd * 0.1, -0.04, fr ? 0.2 : -0.26, a, 0, 0), fl, e.tint)
+    K.leg!.put(xf(_M[4 + i]!, M0, sd * 0.1, -0.04, fr ? 0.2 : -0.26, a, 0, 0), fl, e.tint)
   }
-  K.tail.put(
-    xf(_M[8], M0, 0, 0.06, -0.4, -0.3 + g * 0.2 * mv, Math.sin(ph + 1) * 0.3, 0),
+  K.tail!.put(
+    xf(_M[8]!, M0, 0, 0.06, -0.4, -0.3 + g * 0.2 * mv, Math.sin(ph + 1) * 0.3, 0),
     fl,
     e.tint,
   )
   return M0
 }
-export function rigWraith(e) {
+export function rigWraith(e: RigEntity) {
   const K = KIT.wraith,
     s = e.scale || 1,
     fl = e.flash || 0,
     t = SH.uTime.value + (e.lseed || 0)
   const M0 = xf(
-    _M[0],
+    _M[0]!,
     null,
     e.x,
     e.y + (0.22 + Math.sin(t * 2.1) * 0.07) * s,
@@ -622,11 +632,11 @@ export function rigWraith(e) {
     s,
     s,
   )
-  K.body.put(M0, fl, e.tint)
+  K.body!.put(M0, fl, e.tint)
   for (const sd of [-1, 1])
-    K.arm.put(
+    K.arm!.put(
       xf(
-        _M[sd > 0 ? 1 : 2],
+        _M[sd > 0 ? 1 : 2]!,
         M0,
         sd * 0.22,
         0.84,
@@ -640,13 +650,13 @@ export function rigWraith(e) {
     )
   return M0
 }
-export function rigWisp(e) {
+export function rigWisp(e: RigEntity) {
   const s = (e.scale || 1) * (1 + 0.15 * Math.sin(SH.uTime.value * 9 + (e.lseed || 0) * 5))
-  const M0 = xf(_M[0], null, e.x, e.y, e.z, 0, e.yaw, 0, s, s, s)
-  KIT.wisp.core.put(M0, e.flash || 0, e.tint)
+  const M0 = xf(_M[0]!, null, e.x, e.y, e.z, 0, e.yaw, 0, s, s, s)
+  KIT.wisp.core!.put(M0, e.flash || 0, e.tint)
   return M0
 }
-export function rigToad(e) {
+export function rigToad(e: RigEntity) {
   const K = KIT.toad,
     s = e.scale || 1,
     h = e.hop || 0,
@@ -664,10 +674,10 @@ export function rigToad(e) {
     sq = 1.08
   } else if (h < 0.78) sq = 1 - 0.25 * Math.sin(((h - 0.62) / 0.16) * PI)
   sq *= 1 - (e.flinch || 0) * 0.2
-  const M0 = xf(_M[0], null, e.x, e.y + (0.1 + y) * s, e.z, pitch, e.yaw, 0, s, s * sq, s)
-  K.body.put(M0, fl, e.tint)
-  K.legR.put(xf(_M[1], M0, 0.17, 0.06, -0.14, -ext * 0.9, 0, 0), fl, e.tint)
-  K.legL.put(xf(_M[2], M0, -0.17, 0.06, -0.14, -ext * 0.9, 0, 0), fl, e.tint)
+  const M0 = xf(_M[0]!, null, e.x, e.y + (0.1 + y) * s, e.z, pitch, e.yaw, 0, s, s * sq, s)
+  K.body!.put(M0, fl, e.tint)
+  K.legR!.put(xf(_M[1]!, M0, 0.17, 0.06, -0.14, -ext * 0.9, 0, 0), fl, e.tint)
+  K.legL!.put(xf(_M[2]!, M0, -0.17, 0.06, -0.14, -ext * 0.9, 0, 0), fl, e.tint)
   return M0
 }
 

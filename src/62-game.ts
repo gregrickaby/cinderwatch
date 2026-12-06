@@ -1,8 +1,8 @@
-import { clamp, damp, dist2, easeOut, lerp, rnd, rr, sat } from './00-util.js'
-import { R } from './20-post.js'
-import { BIOMES, setBiomeLook, updateBiomeLook } from './29-biome.js'
-import { PATH_STEP } from './30-layout.js'
-import { buildBoard, disposeBoard, setBoardCasting } from './31-terrain.js'
+import { clamp, damp, dist2, easeOut, lerp, rnd, rr, sat } from './00-util'
+import { R } from './20-post'
+import { BIOMES, setBiomeLook, updateBiomeLook } from './29-biome'
+import { PATH_STEP } from './30-layout'
+import { buildBoard, disposeBoard, setBoardCasting } from './31-terrain'
 import {
   FX,
   LT,
@@ -13,8 +13,8 @@ import {
   fxSmoke,
   lightFlash,
   removeFlame,
-} from './40-fx.js'
-import { KIT, SPEC, clearDebris, rigHuman, shatter } from './50-rig.js'
+} from './40-fx'
+import { KIT, SPEC, clearDebris, rigHuman, shatter } from './50-rig'
 import {
   G,
   TOWER,
@@ -23,10 +23,11 @@ import {
   Tower,
   baseUpgradeCost,
   upgradeCost,
-} from './60-towers.js'
-import { MON, removeMonster, rigMonster, spawnMonster } from './61-monsters.js'
-import { UI } from './72-ui.js'
-import { sfx } from './90-main.js'
+} from './60-towers'
+import { MON, removeMonster, rigMonster, spawnMonster } from './61-monsters'
+import { UI } from './72-ui'
+import { sfx } from './86-sfx'
+import type { AiOpt, Phase, Board, Pad, WaveEntry } from './types'
 
 export const WPL = 7
 function waveNumber() {
@@ -38,7 +39,7 @@ function waveLabel() {
 export function progressLabel() {
   return 'Battlefield ' + (G.level + 1) + ' · ' + waveLabel()
 }
-const ROSTER = {
+const ROSTER: Record<string, number[]> = {
   skel: [4, 3, 6, 0.5, 1, 5],
   rat: [1.7, 5, 9, 0.2, 2, 3],
   bat: [4.2, 3, 5, 0.35, 2, 1.3],
@@ -60,25 +61,25 @@ const ROSTER = {
   golem: [40, 1, 1, 2, 8, 0.7],
   brood: [30, 1, 1, 2, 9, 0.6],
 }
-function waveMenu(k, level) {
+function waveMenu(k: number, level: number) {
   const w = level * 5 + (k >= WPL ? 5 : Math.min(k, 4)),
     bio = G.B.bio,
-    menu = []
+    menu: [string, number][] = []
   for (const ty in ROSTER) {
     const r = ROSTER[ty],
       mul = bio.mobs[ty] === undefined ? 1 : bio.mobs[ty],
-      un = Math.min(r[4], bio.early[ty] || 99),
-      wt = r[5] ? r[5] * mul : bio.mobs[ty] || 0
+      un = Math.min(r![4]!, bio.early[ty] || 99),
+      wt = r![5] ? r![5] * mul : bio.mobs[ty] || 0
     if (w >= un && wt > 0) menu.push([ty, wt * (w === un && w > 1 ? 2.2 : 1)])
   }
   return menu
 }
 function bossType() {
   const b = G.B.bio.boss
-  return b[Math.floor(G.level / BIOMES.length) % b.length]
+  return b[Math.floor(G.level / BIOMES.length) % b.length]!
 }
-function buildWave(k, level) {
-  const q = [],
+function buildWave(k: number, level: number) {
+  const q: WaveEntry[] = [],
     boss = k === WPL,
     kb = boss ? 5 : k,
     lv = 1 + 0.25 * level
@@ -95,7 +96,7 @@ function buildWave(k, level) {
   if (boss)
     q.push({
       t: 2.2,
-      type: bossType(),
+      type: bossType()!,
       hpMul:
         (1 + 0.4 * level + 0.05 * clamp(level - 4, 0, 5) ** 2) *
         (1 +
@@ -115,21 +116,21 @@ function buildWave(k, level) {
     }
     let R = ROSTER[type]
     if (
-      R[0] > budget + 5 ||
-      (R[0] >= 30 && heavy >= 1 + (level >> 1)) ||
-      (MON[type].fly && air <= 0)
+      R![0]! > budget + 5 ||
+      (R![0]! >= 30 && heavy >= 1 + (level >> 1)) ||
+      (MON[type]!.fly && air <= 0)
     ) {
       type = 'skel'
       R = ROSTER.skel
     }
-    if (R[0] >= 30) heavy++
-    const n = Math.floor(rr(R[1], R[2] + 0.999)),
-      gap = R[3]
+    if (R![0]! >= 30) heavy++
+    const n = Math.floor(rr(R![1]!, R![2]! + 0.999)),
+      gap = R![3]
     for (let i = 0; i < n && budget > 0; i++) {
       q.push({ t, type, hpMul })
-      t += gap * rr(0.8, 1.25)
-      budget -= R[0]
-      if (MON[type].fly) air -= R[0]
+      t += gap! * rr(0.8, 1.25)
+      budget -= R![0]!
+      if (MON[type]!.fly) air -= R![0]!
     }
     t += rr(1.1, 2.3) * (boss ? 1.5 : 1)
   }
@@ -155,7 +156,7 @@ function startWave() {
   G.trickleN = 0
   sfx(G.bossWave ? 'hornBoss' : 'horn', G.B.cave.x, G.B.cave.z, 1.1)
   UI.banner(
-    G.bossWave ? waveLabel() + ' · ' + MON[bossType()].name : waveLabel(),
+    G.bossWave ? waveLabel() + ' · ' + MON[bossType()]!.name : waveLabel(),
     G.bossWave ? 3.6 : 2.2,
     G.bossWave,
   )
@@ -169,25 +170,25 @@ function endWave() {
   G.press = clamp(G.press, 0.6, 2.2 + 0.05 * clamp(G.level - 4, 0, 6))
   G.gold += 24 + 9 * G.k + 10 * G.level
 }
-export function updateWaves(dt) {
+export function updateWaves(dt: number) {
   if (G.phase !== 'play') return
   if (G.spawning) {
     G.waveT += dt
-    while (G.queue.length && G.queue[0].t <= G.waveT) {
+    while (G.queue.length && G.queue[0]!.t <= G.waveT) {
       if (G.mons.length > 84) break
       const e = G.queue.shift()
-      spawnMonster(e.type, { hpMul: e.hpMul })
+      spawnMonster(e!.type, { hpMul: e!.hpMul })
     }
     if (!G.queue.length) {
       G.bossAlive = G.mons.some((m) => m.def.boss && !m.dead)
       if (G.bossWave && G.bossAlive) {
         G.trickle -= dt
-        if (G.trickle <= 0 && G.trickleN < 9) {
-          G.trickleN++
+        if (G.trickle <= 0 && G.trickleN! < 9) {
+          G.trickleN!++
           G.trickle = rr(3.2, 4.6)
-          const tm = waveMenu(WPL, G.level).filter((e) => ROSTER[e[0]][0] < 13),
-            ty = tm[Math.floor(rnd() * tm.length)][0],
-            n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty][0]))),
+          const tm = waveMenu(WPL, G.level).filter((e) => ROSTER[e[0]]![0]! < 13),
+            ty = tm[Math.floor(rnd() * tm.length)]![0],
+            n = Math.max(1, Math.min(5, Math.round(8 / ROSTER[ty]![0]!))),
             hpMul = (1 + 0.5) * (1 + 0.22 * G.level)
           for (let i = 0; i < n; i++) G.queue.push({ t: G.waveT + i * 0.4, type: ty, hpMul })
         }
@@ -218,39 +219,43 @@ export function callWaveEarly() {
   return false
 }
 
-function padCoverage(pad, range) {
+function padCoverage(pad: Pad, range: number) {
   const B = G.B
   let c = 0
   const r2 = range * range
   for (let i = 0; i < B.n; i += 2)
-    if (dist2(pad.x, pad.z, B.px[i], B.pz[i]) < r2) c += PATH_STEP * 2
+    if (dist2(pad.x, pad.z, B.px[i]!, B.pz[i]!) < r2) c += PATH_STEP * 2
   return c
 }
-export function buildTower(pad, kind, byPlayer) {
+export function buildTower(pad: Pad, kind: string, byPlayer: boolean) {
   const def = TOWER[kind]
-  if (pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null
-  G.gold -= def.cost[0]
+  if (pad.tower || G.gold < def!.cost[0]! || G.phase !== 'play') return null
+  G.gold -= def!.cost[0]!
   UI.goldShown = Math.min(UI.goldShown, G.gold)
   const t = new Tower(pad, kind, G.B.pads.indexOf(pad))
   G.towers.push(t)
   UI.ping(pad.x, pad.y, pad.z, byPlayer)
   return t
 }
-export function upgradeTower(t, byPlayer, pi) {
+export function upgradeTower(
+  t: Tower | null | undefined,
+  byPlayer: boolean,
+  pi: number | undefined,
+) {
   if (!t || t.lvl >= 3 || t.state !== 'active' || G.phase !== 'play') return false
   if (t.lvl === 2 && pi === undefined) return false
   const c = upgradeCost(t, pi)
-  if (G.gold < c) return false
-  G.gold -= c
+  if (G.gold < c!) return false
+  G.gold -= c!
   UI.goldShown = Math.min(UI.goldShown, G.gold)
   t.upgrade(pi)
   UI.ping(t.x, t.y, t.z, byPlayer)
   return true
 }
-function aiPath(t, air, armor, swarm) {
+function aiPath(t: Tower, air: number, armor: number, swarm: number) {
   const mine = G.towers.filter((o) => o.alive && o.kind === t.kind && o.path),
     P = TOWER_PATHS[t.kind],
-    took = (k) => mine.filter((o) => o.path === k).length
+    took = (k: string) => mine.filter((o) => o.path === k).length
   let a = 1,
     b = 1
   if (t.kind === 'archer') {
@@ -266,11 +271,11 @@ function aiPath(t, air, armor, swarm) {
     a += armor * 0.05 + (t.pad.s / G.B.L > 0.6 ? 0.15 : 0)
     b += swarm * 0.06
   }
-  a -= took(P[0].key) * 0.4
-  b -= took(P[1].key) * 0.4
+  a -= took(P![0]!.key) * 0.4
+  b -= took(P![1]!.key) * 0.4
   return a + (((t.idx * 7 + G.level * 3) % 5) - 2) * 0.12 >= b ? 0 : 1
 }
-export function sellTower(t) {
+export function sellTower(t: Tower | null | undefined) {
   if (!t || !t.alive || G.phase !== 'play') return false
   const refund = Math.round(t.spent * 0.6)
   G.gold += refund
@@ -281,7 +286,7 @@ export function sellTower(t) {
 }
 
 export const AI = { think: 0.15, wait: 0, last: '' }
-export function aiThink(dt) {
+export function aiThink(dt: number) {
   if (G.phase !== 'play' || UI.playerActive()) return
   AI.think -= dt
   if (AI.think > 0) return
@@ -290,24 +295,24 @@ export function aiThink(dt) {
     towers = G.towers.filter((t) => t.alive),
     empty = B.pads.filter((p) => !p.tower),
     N = towers.length
-  const cnt = { archer: 0, bombard: 0, spire: 0, guard: 0 }
-  for (const t of towers) cnt[t.kind]++
-  const ideal = { archer: 0.36, bombard: 0.22, spire: 0.2, guard: 0.22 }
+  const cnt: Record<string, number> = { archer: 0, bombard: 0, spire: 0, guard: 0 }
+  for (const t of towers) cnt[t.kind]!++
+  const ideal: Record<string, number> = { archer: 0.36, bombard: 0.22, spire: 0.2, guard: 0.22 }
   const lt = G.leakTypes
   let air = 0,
     armor = 0,
     swarm = 0
   for (const ty in lt) {
-    const c = MON[ty].cat
-    if (c === 'air') air += lt[ty]
-    else if (c === 'armor') armor += lt[ty]
-    else if (c === 'swarm') swarm += lt[ty]
+    const c = MON[ty]!.cat
+    if (c === 'air') air += lt[ty]!
+    else if (c === 'armor') armor += lt[ty]!
+    else if (c === 'swarm') swarm += lt[ty]!
   }
   const gatePress = sat(G.leaks / 8)
-  const opts = []
+  const opts: AiOpt[] = []
   for (const kind of TOWER_KINDS) {
     const def = TOWER[kind]
-    let need = ideal[kind] * (N + 1.6) - cnt[kind] + 0.35
+    let need = ideal[kind]! * (N + 1.6) - cnt[kind]! + 0.35
     if (kind === 'archer') need += air * 0.2 + (N === 0 ? 1 : 0)
     if (kind === 'spire') need += air * 0.12 + armor * 0.1
     if (kind === 'bombard')
@@ -315,7 +320,7 @@ export function aiThink(dt) {
     if (kind === 'guard') need += swarm * 0.04 + (N >= 1 && cnt.guard === 0 ? 0.9 : 0)
     if (need <= 0) continue
     for (const pad of empty) {
-      const cov = padCoverage(pad, def.range[0]) / (def.range[0] * 2)
+      const cov = padCoverage(pad, def!.range[0]!) / (def!.range[0]! * 2)
       let sc = need * (0.55 + cov * 0.5)
       const rel = pad.s / B.L
       if (N < 2) sc *= 1 - Math.abs(rel - 0.42) * 0.9
@@ -323,8 +328,8 @@ export function aiThink(dt) {
       let syn = 0
       for (const t of towers) {
         const d = Math.hypot(t.x - pad.x, t.z - pad.z)
-        if (kind === 'guard' && t.kind !== 'guard' && d < t.range + 1.5) syn += 0.16
-        if (kind !== 'guard' && t.kind === 'guard' && d < def.range[0] + 1) syn += 0.2
+        if (kind === 'guard' && t.kind !== 'guard' && d < t.range! + 1.5) syn += 0.16
+        if (kind !== 'guard' && t.kind === 'guard' && d < def!.range[0]! + 1) syn += 0.2
         if (t.kind === kind && d < 6) syn -= 0.12
       }
       if (kind === 'guard') {
@@ -332,7 +337,7 @@ export function aiThink(dt) {
         for (const t of towers) if (t.kind === 'guard' && Math.abs(t.pad.s - pad.s) < 9) syn -= 0.5
       }
       sc *= 1 + syn
-      opts.push({ sc, cost: def.cost[0], act: 'build', kind, pad })
+      opts.push({ sc, cost: def!.cost[0]!, act: 'build', kind, pad })
     }
   }
   for (const t of towers) {
@@ -344,28 +349,28 @@ export function aiThink(dt) {
       (0.5 + use * 0.9 + (t.lvl === 0 ? 0.12 : 0)) *
       (N >= 4 ? 1.25 : 0.7) *
       (empty.length === 0 ? 1.6 : 1) *
-      (110 / baseUpgradeCost(t, pi))
+      (110 / baseUpgradeCost(t, pi)!)
     if (t.lvl === 2 && towers.some((o) => o.lvl < 2 && o.state === 'active')) sc *= 0.75
     if (t.kind === 'archer') sc *= 1 + air * 0.06
     if (t.kind === 'spire') sc *= 1 + armor * 0.05
-    opts.push({ sc, cost: c, act: 'up', t, pi })
+    opts.push({ sc, cost: c!, act: 'up', t, pi })
   }
   if (!opts.length) return
   opts.sort((a, b) => b.sc - a.sc)
   let pick = opts[0]
-  if (pick.cost > G.gold) {
+  if (pick!.cost > G.gold) {
     AI.wait += 0.5
-    const aff = opts.find((o) => o.cost <= G.gold && o.sc > pick.sc * (AI.wait > 9 ? 0.45 : 0.8))
+    const aff = opts.find((o) => o.cost <= G.gold && o.sc > pick!.sc * (AI.wait > 9 ? 0.45 : 0.8))
     if (!aff) return
     pick = aff
   }
   AI.wait = 0
-  if (pick.act === 'build') buildTower(pick.pad, pick.kind, false)
-  else upgradeTower(pick.t, false, pick.pi)
+  if (pick!.act === 'build') buildTower(pick!.pad!, pick!.kind!, false)
+  else upgradeTower(pick!.t, false, pick!.pi)
   AI.think = N < 3 ? 0.12 : 0.8
 }
 
-export function setPhase(p) {
+export function setPhase(p: Phase) {
   G.phase = p
   G.phaseT = 0
   if (p === 'clear') {
@@ -408,8 +413,8 @@ function startCrumble() {
     }
   for (const f of G.men)
     if (!f.dead) {
-      f.weapon = KIT.item.blade
-      shatter((e) => rigHuman(KIT.foot, SPEC.foot, e), f, [0, 1, 0], { spread: 1, life: 1 })
+      f.weapon = KIT.item.blade!
+      shatter((e) => rigHuman(KIT.foot, SPEC.foot!, e), f, [0, 1, 0], { spread: 1, life: 1 })
       f.dead = f.gone = true
       f.alive = false
       if (f.flame) removeFlame(f.flame)
@@ -422,7 +427,7 @@ function startCrumble() {
   G.fields.length = 0
   for (const t of G.towers) {
     t.em.alive = false
-    LT.emitters[t.idx] = null
+    LT.emitters[t.idx] = null!
     removeFlame(t.flame)
     removeFlame(t.flame2)
     t.flame = t.flame2 = null
@@ -441,8 +446,8 @@ function startCrumble() {
       }
     if (best) best.mesh.attach(t.group)
   }
-  for (const f of B.flames) removeFlame(f)
-  B.flames.length = 0
+  for (const f of B.flames!) removeFlame(f)
+  B.flames!.length = 0
   for (const p of B.pieces) {
     p.t = 0
     p.delay =
@@ -464,8 +469,8 @@ function startRise() {
     clearDebris()
     disposeBoard(G.B)
   }
-  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null
-  const B = (G.B = buildBoard(G.boardSeed++, G.boardIndex++))
+  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null!
+  const B = (G.B = buildBoard(G.boardSeed!++, G.boardIndex!++))
   R.scene.add(B.group)
   activateBoard(B, false)
   setBoardCasting(B, true)
@@ -480,7 +485,7 @@ function startRise() {
   sfx('rise', 0, 0, 1.2)
   UI.banner(B.bio.name, 3.6, false)
 }
-export function activateBoard(B, lit) {
+export function activateBoard(B: Board, lit: boolean) {
   B.flames = []
   const b = B.beacon
   B.beaconFlame = addFlame({
@@ -513,7 +518,7 @@ export function activateBoard(B, lit) {
   FX.groundAt = B.heightAt
   G.padCov = null
 }
-export function beginBattle(first) {
+export function beginBattle(first: boolean) {
   const B = G.B
   G.lives = G.maxLives
   G.gold = 300 + 80 * Math.min(G.level, 10) + 30 * Math.max(0, G.level - 10)
@@ -540,14 +545,14 @@ export function beginBattle(first) {
   G.phase = 'play'
   G.phaseT = 0
 }
-export function updatePhase(dt) {
+export function updatePhase(dt: number) {
   G.phaseT += dt
   const B = G.B,
     t = G.phaseT
   updateBiomeLook(dt)
   LT.envK = damp(LT.envK, G.phase === 'crumble' ? 0 : G.phase === 'rise' && t < 2.4 ? 0 : 1, 2, dt)
   LT.beaconMul = damp(LT.beaconMul, B.bio.beacon || 1, 2, dt)
-  const want = G.phase === 'defeat' ? 0 : G.phase === 'rise' ? (t > B.igniteAt ? 1 : 0) : 1
+  const want = G.phase === 'defeat' ? 0 : G.phase === 'rise' ? (t > B.igniteAt! ? 1 : 0) : 1
   LT.beaconOn = damp(LT.beaconOn, want, want ? 3 : 1.6, dt)
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt)
   if (B.beaconFlame) {
@@ -557,7 +562,7 @@ export function updatePhase(dt) {
     f.size = 2.35 * (0.42 + 0.58 * lv) * (1 - 0.32 * LT.beaconGutter)
     f.embers = 1 + 2 * lv + 6 * LT.beaconGutter
   }
-  for (let i = 1; i < B.flames.length; i++) B.flames[i].on = LT.beaconOn
+  for (let i = 1; i < B.flames!.length; i++) B.flames![i]!.on = LT.beaconOn
   if (G.phase === 'clear') {
     if (t > 2.6) setPhase('crumble')
   } else if (G.phase === 'defeat') {
@@ -651,7 +656,7 @@ export function updatePhase(dt) {
       fxEmbers(B.beacon.x, B.beacon.y, B.beacon.z, 50, 0.6)
       FX.shake = 0.5
     }
-    if (B.lit && t > B.igniteAt + 0.7) {
+    if (B.lit && t > B.igniteAt! + 0.7) {
       setBoardCasting(B, false)
       beginBattle(false)
     }

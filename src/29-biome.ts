@@ -1,13 +1,14 @@
 import * as THREE from 'three'
-import { C } from './00-util.js'
-import { COL, SH } from './10-gfx.js'
-import { R } from './20-post.js'
-import { MAT } from './31-terrain.js'
-import { FX, LT } from './40-fx.js'
-import { WX, setWeather } from './41-weather.js'
+import { C } from './00-util'
+import { COL, SH } from './10-gfx'
+import { R } from './20-post'
+import { MAT } from './31-terrain'
+import { FX, LT } from './40-fx'
+import { WX, setWeather } from './41-weather'
+import type { Biome, Board, Look } from './types'
 
 const COL0 = Object.assign({}, COL)
-export const BIOMES = [
+export const BIOMES: Biome[] = [
   {
     key: 'ashen',
     name: 'Ashen Pass',
@@ -408,16 +409,20 @@ export const BIOMES = [
   },
 ]
 export const BIOME = { start: 0 }
-export function biomeFor(index) {
+export function biomeFor(index: number) {
   return BIOMES[(((BIOME.start + index) % BIOMES.length) + BIOMES.length) % BIOMES.length]
 }
-export function applyBiomePalette(b) {
+export function applyBiomePalette(b: Biome) {
   Object.assign(COL, COL0)
-  for (const k in b.col) COL[k] = C(b.col[k])
+  for (const k in b.col) COL[k as keyof typeof COL] = C(b.col[k]!)
 }
 
-const LOOK = { cur: null, to: null, bio: null }
-function lookOf(b) {
+const LOOK: { cur: Look | null; to: Look | null; bio: Biome | null } = {
+  cur: null,
+  to: null,
+  bio: null,
+}
+function lookOf(b: Biome): Look {
   return {
     hs: C(b.hemi[0]),
     hg: C(b.hemi[1]),
@@ -437,27 +442,27 @@ function lookOf(b) {
   }
 }
 const _lc = new THREE.Color()
-function applyLook(L) {
-  LT.hemi.color.setRGB(L.hs[0], L.hs[1], L.hs[2])
-  LT.hemi.groundColor.setRGB(L.hg[0], L.hg[1], L.hg[2])
-  LT.hemi.intensity = L.hi[0]
-  LT.moon.color.setRGB(L.mc[0], L.mc[1], L.mc[2])
-  LT.moon.intensity = L.mi[0]
-  LT.fill.color.setRGB(L.fc[0], L.fc[1], L.fc[2])
-  LT.fill.intensity = L.fi[0]
-  R.renderer.setClearColor(_lc.setRGB(L.clear[0], L.clear[1], L.clear[2]), 1)
+function applyLook(L: Look) {
+  LT.hemi.color.setRGB(L.hs[0]!, L.hs[1]!, L.hs[2]!)
+  LT.hemi.groundColor.setRGB(L.hg[0]!, L.hg[1]!, L.hg[2]!)
+  LT.hemi.intensity = L.hi[0]!
+  LT.moon.color.setRGB(L.mc[0]!, L.mc[1]!, L.mc[2]!)
+  LT.moon.intensity = L.mi[0]!
+  LT.fill.color.setRGB(L.fc[0]!, L.fc[1]!, L.fc[2]!)
+  LT.fill.intensity = L.fi[0]!
+  R.renderer.setClearColor(_lc.setRGB(L.clear[0]!, L.clear[1]!, L.clear[2]!), 1)
   const a = R.mats.atmo.uniforms,
     c = R.mats.comp.uniforms
-  a.uMistAmb.value.set(L.mAmb[0], L.mAmb[1], L.mAmb[2])
-  a.uMist.value.set(L.mist[0], L.mist[1], L.mist[2], L.mist[3])
-  SH.uSky.value.setRGB(L.sky[0], L.sky[1], L.sky[2])
-  c.uLift.value.set(L.lift[0], L.lift[1], L.lift[2])
-  c.uGrade.value.y = L.grade[0]
-  R.exposure = L.grade[1]
-  FX.alpha.mesh.material.uniforms.uAmb.value.set(L.amb[0], L.amb[1], L.amb[2])
-  WX.u.uAmb.value.set(L.wamb[0], L.wamb[1], L.wamb[2])
+  a.uMistAmb!.value.set(L.mAmb[0], L.mAmb[1], L.mAmb[2])
+  a.uMist!.value.set(L.mist[0], L.mist[1], L.mist[2], L.mist[3])
+  SH.uSky.value.setRGB(L.sky[0]!, L.sky[1]!, L.sky[2]!)
+  c.uLift!.value.set(L.lift[0], L.lift[1], L.lift[2])
+  c.uGrade!.value.y = L.grade[0]
+  R.exposure = L.grade[1]!
+  FX.alpha.mesh.material.uniforms.uAmb!.value.set(L.amb[0], L.amb[1], L.amb[2])
+  WX.u.uAmb!.value.set(L.wamb[0], L.wamb[1], L.wamb[2])
 }
-export function setBiomeLook(B, instant) {
+export function setBiomeLook(B: Board, instant: boolean) {
   const b = B.bio
   LOOK.bio = b
   LOOK.to = lookOf(b)
@@ -470,9 +475,9 @@ export function setBiomeLook(B, instant) {
   SH.uWatB.value.fromArray(b.watB)
   SH.uWind.value = b.sway
   const f = MAT.fall.uniforms
-  f.uFP.value.fromArray(b.fall)
-  f.uFA.value.fromArray(b.fallA)
-  f.uFB.value.fromArray(b.fallB)
+  f.uFP!.value.fromArray(b.fall)
+  f.uFA!.value.fromArray(b.fallA)
+  f.uFB!.value.fromArray(b.fallB)
   setWeather(b.wx, instant)
   const m = B.mirrored,
     p = b.moonPos
@@ -480,17 +485,17 @@ export function setBiomeLook(B, instant) {
   LT.moon.target.position.set(0, 0, 0)
   applyLook(LOOK.cur)
 }
-export function updateBiomeLook(dt) {
+export function updateBiomeLook(dt: number) {
   if (!LOOK.cur) return
   const k = 1 - Math.exp(-dt * 1.6),
     a = LOOK.cur,
     b = LOOK.to
   for (const key in a) {
-    const x = a[key],
-      y = b[key]
-    for (let i = 0; i < x.length; i++) x[i] += (y[i] - x[i]) * k
+    const x = a[key as keyof Look],
+      y = b![key as keyof Look]
+    for (let i = 0; i < x.length; i++) x[i]! += (y[i]! - x[i]!) * k
   }
   applyLook(a)
   WX.fade = Math.min(1, WX.fade + dt * 0.5)
-  WX.u.uFade.value = WX.fade
+  WX.u.uFade!.value = WX.fade
 }

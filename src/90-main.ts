@@ -1,25 +1,11 @@
 import * as THREE from 'three'
-import {
-  C,
-  HASH,
-  PI,
-  clamp,
-  damp,
-  isDesktop,
-  lerp,
-  mulC,
-  rnd,
-  rr,
-  sat,
-  smooth,
-  swapRemove,
-} from './00-util.js'
-import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './10-gfx.js'
-import { R, initRenderer, renderFrame, resizeRenderer } from './20-post.js'
-import { BIOME, BIOMES } from './29-biome.js'
-import { BH } from './30-layout.js'
-import { MAT, buildBoard, initMaterials } from './31-terrain.js'
-import { _upv } from './32-props.js'
+import { C, HASH, damp, isDesktop, lerp, mulC, rnd, rr, sat, smooth, swapRemove } from './00-util'
+import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './10-gfx'
+import { R, initRenderer, renderFrame, resizeRenderer } from './20-post'
+import { BIOME, BIOMES } from './29-biome'
+import { BH } from './30-layout'
+import { MAT, buildBoard, initMaterials } from './31-terrain'
+import { _upv } from './32-props'
 import {
   FX,
   LT,
@@ -33,18 +19,11 @@ import {
   updateFX,
   updateLights,
   updateTorchLights,
-} from './40-fx.js'
-import { initWeather } from './41-weather.js'
-import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './50-rig.js'
-import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './60-towers.js'
-import {
-  MON,
-  drawFootman,
-  drawMonster,
-  hitMonster,
-  spawnMonster,
-  updateUnits,
-} from './61-monsters.js'
+} from './40-fx'
+import { initWeather } from './41-weather'
+import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './50-rig'
+import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './60-towers'
+import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './61-monsters'
 import {
   AI,
   WPL,
@@ -57,33 +36,16 @@ import {
   updatePhase,
   updateWaves,
   upgradeTower,
-} from './62-game.js'
-import { PX } from './70-pixelfont.js'
-import { UI } from './72-ui.js'
-import { AU } from './80-audio.js'
-import './33-flora.js'
-import './51-bestiary.js'
+} from './62-game'
+import { PX } from './70-pixelfont'
+import { UI } from './72-ui'
+import { AU } from './80-audio'
+import { CAM } from './84-cam-state'
+import { camZoomAt } from './85-camera'
+import './33-flora'
+import './51-bestiary'
+import type { Phase, RGB, TorchCand, Vec3 } from './types'
 
-export const CAM = {
-  yaw: PI / 4,
-  elev: (38 * PI) / 180,
-  dist: 90,
-  x: 0,
-  y: 0,
-  z: 0,
-  zoom: 1,
-  fx: 0,
-  fz: 0,
-  sx: 0,
-  sz: 0,
-  man: false,
-  mx: 0,
-  mz: 0,
-  mzoom: 1,
-  base: 27,
-  aspect: 1.6,
-  za: null,
-}
 const _cr = new THREE.Vector3(),
   _cu = new THREE.Vector3(),
   _cd = new THREE.Vector3(),
@@ -130,7 +92,7 @@ function applyCamera() {
   R.focusZ = CAM.dist
   R.dofD = (BH - _ct.x) * _cd.x - _ct.y * _cd.y + (BH - _ct.z) * _cd.z
 }
-function updateCamera(dt) {
+function updateCamera(dt: number) {
   const fixed = isDesktop() && !CAM.man
   let wx = 0,
     wz = 0,
@@ -200,88 +162,18 @@ function updateCamera(dt) {
   CAM.y = damp(CAM.y, away ? -2.2 : 0.4, 1, dt)
   const lk = window.__cw && window.__cw.lock
   if (lk) {
-    CAM.x = lk[0]
-    CAM.z = lk[1]
+    CAM.x = lk[0]!
+    CAM.z = lk[1]!
     CAM.zoom = lk[2] || 1
   }
-}
-
-function camGrab() {
-  if (!CAM.man) {
-    CAM.man = true
-    CAM.mx = CAM.x
-    CAM.mz = CAM.z
-    CAM.mzoom = CAM.zoom
-  }
-}
-export function camZoomMin() {
-  return Math.min(1, (CAM.base * CAM.aspect) / 56, CAM.base / 46)
-}
-export function camPan(dx, dy) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return
-  camGrab()
-  const upp = (CAM.base * CAM.aspect) / CAM.mzoom / R.dw,
-    se = Math.sin(CAM.elev),
-    sy = Math.sin(CAM.yaw),
-    cy = Math.cos(CAM.yaw),
-    du = dx * upp,
-    dv = -dy * upp
-  CAM.mx = clamp(CAM.mx - cy * du + (sy * dv) / se, -17, 17)
-  CAM.mz = clamp(CAM.mz + sy * du + (cy * dv) / se, -17, 17)
-}
-export function camZoomAt(f, px, py) {
-  if (G.phase === 'crumble' || G.phase === 'rise' || G.phase === 'clear') return
-  camGrab()
-  const z0 = CAM.mzoom,
-    z1 = clamp(z0 * f, camZoomMin(), 3),
-    k = 1 - z0 / z1,
-    upp = (CAM.base * CAM.aspect) / z0 / R.dw
-  const a = (px - R.dw / 2) * upp * k,
-    b = (-(py - R.dh / 2) * upp * k) / Math.sin(CAM.elev),
-    sy = Math.sin(CAM.yaw),
-    cy = Math.cos(CAM.yaw)
-  CAM.mx = clamp(CAM.mx + cy * a - sy * b, -17, 17)
-  CAM.mz = clamp(CAM.mz - sy * a - cy * b, -17, 17)
-  CAM.mzoom = z1
-}
-export function camReset() {
-  CAM.man = false
-  CAM.za = null
-}
-export function camZoomTo(z, px, py, rate) {
-  CAM.za = {
-    to: clamp(z, camZoomMin(), 3),
-    px: px === undefined ? R.dw / 2 : px,
-    py: py === undefined ? R.dh / 2 : py,
-    rate,
-  }
-}
-export function camZoomNow() {
-  return CAM.za ? CAM.za.to : CAM.man ? CAM.mzoom : CAM.zoom
-}
-export function camZoomBy(f) {
-  camZoomTo(camZoomNow() * f)
-}
-
-export function sfx(name, x, z, gain = 1, p = 0) {
-  if (!AU.ready) return
-  const dx = x - CAM.x,
-    dz = z - CAM.z,
-    u = dx * Math.cos(CAM.yaw) - dz * Math.sin(CAM.yaw)
-  AU.play(
-    name,
-    clamp(u / ((R.viewW || 40) * 0.5), -1, 1) * 0.75,
-    gain * clamp(1.12 - Math.hypot(dx, dz) / 46, 0.4, 1) * (0.72 + 0.28 * CAM.zoom),
-    p,
-  )
 }
 
 const _mm = new THREE.Matrix4(),
   _mq = new THREE.Quaternion(),
   _mv = new THREE.Vector3(),
   _ms = new THREE.Vector3(1, 1, 1),
-  _torch = []
-function step(rdt) {
+  _torch: TorchCand[] = []
+function step(rdt: number) {
   G.slowmo = Math.max(0, G.slowmo - rdt)
   const dt = rdt * (G.slowmo > 0 ? lerp(1, 0.32, sat(G.slowmo / 0.35)) : 1)
   G.t += dt
@@ -296,7 +188,7 @@ function step(rdt) {
     aiThink(dt)
     for (const t of G.towers) if (t.alive) t.update(dt)
     updateUnits(dt)
-    for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].dead) swapRemove(G.mons, i)
+    for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i]!.dead) swapRemove(G.mons, i)
     updateProjectiles(dt)
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
@@ -304,17 +196,17 @@ function step(rdt) {
       const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.manual ? 1.25 : 1)
       for (let i = 0; i < B.pads.length; i++) {
         const p = B.pads[i]
-        if (p.tower) continue
+        if (p!.tower) continue
         _mm.compose(
-          _mv.set(p.x, p.y, p.z),
-          _mq.setFromAxisAngle(_upv, p.face + Math.sin(G.t * 1.3 + i * 2.1) * 0.3),
+          _mv.set(p!.x, p!.y, p!.z),
+          _mq.setFromAxisAngle(_upv, p!.face + Math.sin(G.t * 1.3 + i * 2.1) * 0.3),
           _ms,
         )
         KIT.marker.put(_mm, 0, null)
         const w = 0.5 + 0.5 * Math.sin(G.t * 2.1 + i * 1.7),
           sz = 3.7 + 0.25 * w,
           a = (0.55 + 0.45 * w) * k0
-        FX.add.push(p.x, p.y + 0.07, p.z, sz, sz, 0, 0, 2.6, 1.6, 0.55, a, 4, 0, 0.52, 1)
+        FX.add.push(p!.x, p!.y + 0.07, p!.z, sz, sz, 0, 0, 2.6, 1.6, 0.55, a, 4, 0, 0.52, 1)
       }
     }
   }
@@ -445,7 +337,7 @@ let _last = 0,
   _fast = 0,
   _hold = 0,
   _back = 12
-function frame(now) {
+function frame(now: number) {
   requestAnimationFrame(frame)
   if (now - _last < 10.5) return
   const raw = (now - _last) / 1000,
@@ -515,9 +407,17 @@ function frame(now) {
 }
 
 function boot() {
-  if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !HASH.noscale)
+  if (
+    (window as Partial<Window>).matchMedia &&
+    matchMedia('(pointer: coarse)').matches &&
+    !HASH.noscale
+  )
     R.quality = 0.85
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) FX.shakeK = 0.25
+  if (
+    (window as Partial<Window>).matchMedia &&
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    FX.shakeK = 0.25
   initRenderer()
   initMaterials()
   resizeRenderer()
@@ -535,27 +435,27 @@ function boot() {
       for (const [order, nz] of [
         [[0, 1, 2, 0, 2, 3], 1],
         [[0, 3, 2, 0, 2, 1], -1],
-      ]) {
-        const q = [
+      ] as [number[], number][]) {
+        const q: Vec3[] = [
             [0.06, 1.1, 0],
             [0.06, 0.68, 0],
             [0.44, 0.78, 0],
             [0.62, 0.89, 0],
           ],
-          cols = [gold, amber, amber, gold]
+          cols: RGB[] = [gold, amber, amber, gold]
         for (const k of order)
           S.v(
-            q[k][0],
-            q[k][1],
-            q[k][2],
+            q[k]![0],
+            q[k]![1],
+            q[k]![2],
             0,
             0,
             nz,
-            cols[k][0],
-            cols[k][1],
-            cols[k][2],
-            q[k][0] * 0.5,
-            q[k][1] * 0.5,
+            cols[k]![0],
+            cols[k]![1],
+            cols[k]![2],
+            q[k]![0] * 0.5,
+            q[k]![1] * 0.5,
             L_CLOTH,
             0.9,
             0,
@@ -631,7 +531,7 @@ function boot() {
     spawnMonster,
     hitMonster,
     MAT,
-    tick(dt, render) {
+    tick(dt: number, render?: boolean) {
       R.frameDt = dt
       step(dt)
       R.fade = 1
@@ -653,19 +553,19 @@ function boot() {
       }
       return +((performance.now() - t0) / n).toFixed(2)
     },
-    build(i, kind, lvl, pi) {
+    build(i: number, kind: string, lvl: number, pi?: number) {
       const pad = G.B.pads[i]
-      if (pad.tower) return
+      if (pad!.tower) return
       G.gold += 999
-      const t = buildTower(pad, kind, false)
+      const t = buildTower(pad!, kind, false)
       for (let k = 0; k < 90; k++) step(1 / 30)
       for (let l = 0; l < (lvl || 0); l++) {
         const up = l === 2 ? pi || 0 : undefined
-        G.gold += 999 + upgradeCost(t, up)
+        G.gold += 999 + upgradeCost(t!, up)!
         upgradeTower(t, false, up)
         for (let k = 0; k < 90; k++) step(1 / 30)
       }
-      return t.kind + t.lvl
+      return t!.kind + t!.lvl
     },
   }
   if (HASH.k) G.k = +HASH.k
@@ -676,7 +576,7 @@ function boot() {
     CAM.sz = CAM.fz
     R.fade = 1
   }
-  if (HASH.phase) setPhase(HASH.phase)
+  if (HASH.phase) setPhase(HASH.phase as Phase)
   if (HASH.cam) {
     const c = HASH.cam.split(',').map(Number)
     window.__cw.lock = c

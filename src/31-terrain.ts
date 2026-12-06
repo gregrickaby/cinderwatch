@@ -13,7 +13,7 @@ import {
   rr,
   smooth,
   vnoise,
-} from './00-util.js'
+} from './00-util'
 import {
   COL,
   L_COBBLE,
@@ -28,12 +28,33 @@ import {
   litMaterial,
   makeDetailTextures,
   setSoupRng,
-} from './10-gfx.js'
-import { applyBiomePalette, biomeFor } from './29-biome.js'
-import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './30-layout.js'
-import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './32-props.js'
+} from './10-gfx'
+import { applyBiomePalette, biomeFor } from './29-biome'
+import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './30-layout'
+import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './32-props'
+import type {
+  Board,
+  Chunk,
+  EnvLight,
+  Extra,
+  FallAt,
+  Fire,
+  Layout,
+  MatSet,
+  Pad,
+  PathOut,
+  Piece,
+  Pond,
+  Pt2,
+  PutOpts,
+  RGB,
+  SoupOpts,
+  Struct,
+  Vec3,
+  XZ,
+} from './types'
 
-export const MAT = {}
+export const MAT = {} as MatSet
 export function initMaterials() {
   const tex = makeDetailTextures()
   SH.uTexA.value = tex.albedo
@@ -93,16 +114,16 @@ void main(){
   })
 }
 
-export function buildBoard(seed, index) {
-  let lay = null,
+export function buildBoard(seed: number, index: number) {
+  let lay: Layout | null = null,
     ls = seed
   while (!lay) {
     lay = genLayout(ls)
     ls += 101
   }
   const bio = biomeFor(index),
-    RL = bio.relief
-  applyBiomePalette(bio)
+    RL = bio!.relief
+  applyBiomePalette(bio!)
   const rng = makeRng(seed * 9176 + 11)
   setSoupRng(makeRng(seed * 131 + 5))
   const sd = (seed * 53) % 997
@@ -117,20 +138,20 @@ export function buildBoard(seed, index) {
     tx = new Float32Array(n),
     tz = new Float32Array(n)
   for (let i = 0; i < n; i++) {
-    px[i] = P[i][0]
-    pz[i] = P[i][1]
+    px[i] = P[i]![0]
+    pz[i] = P[i]![1]
   }
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1),
       b = Math.min(n - 1, i + 1)
-    const dx = px[b] - px[a],
-      dz = pz[b] - pz[a],
+    const dx = px[b]! - px[a]!,
+      dz = pz[b]! - pz[a]!,
       l = Math.hypot(dx, dz) || 1
     tx[i] = dx / l
     tz[i] = dz / l
   }
 
-  const hBase = (x, z) => {
+  const hBase = (x: number, z: number) => {
     let h =
       (fbm(x * 0.055 + sd, z * 0.055 + 3.1, sd, 3) - 0.5) * RL[0] +
       (fbm(x * 0.17 + 3, z * 0.17 + 7, sd + 5, 2) - 0.5) * RL[1] +
@@ -145,7 +166,7 @@ export function buildBoard(seed, index) {
 
   {
     const raw = new Float32Array(n)
-    for (let i = 0; i < n; i++) raw[i] = hBase(px[i], pz[i]) * 0.6
+    for (let i = 0; i < n; i++) raw[i] = hBase(px[i]!, pz[i]!) * 0.6
     let a = raw,
       b = new Float32Array(n)
     for (let pass = 0; pass < 2; pass++) {
@@ -154,7 +175,7 @@ export function buildBoard(seed, index) {
           c = 0
         for (let k = -16; k <= 16; k++) {
           const j = clamp(i + k, 0, n - 1)
-          s += a[j]
+          s += a[j]!
           c++
         }
         b[i] = s / c
@@ -170,20 +191,20 @@ export function buildBoard(seed, index) {
     sn = SP.length,
     swl = new Float32Array(sn)
   {
-    const wlS = hBase(SP[0][0], SP[0][1]) - 0.5,
-      wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - 0.5, wlS - 0.3)
+    const wlS = hBase(SP[0]![0], SP[0]![1]) - 0.5,
+      wlE = Math.min(hBase(SP[sn - 1]![0], SP[sn - 1]![1]) - 0.5, wlS - 0.3)
     let k = 0
     for (let u = 0; u < sn; u++) {
       swl[u] = lerp(wlS, wlE, u / (sn - 1))
-      k = Math.min(k, hBase(SP[u][0], SP[u][1]) - 0.38 - swl[u])
+      k = Math.min(k, hBase(SP[u]![0], SP[u]![1]) - 0.38 - swl[u]!)
     }
-    for (let u = 0; u < sn; u++) swl[u] += k
+    for (let u = 0; u < sn; u++) swl[u]! += k
   }
   const ci0 = Math.round(lay.cross.s / PATH_STEP),
     wlc = swl[lay.cross.i]
   {
-    const need = Math.max(0.4, wlc + 1.0 - py[ci0])
-    for (let i = 0; i < n; i++) py[i] += need * smooth(3.6, 0.7, Math.abs(i - ci0) * PATH_STEP)
+    const need = Math.max(0.4, wlc! + 1.0 - py[ci0]!)
+    for (let i = 0; i < n; i++) py[i]! += need * smooth(3.6, 0.7, Math.abs(i - ci0) * PATH_STEP)
   }
   const keepY = py[n - 1]
 
@@ -200,8 +221,8 @@ export function buildBoard(seed, index) {
       let b = 1e9,
         bi = 0
       for (let k = 0; k < n; k++) {
-        const dx = px[k] - x,
-          dz = pz[k] - z,
+        const dx = px[k]! - x,
+          dz = pz[k]! - z,
           d = dx * dx + dz * dz
         if (d < b) {
           b = d
@@ -213,8 +234,8 @@ export function buildBoard(seed, index) {
       b = 1e9
       bi = 0
       for (let k = 0; k < sn; k++) {
-        const dx = SP[k][0] - x,
-          dz = SP[k][1] - z,
+        const dx = SP[k]![0] - x,
+          dz = SP[k]![1] - z,
           d = dx * dx + dz * dz
         if (d < b) {
           b = d
@@ -224,7 +245,7 @@ export function buildBoard(seed, index) {
       dStr[j * DN + i] = Math.sqrt(b)
       iStr[j * DN + i] = bi
     }
-  const dfAt = (arr, x, z) => {
+  const dfAt = (arr: Float32Array, x: number, z: number) => {
     const fx = clamp((x + BH) / DS, 0, DN - 1.001),
       fz = clamp((z + BH) / DS, 0, DN - 1.001),
       i = Math.floor(fx),
@@ -233,20 +254,20 @@ export function buildBoard(seed, index) {
       v = fz - j,
       o = j * DN + i
     return (
-      (arr[o] * (1 - u) + arr[o + 1] * u) * (1 - v) +
-      (arr[o + DN] * (1 - u) + arr[o + DN + 1] * u) * v
+      (arr[o]! * (1 - u) + arr[o + 1]! * u) * (1 - v) +
+      (arr[o + DN]! * (1 - u) + arr[o + DN + 1]! * u) * v
     )
   }
-  const idxAt = (arr, x, z) =>
+  const idxAt = (arr: Uint16Array, x: number, z: number) =>
     arr[
       clamp(Math.round((z + BH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + BH) / DS), 0, DN - 1)
-    ]
+    ]!
 
-  const pads = lay.pads.map((p) => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, y: 0 }))
-  for (const p of pads) p.y0 = py[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)] + 0.05
+  const pads = lay.pads.map((p) => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, y: 0 }) as Pad)
+  for (const p of pads) p.y0 = py[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)]! + 0.05
 
-  const ponds = []
-  for (let t = 0; t < 700 && ponds.length < bio.ponds; t++) {
+  const ponds: Pond[] = []
+  for (let t = 0; t < 700 && ponds.length < bio!.ponds; t++) {
     const r = rng.range(1.2, 2.3),
       x = rng.range(-BH + 3.4 + r, BH - 3.4 - r),
       z = rng.range(-BH + 3.4 + r, BH - 3.4 - r)
@@ -265,23 +286,23 @@ export function buildBoard(seed, index) {
     }
     ponds.push({ x, z, r, y: Math.min(y, hBase(x, z)) - 0.22 })
   }
-  const pondD = (q, x, z) =>
+  const pondD = (q: Pond, x: number, z: number) =>
     Math.hypot(x - q.x, z - q.z) * (0.82 + 0.36 * vnoise(x * 0.55 + q.x, z * 0.55 + q.z, sd + 60))
   let _cl = 0
-  const hAt = (x, z) => {
+  const hAt = (x: number, z: number) => {
     let h = hBase(x, z)
     const ds = dfAt(dStr, x, z)
     if (ds < 3.6) {
       const wl = swl[idxAt(iStr, x, z)]
-      h = Math.max(h, lerp(h, wl + 0.3, smooth(3.6, 2.3, ds) * smooth(0.8, 1.5, ds)))
+      h = Math.max(h, lerp(h, wl! + 0.3, smooth(3.6, 2.3, ds) * smooth(0.8, 1.5, ds)))
     }
-    if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)] - 0.34, smooth(2.2, 0.6, ds))
-    const dsrc = Math.hypot(x - SP[0][0], z - SP[0][1])
-    if (dsrc < 2.7) h = lerp(h, swl[0] - 0.34, smooth(2.7, 1.2, dsrc))
+    if (ds < 2.3) h = lerp(h, swl[idxAt(iStr, x, z)]! - 0.34, smooth(2.2, 0.6, ds))
+    const dsrc = Math.hypot(x - SP[0]![0], z - SP[0]![1])
+    if (dsrc < 2.7) h = lerp(h, swl[0]! - 0.34, smooth(2.7, 1.2, dsrc))
     const dr = dfAt(dRoad, x, z)
     if (dr < ROAD_HALF + 3.2) {
       const w = smooth(ROAD_HALF + 3.2, ROAD_HALF + 0.4, dr) * smooth(0.9, 2.3, ds)
-      h = lerp(h, py[idxAt(iRoad, x, z)], w)
+      h = lerp(h, py[idxAt(iRoad, x, z)]!, w)
       if (dr < ROAD_HALF - 0.15 && ds > 2.3) h -= 0.07
     }
     for (const p of pads) {
@@ -295,7 +316,7 @@ export function buildBoard(seed, index) {
     const dkx = Math.max(0, Math.abs(x - kx) - 5.2),
       dkz = Math.max(0, z + 11.7),
       dk = Math.hypot(dkx, dkz)
-    if (dk < 1.8) h = lerp(h, keepY, smooth(1.8, 0.2, dk))
+    if (dk < 1.8) h = lerp(h, keepY!, smooth(1.8, 0.2, dk))
     const dcl = x + BH + (fbm(z * 0.23 + 1.7, x * 0.11, sd + 9, 2) - 0.5) * 2.6
     let c =
       smooth(5.0, 1.3, dcl) *
@@ -320,7 +341,7 @@ export function buildBoard(seed, index) {
     return h + c
   }
 
-  const chunks = []
+  const chunks: Chunk[] = []
   for (let j = 0; j < NCH; j++)
     for (let i = 0; i < NCH; i++)
       chunks.push({
@@ -333,14 +354,14 @@ export function buildBoard(seed, index) {
         extras: [],
         kind: 'chunk',
       })
-  const chunkAt = (x, z) =>
+  const chunkAt = (x: number, z: number) =>
     chunks[
       clamp(Math.floor((z + BH) / CHUNK), 0, NCH - 1) * NCH +
         clamp(Math.floor((x + BH) / CHUNK), 0, NCH - 1)
     ]
-  const structs = []
-  const fires = [],
-    glows = []
+  const structs: Struct[] = []
+  const fires: Fire[] = [],
+    glows: XZ[] = []
 
   const NV = Math.round((2 * BH) / CELL) + 1,
     CPC = Math.round(CHUNK / CELL)
@@ -362,7 +383,7 @@ export function buildBoard(seed, index) {
       VY[o] = hAt(x, z)
       VC[o] = _cl
     }
-  const heightAt = (x, z) => {
+  const heightAt = (x: number, z: number) => {
     const fx = clamp((x + BH) / CELL, 0, NV - 1.001),
       fz = clamp((z + BH) / CELL, 0, NV - 1.001),
       i = Math.floor(fx),
@@ -371,10 +392,11 @@ export function buildBoard(seed, index) {
       v = fz - j,
       o = j * NV + i
     return (
-      (HG[o] * (1 - u) + HG[o + 1] * u) * (1 - v) + (HG[o + NV] * (1 - u) + HG[o + NV + 1] * u) * v
+      (HG[o]! * (1 - u) + HG[o + 1]! * u) * (1 - v) +
+      (HG[o + NV]! * (1 - u) + HG[o + NV + 1]! * u) * v
     )
   }
-  const tcol = (x, z, ny, cl) => {
+  const tcol = (x: number, z: number, ny: number, cl: number): [RGB, number, number, number?] => {
     const n1 = fbm(x * 0.3 + sd, z * 0.3, 3, 2),
       n2 = h2(Math.floor(x * 2 + 99), Math.floor(z * 2 + 99), sd + 2)
     if (cl > 0.5 || ny < 0.8) {
@@ -384,7 +406,7 @@ export function buildBoard(seed, index) {
     }
     let ds = dfAt(dStr, x, z)
     for (const q of ponds) ds = Math.min(ds, Math.max(0, pondD(q, x, z) - q.r) + 0.55)
-    const glow = bio.bankGlow ? smooth(3.0, 1.1, ds) : 0
+    const glow = bio!.bankGlow ? smooth(3.0, 1.1, ds) : 0
     if (ds < 1.25)
       return [
         mixC(mulC(mixC(COL.mud, COL.earthD, n1), 0.6 + 0.25 * n2), [0.42, 0.09, 0.02], glow * 0.16),
@@ -401,16 +423,16 @@ export function buildBoard(seed, index) {
       glow * 0.007,
     ]
   }
-  const vtx = (o) => [VX[o], VY[o], VZ[o]]
+  const vtx = (o: number): Vec3 => [VX[o]!, VY[o]!, VZ[o]!]
   for (let j = 0; j < NV - 1; j++)
     for (let i = 0; i < NV - 1; i++) {
-      const S = chunks[Math.floor(j / CPC) * NCH + Math.floor(i / CPC)].soup
+      const S = chunks[Math.floor(j / CPC) * NCH + Math.floor(i / CPC)]!.soup
       const oa = j * NV + i,
         a = vtx(oa),
         b = vtx(oa + 1),
         c = vtx(oa + NV + 1),
         d = vtx(oa + NV)
-      const cl = Math.max(VC[oa], VC[oa + 1], VC[oa + NV], VC[oa + NV + 1])
+      const cl = Math.max(VC[oa]!, VC[oa + 1]!, VC[oa + NV]!, VC[oa + NV + 1]!)
       const tris =
         (i + j) & 1
           ? [
@@ -422,34 +444,46 @@ export function buildBoard(seed, index) {
               [b, d, c],
             ]
       for (const t of tris) {
-        _sa.set(t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2])
-        _sb.set(t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2])
+        _sa.set(t[1]![0] - t[0]![0], t[1]![1] - t[0]![1], t[1]![2] - t[0]![2])
+        _sb.set(t[2]![0] - t[0]![0], t[2]![1] - t[0]![1], t[2]![2] - t[0]![2])
         _sn.crossVectors(_sa, _sb).normalize()
         const m = tcol(
-          (t[0][0] + t[1][0] + t[2][0]) / 3,
-          (t[0][2] + t[1][2] + t[2][2]) / 3,
+          (t[0]![0] + t[1]![0] + t[2]![0]) / 3,
+          (t[0]![2] + t[1]![2] + t[2]![2]) / 3,
           _sn.y,
           cl,
         )
-        S.tri(t[0], t[1], t[2], m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined)
+        S.tri(t[0]!, t[1]!, t[2]!, m[0], m[1], m[2], m[3] ? { emis: m[3] } : undefined)
       }
     }
-  const facing = (S, a, b, c, d, ox, oz, col, layer, rough, o) => {
+  const facing = (
+    S: Soup,
+    a: Vec3,
+    b: Vec3,
+    c: Vec3,
+    d: Vec3,
+    ox: number,
+    oz: number,
+    col: RGB,
+    layer: number,
+    rough: number,
+    o?: SoupOpts,
+  ) => {
     _sa.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
     _sb.set(c[0] - a[0], c[1] - a[1], c[2] - a[2])
     _sn.crossVectors(_sa, _sb)
     if (_sn.x * ox + _sn.z * oz + _sn.y * 1e-3 >= 0) S.quad(a, b, c, d, col, layer, rough, o)
     else S.quad(a, d, c, b, col, layer, rough, o)
   }
-  const SC = bio.strata.map((h) => C(h))
-  const strataCol = (k) =>
+  const SC = bio!.strata.map((h) => C(h))
+  const strataCol = (k: number) =>
     k === 0
       ? mulC(COL.earthD, 1.1)
       : mulC(
-          SC[(k * 3 + Math.floor(h2(k, 7, sd + 40) * 3)) % SC.length],
+          SC[(k * 3 + Math.floor(h2(k, 7, sd + 40) * 3)) % SC.length]!,
           0.8 + 0.35 * h2(k, 3, sd + 41),
         )
-  const LV = []
+  const LV: number[] = []
   {
     let y = 13,
       i = 0
@@ -459,20 +493,34 @@ export function buildBoard(seed, index) {
     }
     LV.push(-99)
   }
-  const insetBase = (y, k) =>
+  const insetBase = (y: number, k: number) =>
     y > -0.5
       ? -(k & 1) * 0.1
       : -(Math.min(1.0, (-0.5 - y) * 0.2) + (k & 1) * 0.16) + (y < -4.0 ? (-4.0 - y) * 0.6 : 0)
-  const inset = (y, k, t) => insetBase(y, k) + (vnoise(t * 0.8, k * 3.1, sd + 45) - 0.5) * 0.14
-  const wallReach = (top, y) => {
+  const inset = (y: number, k: number, t: number) =>
+    insetBase(y, k) + (vnoise(t * 0.8, k * 3.1, sd + 45) - 0.5) * 0.14
+  const wallReach = (top: number, y: number) => {
     const l0 = top - 0.32
     if (y >= l0) return 0
     let j = 0
-    while (LV[j] > l0 - 0.3) j++
-    while (LV[j] >= y) j++
-    return 0.07 - insetBase(LV[j] + 0.4, j + 1)
+    while (LV[j]! > l0 - 0.3) j++
+    while (LV[j]! >= y) j++
+    return 0.07 - insetBase(LV[j]! + 0.4, j + 1)
   }
-  const wallColumn = (S, ax, az, ay, bx, bz, by, ox, oz, outer, t0, t1) => {
+  const wallColumn = (
+    S: Soup,
+    ax: number,
+    az: number,
+    ay: number,
+    bx: number,
+    bz: number,
+    by: number,
+    ox: number,
+    oz: number,
+    outer: boolean,
+    t0: number,
+    t1: number,
+  ) => {
     if (!outer) {
       facing(
         S,
@@ -488,7 +536,7 @@ export function buildBoard(seed, index) {
       )
       return
     }
-    const bot = (t) =>
+    const bot = (t: number) =>
       -5.0 -
       2.2 * fbm(t * 0.45, 1.7, sd + 43, 2) -
       (h2(Math.floor(t * 2), 5, sd + 44) > 0.8 ? 1.3 : 0)
@@ -500,23 +548,23 @@ export function buildBoard(seed, index) {
       inB = 0,
       lvl = Math.min(ay, by) - 0.32,
       j = 0
-    while (LV[j] > lvl - 0.3) j++
+    while (LV[j]! > lvl - 0.3) j++
     for (let step = 0; step < 34; step++) {
       const wob = step ? 0.2 : 0
       const loA = Math.max(lvl + wob * (vnoise(t0 * 1.3, j, sd + 46) - 0.5), botA),
         loB = Math.max(lvl + wob * (vnoise(t1 * 1.3, j, sd + 46) - 0.5), botB)
       const vk =
-          bio.vein && step > 0 && j % 6 === 2
+          bio!.vein && step > 0 && j % 6 === 2
             ? smooth(0.5, 0.68, vnoise(t0 * 0.35, j * 1.7, sd + 48))
             : 0,
         vein = vk > 0.01
       const col = vein
         ? mixC(strataCol(j + 3), [0.5, 0.11, 0.02], vk)
         : strataCol(step === 0 ? 0 : j + 3)
-      const a1 = [ax - ox * inA, yA, az - oz * inA],
-        a2 = [ax - ox * inA, loA, az - oz * inA],
-        b2 = [bx - ox * inB, loB, bz - oz * inB],
-        b1 = [bx - ox * inB, yB, bz - oz * inB]
+      const a1: Vec3 = [ax - ox * inA, yA, az - oz * inA],
+        a2: Vec3 = [ax - ox * inA, loA, az - oz * inA],
+        b2: Vec3 = [bx - ox * inB, loB, bz - oz * inB],
+        b1: Vec3 = [bx - ox * inB, yB, bz - oz * inB]
       const glow = {
         emis: vein ? 0.008 + 0.075 * vk : 0.03 * smooth(-7.5, -1, (loA + yA) * 0.5) + 0.008,
       }
@@ -524,17 +572,17 @@ export function buildBoard(seed, index) {
         facing(S, a1, a2, b2, b1, ox, oz, col, step === 0 ? L_DIRT : L_ROCK, 0.97, glow)
       if (lvl <= botA && lvl <= botB) break
       const nl = LV[j++],
-        nA = inset(nl + 0.4, j, t0),
-        nB = inset(nl + 0.4, j, t1)
-      const l1 = [ax - ox * nA, loA, az - oz * nA],
-        l2 = [bx - ox * nB, loB, bz - oz * nB]
+        nA = inset(nl! + 0.4, j, t0),
+        nB = inset(nl! + 0.4, j, t1)
+      const l1: Vec3 = [ax - ox * nA, loA, az - oz * nA],
+        l2: Vec3 = [bx - ox * nB, loB, bz - oz * nB]
       S.quad(a2, l1, l2, b2, mulC(col, 1.3), L_ROCK, 0.97, glow)
       S.quad(a2, b2, l2, l1, mulC(col, 0.45), L_ROCK, 0.97)
       yA = loA
       yB = loB
       inA = nA
       inB = nB
-      lvl = nl
+      lvl = nl!
     }
   }
   for (const ch of chunks) {
@@ -546,65 +594,65 @@ export function buildBoard(seed, index) {
         o2 = o1 + 1
       wallColumn(
         S,
-        VX[o1],
-        VZ[o1],
-        VY[o1],
-        VX[o2],
-        VZ[o2],
-        VY[o2],
+        VX[o1]!,
+        VZ[o1]!,
+        VY[o1]!,
+        VX[o2]!,
+        VZ[o2]!,
+        VY[o2]!,
         0,
         -1,
         ch.j === 0,
-        VX[o1],
-        VX[o2],
+        VX[o1]!,
+        VX[o2]!,
       )
       o1 = (j0 + CPC) * NV + i0 + k
       o2 = o1 + 1
       wallColumn(
         S,
-        VX[o1],
-        VZ[o1],
-        VY[o1],
-        VX[o2],
-        VZ[o2],
-        VY[o2],
+        VX[o1]!,
+        VZ[o1]!,
+        VY[o1]!,
+        VX[o2]!,
+        VZ[o2]!,
+        VY[o2]!,
         0,
         1,
         ch.j === NCH - 1,
-        VX[o1] + 50,
-        VX[o2] + 50,
+        VX[o1]! + 50,
+        VX[o2]! + 50,
       )
       o1 = (j0 + k) * NV + i0
       o2 = o1 + NV
       wallColumn(
         S,
-        VX[o1],
-        VZ[o1],
-        VY[o1],
-        VX[o2],
-        VZ[o2],
-        VY[o2],
+        VX[o1]!,
+        VZ[o1]!,
+        VY[o1]!,
+        VX[o2]!,
+        VZ[o2]!,
+        VY[o2]!,
         -1,
         0,
         ch.i === 0,
-        VZ[o1] + 100,
-        VZ[o2] + 100,
+        VZ[o1]! + 100,
+        VZ[o2]! + 100,
       )
       o1 = (j0 + k) * NV + i0 + CPC
       o2 = o1 + NV
       wallColumn(
         S,
-        VX[o1],
-        VZ[o1],
-        VY[o1],
-        VX[o2],
-        VZ[o2],
-        VY[o2],
+        VX[o1]!,
+        VZ[o1]!,
+        VY[o1]!,
+        VX[o2]!,
+        VZ[o2]!,
+        VY[o2]!,
         1,
         0,
         ch.i === NCH - 1,
-        VZ[o1] + 150,
-        VZ[o2] + 150,
+        VZ[o1]! + 150,
+        VZ[o2]! + 150,
       )
     }
     const inx = (ch.i === 0 ? 2.1 : 0) - (ch.i === NCH - 1 ? 2.1 : 0),
@@ -618,71 +666,71 @@ export function buildBoard(seed, index) {
   }
 
   const OFF = [-1.62, -1.25, -0.85, -0.45, 0, 0.45, 0.85, 1.25, 1.62]
-  const roadVert = (i, k, ext) => {
+  const roadVert = (i: number, k: number, ext: number): [number, number, number, RGB, number] => {
     const off = OFF[k],
       s = i * PATH_STEP,
-      wj = Math.abs(off) > 1.3 ? 1 + (fbm(s * 0.5, k, sd + 20, 2) - 0.5) * 0.28 : 1
+      wj = Math.abs(off!) > 1.3 ? 1 + (fbm(s * 0.5, k, sd + 20, 2) - 0.5) * 0.28 : 1
     const ii = clamp(i, 0, n - 1),
-      x = px[ii] + tx[ii] * ext - tz[ii] * off * wj,
-      z = pz[ii] + tz[ii] * ext + tx[ii] * off * wj
+      x = px[ii]! + tx[ii]! * ext - tz[ii]! * off! * wj,
+      z = pz[ii]! + tz[ii]! * ext + tx[ii]! * off! * wj
     const onBridge = Math.abs(i - ci0) * PATH_STEP < 3.0
-    let y = py[ii] + 0.035 * (1 - (off / 1.25) * (off / 1.25))
+    let y = py[ii]! + 0.035 * (1 - (off! / 1.25) * (off! / 1.25))
     const nz = fbm(x * 0.45, z * 0.45, sd + 21, 2)
     let c = mulC(COL.road, 0.78 + 0.42 * nz),
       rough = 0.6
     const rut =
-      Math.abs(Math.abs(off) - 0.62) < 0.3
-        ? smooth(0.38, 0.62, fbm(s * 0.22, off > 0 ? 3 : 9, sd + 23, 2))
+      Math.abs(Math.abs(off!) - 0.62) < 0.3
+        ? smooth(0.38, 0.62, fbm(s * 0.22, off! > 0 ? 3 : 9, sd + 23, 2))
         : 0
     c = mixC(c, COL.roadD, rut * 0.75)
     y -= rut * 0.025
     const mud = onBridge ? 0 : smooth(0.57, 0.7, fbm(x * 0.3 + 7, z * 0.3, sd + 25, 2))
     c = mixC(c, COL.mud, mud * 0.85)
     rough = lerp(rough, 0.3, mud) - rut * 0.12
-    if (Math.abs(off) > 1.3) {
+    if (Math.abs(off!) > 1.3) {
       c = mixC(c, COL.earth, 0.8)
       rough = 0.95
-      y = onBridge ? py[ii] - 0.04 : heightAt(x, z) + 0.012
+      y = onBridge ? py[ii]! - 0.04 : heightAt(x, z) + 0.012
     }
     return [x, y, z, c, rough]
   }
-  const rows = []
+  const rows: number[] = []
   for (let i = 0; i < n; i += 2) rows.push(i)
   if (rows[rows.length - 1] !== n - 1) rows.push(n - 1)
   const rv = rows.map((i) => OFF.map((_, k) => roadVert(i, k, 0)))
   rv.push(OFF.map((_, k) => roadVert(n - 1, k, 1.3)))
   for (let r = 0; r < rv.length - 1; r++)
     for (let k = 0; k < OFF.length - 1; k++) {
-      const a = rv[r][k],
-        b = rv[r][k + 1],
-        c = rv[r + 1][k + 1],
-        d = rv[r + 1][k]
-      const S = chunkAt((a[0] + c[0]) / 2, (a[2] + c[2]) / 2).soup
+      const a = rv[r]![k],
+        b = rv[r]![k + 1],
+        c = rv[r + 1]![k + 1],
+        d = rv[r + 1]![k]
+      const S = chunkAt((a![0] + c![0]) / 2, (a![2] + c![2]) / 2)!.soup
       for (const v of [a, b, c, a, c, d])
         S.v(
-          v[0],
-          v[1],
-          v[2],
+          v![0],
+          v![1],
+          v![2],
           0,
           1,
           0,
-          v[3][0],
-          v[3][1],
-          v[3][2],
-          v[0] * 0.25,
-          v[2] * 0.25,
+          v![3][0],
+          v![3][1],
+          v![3][2],
+          v![0] * 0.25,
+          v![2] * 0.25,
           L_COBBLE,
-          v[4],
+          v![4],
         )
     }
   for (let q = 0; q < 16; q++) {
     const i = rng.int(20, n - 20)
     if (Math.abs(i - ci0) * PATH_STEP < 4) continue
-    let x = px[i] - tz[i] * rng.range(-0.9, 0.9),
-      z = pz[i] + tx[i] * rng.range(-0.9, 0.9),
+    let x = px[i]! - tz[i]! * rng.range(-0.9, 0.9),
+      z = pz[i]! + tx[i]! * rng.range(-0.9, 0.9),
       a = rng.range(0, TAU)
-    const y = py[i] + 0.045,
-      S = chunkAt(x, z).soup
+    const y = py[i]! + 0.045,
+      S = chunkAt(x, z)!.soup
     for (let sgm = 0; sgm < rng.int(3, 6); sgm++) {
       a += rng.range(-0.9, 0.9)
       const l = rng.range(0.18, 0.4),
@@ -713,20 +761,28 @@ export function buildBoard(seed, index) {
       z = z2
     }
   }
-  const waterV = (S, x, y, z, u, w, flow, rough) =>
-    S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, 0)
-  for (let q = 0, made = 0; q < 60 && made < bio.puddles; q++) {
+  const waterV = (
+    S: Soup,
+    x: number,
+    y: number,
+    z: number,
+    u: number,
+    w: number,
+    flow: number,
+    rough: number,
+  ) => S.v(x, y, z, 0, 1, 0, 1, 1, 1, u, w, 0, rough, flow, 0)
+  for (let q = 0, made = 0; q < 60 && made < bio!.puddles; q++) {
     const i = rng.int(18, n - 14)
     if (Math.abs(i - ci0) * PATH_STEP < 4.5) continue
     const off = rng.sign() * rng.range(0.25, 0.78),
-      cx = px[i] - tz[i] * off,
-      cz = pz[i] + tx[i] * off,
+      cx = px[i]! - tz[i]! * off,
+      cz = pz[i]! + tx[i]! * off,
       r = rng.range(0.36, 0.78),
-      y = py[i] + 0.042,
+      y = py[i]! + 0.042,
       ph = rng() * 9,
       el = rng.range(0.6, 1),
-      ang = Math.atan2(tz[i], tx[i])
-    const ring = []
+      ang = Math.atan2(tz[i]!, tx[i]!)
+    const ring: Pt2[] = []
     for (let k = 0; k < 11; k++) {
       const a = (k / 11) * TAU,
         rr2 = r * (0.72 + 0.5 * vnoise(Math.cos(a) * 1.4 + ph, Math.sin(a) * 1.4, sd))
@@ -742,25 +798,25 @@ export function buildBoard(seed, index) {
     for (let k = 0; k < 11; k++) {
       const p = ring[k],
         q2 = ring[(k + 1) % 11]
-      waterV(ch.water, cx, y, cz, cx, cz, 0, 0.16)
-      waterV(ch.water, q2[0], y, q2[1], q2[0], q2[1], 0, 0.16)
-      waterV(ch.water, p[0], y, p[1], p[0], p[1], 0, 0.16)
+      waterV(ch!.water, cx, y, cz, cx, cz, 0, 0.16)
+      waterV(ch!.water, q2![0], y, q2![1], q2![0], q2![1], 0, 0.16)
+      waterV(ch!.water, p![0], y, p![1], p![0], p![1], 0, 0.16)
       const e = 1.28,
-        m1 = [cx + (p[0] - cx) * e, y - 0.006, cz + (p[1] - cz) * e],
-        m2 = [cx + (q2[0] - cx) * e, y - 0.006, cz + (q2[1] - cz) * e]
+        m1: Vec3 = [cx + (p![0] - cx) * e, y - 0.006, cz + (p![1] - cz) * e],
+        m2: Vec3 = [cx + (q2![0] - cx) * e, y - 0.006, cz + (q2![1] - cz) * e]
       for (const v of [[cx, y - 0.006, cz], m2, m1])
-        ch.soup.v(
-          v[0],
-          v[1],
-          v[2],
+        ch!.soup.v(
+          v[0]!,
+          v[1]!,
+          v[2]!,
           0,
           1,
           0,
           mudc[0],
           mudc[1],
           mudc[2],
-          v[0] * 0.25,
-          v[2] * 0.25,
+          v[0]! * 0.25,
+          v[2]! * 0.25,
           L_COBBLE,
           0.28,
         )
@@ -776,7 +832,7 @@ export function buildBoard(seed, index) {
     for (let z = z0; z < z1; z++)
       for (let x = x0; x < x1; x++) {
         if (Math.hypot(x + 0.5 - q.x, z + 0.5 - q.z) > R2 + 0.8) continue
-        const S = chunkAt(x + 0.5, z + 0.5).water
+        const S = chunkAt(x + 0.5, z + 0.5)!.water
         for (const [dx, dz] of [
           [0, 0],
           [0, 1],
@@ -785,10 +841,10 @@ export function buildBoard(seed, index) {
           [1, 1],
           [1, 0],
         ])
-          waterV(S, x + dx, q.y, z + dz, (x + dx) * 0.8, (z + dz) * 0.8, 0.02, 0.14)
+          waterV(S, x + dx!, q.y, z + dz!, (x + dx!) * 0.8, (z + dz!) * 0.8, 0.02, 0.14)
       }
   }
-  if (bio.key === 'ember') {
+  if (bio!.key === 'ember') {
     for (let q = 0; q < 46; q++) {
       let x = rng.range(-BH + 1.5, BH - 1.5),
         z = rng.range(-BH + 1.5, BH - 1.5),
@@ -811,9 +867,9 @@ export function buildBoard(seed, index) {
         if (Math.abs(x2) > BH - 0.6 || Math.abs(z2) > BH - 0.6) break
         const y1 = heightAt(x, z) + 0.03,
           y2 = heightAt(x2, z2) + 0.03,
-          S = chunkAt(x, z).soup,
+          S = chunkAt(x, z)!.soup,
           o = { emis: rng.range(0.12, 0.3) },
-          col = [0.75, 0.2, 0.03]
+          col: RGB = [0.75, 0.2, 0.03]
         S.quad(
           [x - wx, y1, z - wz],
           [x + wx, y1, z + wz],
@@ -839,74 +895,78 @@ export function buildBoard(seed, index) {
       }
     }
   }
-  let fallAt = null
+  let fallAt: FallAt | null = null
   {
     let last = sn - 1
     for (let u = 1; u < sn; u++)
-      if (Math.abs(SP[u][0]) > BH || Math.abs(SP[u][1]) > BH) {
+      if (Math.abs(SP[u]![0]) > BH || Math.abs(SP[u]![1]) > BH) {
         last = u
         break
       }
-    const sv = []
+    const sv: [number, number, number, number, number, number, number][] = []
     for (let u = 0; u <= last; u++) {
-      let x = SP[u][0],
-        z = SP[u][1]
+      let x = SP[u]![0],
+        z = SP[u]![1]
       if (u === last) {
         const a = SP[u - 1],
           t =
             Math.abs(x) > BH
-              ? (BH - Math.abs(a[0])) / (Math.abs(x) - Math.abs(a[0]))
-              : (BH - Math.abs(a[1])) / (Math.abs(z) - Math.abs(a[1]))
-        x = a[0] + (x - a[0]) * t
-        z = a[1] + (z - a[1]) * t
+              ? (BH - Math.abs(a![0])) / (Math.abs(x) - Math.abs(a![0]))
+              : (BH - Math.abs(a![1])) / (Math.abs(z) - Math.abs(a![1]))
+        x = a![0] + (x - a![0]) * t
+        z = a![1] + (z - a![1]) * t
       }
       const a = SP[Math.max(0, u - 1)],
         b = SP[Math.min(sn - 1, u + 1)],
-        dx = b[0] - a[0],
-        dz = b[1] - a[1],
+        dx = b![0] - a![0],
+        dz = b![1] - a![1],
         l = Math.hypot(dx, dz) || 1
       const w = 0.72 + 0.12 * Math.sin(u * 0.7) + 0.9 * smooth(3, 0, u * 0.5)
-      sv.push([x, swl[u], z, (-dz / l) * w, (dx / l) * w, u * 0.5, w])
+      sv.push([x, swl[u]!, z, (-dz / l) * w, (dx / l) * w, u * 0.5, w])
     }
     for (let u = 0; u < sv.length - 1; u++) {
       const a = sv[u],
         b = sv[u + 1],
-        S = chunkAt((a[0] + b[0]) / 2, (a[2] + b[2]) / 2).water
+        S = chunkAt((a![0]! + b![0]!) / 2, (a![2]! + b![2]!) / 2)!.water
       const q = [
-        [a[0] - a[3], a[1], a[2] - a[4], -a[6], a[5]],
-        [a[0] + a[3], a[1], a[2] + a[4], a[6], a[5]],
-        [b[0] + b[3], b[1], b[2] + b[4], b[6], b[5]],
-        [b[0] - b[3], b[1], b[2] - b[4], -b[6], b[5]],
+        [a![0]! - a![3]!, a![1], a![2]! - a![4]!, -a![6]!, a![5]],
+        [a![0]! + a![3]!, a![1], a![2]! + a![4]!, a![6], a![5]],
+        [b![0]! + b![3]!, b![1], b![2]! + b![4]!, b![6], b![5]],
+        [b![0]! - b![3]!, b![1], b![2]! - b![4]!, -b![6]!, b![5]],
       ]
       for (const k of [0, 1, 2, 0, 2, 3])
-        waterV(S, q[k][0], q[k][1], q[k][2], q[k][3], q[k][4], 1.25, 0.24)
+        waterV(S, q[k]![0]!, q[k]![1]!, q[k]![2]!, q[k]![3]!, q[k]![4]!, 1.25, 0.24)
     }
     const e = sv[sv.length - 1],
-      ox = Math.abs(e[0]) > BH - 0.01 ? Math.sign(e[0]) : 0,
-      oz = ox ? 0 : Math.sign(e[2])
-    const bed = e[1] - 0.3,
+      ox = Math.abs(e![0]!) > BH - 0.01 ? Math.sign(e![0]!) : 0,
+      oz = ox ? 0 : Math.sign(e![2]!)
+    const bed = e![1]! - 0.3,
       top = bed + 0.5,
       ax = Math.abs(oz),
       az = Math.abs(ox),
-      w = e[6]
+      w = e![6]
     let ext = 0.4
     for (let d = 0; d <= 1.0; d += 0.1) ext = Math.max(ext, wallReach(top, bed - d) + 0.22)
     ext = Math.min(ext, 0.95)
     let v0 = 1.45
     for (let r = 1; r <= 28; r++) {
       const tau = (1.6 * r) / 28
-      v0 = Math.max(v0, (wallReach(top, e[1] - 4.5 * tau * tau) + 0.38 - ext) / tau)
+      v0 = Math.max(v0, (wallReach(top, e![1]! - 4.5 * tau * tau) + 0.38 - ext) / tau)
     }
     v0 = Math.min(v0, 3.2)
-    const S = chunkAt(e[0] - ox * 0.5, e[2] - oz * 0.5),
+    const S = chunkAt(e![0]! - ox * 0.5, e![2]! - oz * 0.5),
       rc = () => mulC(mixC(COL.stoneD, COL.stone, rng()), 0.9)
-    const at = (o, a, y) => [e[0] + ox * o + ax * a, y, e[2] + oz * o + az * a]
+    const at = (o: number, a: number, y: number): Vec3 => [
+      e![0]! + ox * o + ax * a,
+      y,
+      e![2]! + oz * o + az * a,
+    ]
     {
       const c = at((ext - 0.5) / 2, 0, bed - 0.26)
-      S.soup.box(
-        ox ? ext + 0.5 : w * 2 + 1.1,
+      S!.soup.box(
+        ox ? ext + 0.5 : w! * 2 + 1.1,
         0.5,
-        ox ? w * 2 + 1.1 : ext + 0.5,
+        ox ? w! * 2 + 1.1 : ext + 0.5,
         c[0],
         c[1],
         c[2],
@@ -916,33 +976,33 @@ export function buildBoard(seed, index) {
     }
     {
       const c = at(ext * 0.15, 0, bed - 0.6)
-      S.soup.rock(w * 0.6 + 0.15, c[0], c[1], c[2], rc(), { sq: 0.55 })
+      S!.soup.rock(w! * 0.6 + 0.15, c[0], c[1], c[2], rc(), { sq: 0.55 })
     }
     for (const sd2 of [-1, 1])
       for (const [o, r, dy] of [
         [ext * 0.1, 0.44, 0.1],
         [ext * 0.62, 0.32, 0.02],
       ]) {
-        const c = at(o, sd2 * (w + 0.34), e[1] + dy)
-        S.soup.rock(r, c[0], c[1], c[2], rc(), { sq: 0.72 })
+        const c = at(o!, sd2 * (w! + 0.34), e![1]! + dy!)
+        S!.soup.rock(r!, c[0], c[1], c[2], rc(), { sq: 0.72 })
       }
     {
-      const a0 = [e[0] - e[3], e[1], e[2] - e[4]],
-        a1 = [e[0] + e[3], e[1], e[2] + e[4]],
-        sg = e[3] * ax + e[4] * az >= 0 ? 1 : -1,
-        b0 = at(ext + 0.06, -sg * w, e[1]),
-        b1 = at(ext + 0.06, sg * w, e[1]),
-        u1 = e[5] + (ext + 0.06)
-      const q = [
-        [a0, -w, e[5]],
-        [a1, w, e[5]],
+      const a0: Vec3 = [e![0]! - e![3]!, e![1]!, e![2]! - e![4]!],
+        a1: Vec3 = [e![0]! + e![3]!, e![1]!, e![2]! + e![4]!],
+        sg = e![3]! * ax + e![4]! * az >= 0 ? 1 : -1,
+        b0 = at(ext + 0.06, -sg * w!, e![1]!),
+        b1 = at(ext + 0.06, sg * w!, e![1]!),
+        u1 = e![5]! + (ext + 0.06)
+      const q: [Vec3, number, number][] = [
+        [a0, -w!, e![5]!],
+        [a1, w!, e![5]!],
         [b1, w, u1],
-        [b0, -w, u1],
+        [b0, -w!, u1],
       ]
       for (const k of [0, 1, 2, 0, 2, 3])
-        waterV(S.water, q[k][0][0], q[k][0][1], q[k][0][2], q[k][1], q[k][2], 1.25, 0.24)
+        waterV(S!.water, q[k]![0]![0], q[k]![0]![1], q[k]![0]![2], q[k]![1], q[k]![2], 1.25, 0.24)
     }
-    fallAt = { x: e[0], y: e[1], z: e[2], ox, oz, w, ext, v0 }
+    fallAt = { x: e![0]!, y: e![1]!, z: e![2]!, ox, oz, w, ext, v0 }
   }
 
   const B = {
@@ -971,19 +1031,19 @@ export function buildBoard(seed, index) {
     sd,
     bio,
     ponds,
-    env: [],
-    dRoadAt: (x, z) => dfAt(dRoad, x, z),
-    dStrAt: (x, z) => dfAt(dStr, x, z),
+    env: [] as EnvLight[],
+    dRoadAt: (x: number, z: number) => dfAt(dRoad, x, z),
+    dStrAt: (x: number, z: number) => dfAt(dStr, x, z),
     cross: lay.cross,
     ci0,
     wlc,
     swl,
     SP,
-    fallAt,
+    fallAt: fallAt as FallAt | null,
     mirrored: index % 2 === 1,
-    put(T, x, z, o = {}) {
+    put(T: Soup, x: number, z: number, o: PutOpts = {}) {
       const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y
-      chunkAt(x, z).soup.merge(T, {
+      chunkAt(x, z)!.soup.merge(T, {
         p: [x, y, z],
         ry: o.ry || 0,
         r: o.r,
@@ -992,7 +1052,7 @@ export function buildBoard(seed, index) {
         ao: o.ao === undefined ? [0, 0.55, 0.6] : o.ao,
       })
     },
-  }
+  } as Board
   buildBridge(B)
   buildPads(B)
   buildKeep(B)
@@ -1002,23 +1062,23 @@ export function buildBoard(seed, index) {
   return B
 }
 
-export function pathAt(B, s, out) {
+export function pathAt(B: Board, s: number, out: PathOut) {
   const f = clamp(s / PATH_STEP, 0, B.n - 1.0001),
     i = Math.floor(f),
     t = f - i
-  out.x = lerp(B.px[i], B.px[i + 1], t)
-  out.z = lerp(B.pz[i], B.pz[i + 1], t)
-  out.y = lerp(B.py[i], B.py[i + 1], t)
-  out.tx = lerp(B.tx[i], B.tx[i + 1], t)
-  out.tz = lerp(B.tz[i], B.tz[i + 1], t)
+  out.x = lerp(B.px[i]!, B.px[i + 1]!, t)
+  out.z = lerp(B.pz[i]!, B.pz[i + 1]!, t)
+  out.y = lerp(B.py[i]!, B.py[i + 1]!, t)
+  out.tx = lerp(B.tx[i]!, B.tx[i + 1]!, t)
+  out.tz = lerp(B.tz[i]!, B.tz[i + 1]!, t)
   return out
 }
-export function pathNear(B, x, z, s0, win = 14) {
+export function pathNear(B: Board, x: number, z: number, s0: number, win = 14) {
   const i0 = clamp(Math.round(s0 / PATH_STEP), 0, B.n - 1)
   let best = 1e9,
     bi = i0
   for (let i = Math.max(0, i0 - win); i <= Math.min(B.n - 1, i0 + win); i++) {
-    const d = dist2(x, z, B.px[i], B.pz[i])
+    const d = dist2(x, z, B.px[i]!, B.pz[i]!)
     if (d < best) {
       best = d
       bi = i
@@ -1027,15 +1087,15 @@ export function pathNear(B, x, z, s0, win = 14) {
   let s = bi * PATH_STEP
   const txx = B.tx[bi],
     tzz = B.tz[bi],
-    along = (x - B.px[bi]) * txx + (z - B.pz[bi]) * tzz
+    along = (x - B.px[bi]!) * txx! + (z - B.pz[bi]!) * tzz!
   s = clamp(s + clamp(along, -PATH_STEP, PATH_STEP), 0, B.L)
-  const lat = -(x - B.px[bi]) * tzz + (z - B.pz[bi]) * txx
+  const lat = -(x - B.px[bi]!) * tzz! + (z - B.pz[bi]!) * txx!
   return { s, lat, i: bi }
 }
 
-function finalizeBoard(B) {
+function finalizeBoard(B: Board) {
   const mir = B.mirrored
-  const sw = (o) => {
+  const sw = (o: XZ) => {
     const t = o.x
     o.x = o.z
     o.z = t
@@ -1046,14 +1106,14 @@ function finalizeBoard(B) {
     const TN = 72,
       raw = new Float32Array(TN * TN).fill(-99),
       top = new Float32Array(TN * TN)
-    const mark = (S) => {
+    const mark = (S: Soup) => {
       const P = S.P
       for (let i = 0; i < P.length; i += 3) {
-        const ix = Math.floor((P[i] + BH) * 2),
-          iz = Math.floor((P[i + 2] + BH) * 2)
+        const ix = Math.floor((P[i]! + BH) * 2),
+          iz = Math.floor((P[i + 2]! + BH) * 2)
         if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue
         const o = iz * TN + ix
-        if (P[i + 1] > raw[o]) raw[o] = P[i + 1]
+        if (P[i + 1]! > raw[o]!) raw[o] = P[i + 1]!
       }
     }
     for (const ch of B.chunks) mark(ch.soup)
@@ -1065,12 +1125,12 @@ function finalizeBoard(B) {
           for (let dx = -2; dx <= 2; dx++) {
             const xx = x + dx,
               zz = z + dz
-            if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m)
-              m = raw[zz * TN + xx]
+            if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx]! > m)
+              m = raw[zz * TN + xx]!
           }
         top[z * TN + x] = m
       }
-    B.topAt = (x, z) => {
+    B.topAt = (x: number, z: number) => {
       if (mir) {
         const t = x
         x = z
@@ -1078,10 +1138,18 @@ function finalizeBoard(B) {
       }
       return top[
         clamp(Math.floor((z + BH) * 2), 0, TN - 1) * TN + clamp(Math.floor((x + BH) * 2), 0, TN - 1)
-      ]
+      ]!
     }
   }
-  const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
+  const mkPiece = (
+    soup: Soup,
+    cx: number,
+    cy: number,
+    cz: number,
+    kind: string,
+    water: Soup | null,
+    extras: Extra[] | undefined,
+  ): Piece => {
     if (mir) {
       soup.mirrorXZ()
       if (water) water.mirrorXZ()
@@ -1091,9 +1159,9 @@ function finalizeBoard(B) {
     }
     const P = soup.P
     for (let i = 0; i < P.length; i += 3) {
-      P[i] -= cx
-      P[i + 1] -= cy
-      P[i + 2] -= cz
+      P[i]! -= cx
+      P[i + 1]! -= cy
+      P[i + 2]! -= cz
     }
     const mesh = new THREE.Mesh(soup.build(), MAT.world)
     mesh.castShadow = kind !== 'beaconTower' && kind !== 'keep'
@@ -1102,9 +1170,9 @@ function finalizeBoard(B) {
     if (water && water.verts) {
       const W = water.P
       for (let i = 0; i < W.length; i += 3) {
-        W[i] -= cx
-        W[i + 1] -= cy
-        W[i + 2] -= cz
+        W[i]! -= cx
+        W[i + 1]! -= cy
+        W[i + 2]! -= cz
       }
       const wm = new THREE.Mesh(water.build(), MAT.water)
       wm.receiveShadow = true
@@ -1114,9 +1182,9 @@ function finalizeBoard(B) {
       if (mir) ex.soup.mirrorXZ()
       const E = ex.soup.P
       for (let i = 0; i < E.length; i += 3) {
-        E[i] -= cx
-        E[i + 1] -= cy
-        E[i + 2] -= cz
+        E[i]! -= cx
+        E[i + 1]! -= cy
+        E[i + 2]! -= cz
       }
       const em = new THREE.Mesh(ex.soup.build(), ex.mat)
       em.renderOrder = ex.order || 0
@@ -1145,17 +1213,17 @@ function finalizeBoard(B) {
       const sp = ch.soup.P,
         ss = ch.soup.S
       for (let i = 0; i < sp.length; i += 9) {
-        if (Math.max(sp[i + 1], sp[i + 4], sp[i + 7]) < -1.3) continue
+        if (Math.max(sp[i + 1]!, sp[i + 4]!, sp[i + 7]!) < -1.3) continue
         const v = (i / 3) * 4
-        if (ss[v] === L_PLAIN && Math.max(ss[v + 2], ss[v + 6], ss[v + 10]) >= 0.6) continue
+        if (ss[v] === L_PLAIN && Math.max(ss[v + 2]!, ss[v + 6]!, ss[v + 10]!) >= 0.6) continue
         if (mir) {
           for (const k of [0, 2, 1]) {
-            P[o++] = sp[i + k * 3 + 2]
-            P[o++] = sp[i + k * 3 + 1]
-            P[o++] = sp[i + k * 3]
+            P[o++] = sp[i + k * 3 + 2]!
+            P[o++] = sp[i + k * 3 + 1]!
+            P[o++] = sp[i + k * 3]!
           }
         } else {
-          for (let k = 0; k < 9; k++) P[o++] = sp[i + k]
+          for (let k = 0; k < 9; k++) P[o++] = sp[i + k]!
         }
       }
     }
@@ -1172,11 +1240,11 @@ function finalizeBoard(B) {
   for (const ch of B.chunks) mkPiece(ch.soup, ch.cx, 0, ch.cz, 'chunk', ch.water, ch.extras)
   for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras)
   if (mir) {
-    const sa = (a, b) => {
+    const sa = (a: Float32Array, b: Float32Array) => {
       for (let i = 0; i < a.length; i++) {
         const t = a[i]
-        a[i] = b[i]
-        b[i] = t
+        a[i] = b[i]!
+        b[i] = t!
       }
     }
     sa(B.px, B.pz)
@@ -1196,9 +1264,9 @@ function finalizeBoard(B) {
       B.fallAt.oz = t
     }
     const h0 = B.heightAt
-    B.heightAt = (x, z) => h0(z, x)
+    B.heightAt = (x: number, z: number) => h0(z, x)
     const d0 = B.dRoadAt
-    B.dRoadAt = (x, z) => d0(z, x)
+    B.dRoadAt = (x: number, z: number) => d0(z, x)
     for (const sp of B.SP) {
       const t = sp[0]
       sp[0] = sp[1]
@@ -1213,7 +1281,7 @@ function finalizeBoard(B) {
       w = f.w * 1.05,
       pc = B.pieces.reduce(
         (a, b) =>
-          b.kind === 'chunk' && dist2(b.cx, b.cz, f.x, f.z) < dist2(a.cx, a.cz, f.x, f.z) ? b : a,
+          b.kind === 'chunk' && dist2(b.cx, b.cz, f.x, f.z) < dist2(a!.cx, a!.cz, f.x, f.z) ? b : a,
         B.pieces[0],
       )
     const NR = 14,
@@ -1228,9 +1296,9 @@ function finalizeBoard(B) {
         ww = w * (1 + 0.35 * v)
       for (const sd of [-1, 1]) {
         pos.push(
-          f.x + f.ox * out + ex * ww * sd - pc.cx,
-          f.y + dy - pc.cy,
-          f.z + f.oz * out + ez * ww * sd - pc.cz,
+          f.x + f.ox * out + ex * ww * sd - pc!.cx,
+          f.y + dy - pc!.cy,
+          f.z + f.oz * out + ez * ww * sd - pc!.cz,
         )
         uv.push(sd * 0.5 + 0.5, v)
       }
@@ -1245,7 +1313,7 @@ function finalizeBoard(B) {
     g.setIndex(idx)
     const fm = new THREE.Mesh(g, MAT.fall)
     fm.renderOrder = 2
-    pc.mesh.add(fm)
+    pc!.mesh.add(fm)
   }
   {
     const n = B.n,
@@ -1257,8 +1325,8 @@ function finalizeBoard(B) {
       let sx = 0,
         sz = 0
       for (let k = -w; k <= w; k++) {
-        sx += B.px[i + k]
-        sz += B.pz[i + k]
+        sx += B.px[i + k]!
+        sz += B.pz[i + k]!
       }
       B.ax[i] = sx / (2 * w + 1)
       B.az[i] = sz / (2 * w + 1)
@@ -1270,25 +1338,25 @@ function finalizeBoard(B) {
     p.face = 0
     const q = pathNear(B, p.x, p.z, p.s, 30)
     p.s = q.s
-    p.face = Math.atan2(B.px[q.i] - p.x, B.pz[q.i] - p.z)
+    p.face = Math.atan2(B.px[q.i]! - p.x, B.pz[q.i]! - p.z)
   }
   B.soupsDone = true
   setBoardCasting(B, false)
   B.chunks.forEach((c) => {
-    c.soup = c.water = null
+    c.soup = c.water = null!
   })
   B.structs.forEach((s) => {
-    s.soup = null
+    s.soup = null!
   })
 }
 
-export function setBoardCasting(B, moving) {
+export function setBoardCasting(B: Board, moving: boolean) {
   B.caster.visible = !moving
   for (const p of B.pieces) if (p.kind === 'chunk' || p.kind === 'cave') p.mesh.castShadow = moving
 }
-export function disposeBoard(B) {
+export function disposeBoard(B: Board) {
   B.group.traverse((o) => {
-    if (o.geometry) o.geometry.dispose()
+    if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose()
   })
   if (B.group.parent) B.group.parent.remove(B.group)
 }

@@ -1,10 +1,11 @@
+import type { PxEntry, PxGlyph, PxOpts } from './types'
 export const PX = (() => {
   const LINE = 9,
     CAP = 7,
     GAP = 1,
     CACHE_MAX = 500
 
-  const SRC = {
+  const SRC: Record<string, string> = {
     '!': '#/#/#/#/#/./#',
     '"': '#.#/#.#',
     '#': '.#.#./.#.#./#####/.#.#./#####/.#.#./.#.#.',
@@ -110,11 +111,11 @@ export const PX = (() => {
   }
   const UNKNOWN_SRC = '1:####/#..#/#..#/#..#/#..#/####'
 
-  function parse(def) {
+  function parse(def: string): PxGlyph {
     let off = 0,
       s = def
-    if (s.length > 1 && s[1] === ':' && s[0] >= '0' && s[0] <= '9') {
-      off = +s[0]
+    if (s.length > 1 && s[1] === ':' && s[0]! >= '0' && s[0]! <= '9') {
+      off = +s[0]!
       s = s.slice(2)
     }
     const rows = s.split('/')
@@ -124,18 +125,18 @@ export const PX = (() => {
     for (let i = 0; i < rows.length && off + i < LINE; i++) {
       const r = rows[i]
       let b = 0
-      for (let x = 0; x < r.length; x++) if (r[x] === '#') b |= 1 << x
+      for (let x = 0; x < r!.length; x++) if (r![x] === '#') b |= 1 << x
       bits[off + i] = b
     }
     return { w, bits }
   }
 
-  const glyphs = new Map()
+  const glyphs = new Map<string, PxGlyph>()
   glyphs.set(' ', { w: 3, bits: new Uint8Array(LINE) })
-  for (const ch in SRC) glyphs.set(ch, parse(SRC[ch]))
+  for (const ch in SRC) glyphs.set(ch, parse(SRC[ch]!))
   const UNKNOWN = parse(UNKNOWN_SRC)
 
-  function measure(str) {
+  function measure(str: string) {
     str = String(str)
     let w = 0,
       n = 0
@@ -146,7 +147,7 @@ export const PX = (() => {
     return n ? w - GAP : 0
   }
 
-  const cache = new Map()
+  const cache = new Map<string, PxEntry>()
   const DIRS = [
     [-1, -1],
     [0, -1],
@@ -158,13 +159,13 @@ export const PX = (() => {
     [1, 1],
   ]
 
-  function remember(key, entry) {
+  function remember(key: string, entry: PxEntry) {
     cache.set(key, entry)
-    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value)
+    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!)
     return entry
   }
 
-  function run(str, color, shadow, outline) {
+  function run(str: string, color: string, shadow: string, outline: string) {
     const key = 't\u0001' + str + '\u0001' + color + '\u0001' + shadow + '\u0001' + outline
     const hit = cache.get(key)
     if (hit) {
@@ -172,7 +173,7 @@ export const PX = (() => {
       cache.set(key, hit)
       return hit
     }
-    const gl = []
+    const gl: PxGlyph[] = []
     let w = 0
     for (const ch of str) {
       const g = glyphs.get(ch) || UNKNOWN
@@ -185,8 +186,8 @@ export const PX = (() => {
     const cv = document.createElement('canvas')
     cv.width = Math.max(1, w + 2 * o + sh)
     cv.height = LINE + 2 * o + sh
-    const c = cv.getContext('2d')
-    const paint = (dx, dy) => {
+    const c = cv.getContext('2d')!
+    const paint = (dx: number, dy: number) => {
       let x = o + dx
       for (const g of gl) {
         for (let r = 0; r < LINE; r++) {
@@ -204,26 +205,34 @@ export const PX = (() => {
     if (shadow) {
       c.fillStyle = shadow
       paint(1, 1)
-      if (outline) for (const d of DIRS) paint(d[0] + 1, d[1] + 1)
+      if (outline) for (const d of DIRS) paint(d[0]! + 1, d[1]! + 1)
     }
     if (outline) {
       c.fillStyle = outline
-      for (const d of DIRS) paint(d[0], d[1])
+      for (const d of DIRS) paint(d[0]!, d[1]!)
     }
     c.fillStyle = color
     paint(0, 0)
     return remember(key, { cv, w, o })
   }
 
-  const NOOPT = {}
+  const NOOPT: PxOpts = {}
 
-  function text(ctx, str, x, y, s, color, opts) {
+  function text(
+    ctx: CanvasRenderingContext2D,
+    str: string,
+    x: number,
+    y: number,
+    s: number,
+    color?: string,
+    opts?: PxOpts,
+  ) {
     str = String(str)
     if (!str.length) return 0
     s = Math.max(1, Math.round(s || 1))
     const op = opts || NOOPT
     const e = run(str, color || '#ffffff', op.shadow || '', op.outline || '')
-    const wpx = e.w * s
+    const wpx = e.w! * s
     let dx = x
     if (op.align === 'c') dx = x - wpx / 2
     else if (op.align === 'r') dx = x - wpx
@@ -234,12 +243,12 @@ export const PX = (() => {
     if (ctx.imageSmoothingEnabled) ctx.imageSmoothingEnabled = false
     const ga = ctx.globalAlpha
     if (a < 1) ctx.globalAlpha = ga * a
-    ctx.drawImage(e.cv, dx - e.o * s, dy - e.o * s, e.cv.width * s, e.cv.height * s)
+    ctx.drawImage(e.cv, dx - e.o! * s, dy - e.o! * s, e.cv.width * s, e.cv.height * s)
     if (a < 1) ctx.globalAlpha = ga
     return wpx
   }
 
-  const PAL = {
+  const PAL: Record<string, string> = {
     G: '#e8b04a',
     g: '#a8742a',
     Y: '#ffe2a0',
@@ -258,7 +267,7 @@ export const PX = (() => {
     o: '#0b0d14',
   }
 
-  const ICONS = {
+  const ICONS: Record<string, string[]> = {
     coin: [
       '..oooo..',
       '.oYYGGo.',
@@ -442,15 +451,15 @@ export const PX = (() => {
     ],
   }
 
-  const iconMeta = {}
+  const iconMeta: Record<string, [number, number]> = {}
   for (const name in ICONS) {
     const rows = ICONS[name]
     let w = 0
-    for (const r of rows) if (r.length > w) w = r.length
-    iconMeta[name] = [w, rows.length]
+    for (const r of rows!) if (r.length > w) w = r.length
+    iconMeta[name] = [w, rows!.length]
   }
 
-  function iconCanvas(name) {
+  function iconCanvas(name: string) {
     const key = 'i\u0001' + name
     const hit = cache.get(key)
     if (hit) {
@@ -461,13 +470,13 @@ export const PX = (() => {
     const rows = ICONS[name],
       m = iconMeta[name]
     const cv = document.createElement('canvas')
-    cv.width = m[0]
-    cv.height = m[1]
-    const c = cv.getContext('2d')
-    for (let y = 0; y < rows.length; y++) {
-      const r = rows[y]
-      for (let x = 0; x < r.length; x++) {
-        const col = PAL[r[x]]
+    cv.width = m![0]
+    cv.height = m![1]
+    const c = cv.getContext('2d')!
+    for (let y = 0; y < rows!.length; y++) {
+      const r = rows![y]
+      for (let x = 0; x < r!.length; x++) {
+        const col = PAL[r![x]!]
         if (col) {
           c.fillStyle = col
           c.fillRect(x, y, 1, 1)
@@ -477,7 +486,14 @@ export const PX = (() => {
     return remember(key, { cv })
   }
 
-  function icon(ctx, name, x, y, s, alpha) {
+  function icon(
+    ctx: CanvasRenderingContext2D,
+    name: string,
+    x: number,
+    y: number,
+    s: number,
+    alpha?: number,
+  ) {
     if (!ICONS[name]) return
     const a = alpha === undefined ? 1 : alpha
     if (a <= 0) return
@@ -490,7 +506,7 @@ export const PX = (() => {
     if (a < 1) ctx.globalAlpha = ga
   }
 
-  function iconSize(name) {
+  function iconSize(name: string) {
     const m = iconMeta[name]
     return m ? [m[0], m[1]] : [0, 0]
   }
