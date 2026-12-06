@@ -12,6 +12,7 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 - Fast: `python3 tools/build.py`, then any `tools/check-*.js` script (each prints `ok` or what failed).
 - Balance: `V=1 B=1 node tools/balance.js <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against PR #3 with `node tools/score-balance.js docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the PR #3 reference) and check it on held-out seeds; even 24 seeds can mislead.
+- Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
 - CI builds only the Android and iOS apps. Never run those builds locally.
 
 ## Game rules
