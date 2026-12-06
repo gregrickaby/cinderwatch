@@ -4,13 +4,13 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 
 ## Layout
 
-- `index.html` is the Vite source page. `src/*.js` are ES modules; `src/90-main.js` is the entry. `npm run build` writes one self-contained `dist/index.html` (not committed), which Pages, Android and iOS CI build and ship.
+- `index.html` is the Vite source page. `src/*.ts` are strict TypeScript ES modules; `src/90-main.ts` is the entry and `src/types.ts` holds the shared types. `npm run build` writes one self-contained `dist/index.html` (not committed), which Pages, Android and iOS CI build and ship.
 - `tools/*.js` are CommonJS (`tools/package.json`) and load `dist/index.html` in headless Chrome unless `FILE=` says otherwise.
-- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`). `HASH` (`src/00-util.js`) reads `#key=value` flags such as `level=`, `k=`, `cam=`, `desk=`.
+- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`). `HASH` (`src/00-util.ts`) reads `#key=value` flags such as `level=`, `k=`, `cam=`, `desk=`.
 
 ## Checks
 
-- Fast: `npm run check` (oxlint and oxfmt; lefthook runs it before each push), `npm run build`, then any `tools/check-*.js` script (each prints `ok` or what failed). `npm run format` fixes formatting.
+- Fast: `npm run check` (tsc typecheck, oxlint and oxfmt; lefthook runs it before each push), `npm run build`, then any `tools/check-*.js` script (each prints `ok` or what failed). `npm run format` fixes formatting.
 - Regression gate (phase 3, no logic change): `V=1 B=1 node tools/balance.js 1-8 40` must match `docs/balance/pre-vite-1-8.txt` byte for byte. Runs are deterministic.
 - Balance: `V=1 B=1 node tools/balance.js <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against PR #3 with `node tools/score-balance.js docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the PR #3 reference) and check it on held-out seeds; even 24 seeds can mislead.

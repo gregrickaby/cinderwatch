@@ -104,9 +104,9 @@ npm ci
 npm run build
 ```
 
-Vite bundles `src/*.js` and three.js into one `dist/index.html`. It needs Node 26 (see `.nvmrc`). `npm run dev` serves the game with hot reload, and `npm run preview` serves the built file.
+Vite bundles `src/*.ts` and three.js into one `dist/index.html`. It needs Node 26 (see `.nvmrc`). `npm run dev` serves the game with hot reload, and `npm run preview` serves the built file.
 
-`npm run check` runs oxlint and checks formatting with oxfmt, and `npm run format` fixes formatting. CI runs `npm run check` and the build on every push to `main`.
+`npm run check` type-checks with tsc, runs oxlint and checks formatting with oxfmt, and `npm run format` fixes formatting. CI runs `npm run check` and the build on every push to `main`.
 
 ## Layout
 
@@ -114,17 +114,19 @@ Vite bundles `src/*.js` and three.js into one `dist/index.html`. It needs Node 2
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `index.html`                                                      | The page shell Vite builds from                                                 |
 | `dist/index.html`                                                 | The built game, one file (not committed)                                        |
-| `src/00-util.js`                                                  | Math, random numbers, noise                                                     |
-| `src/10-gfx.js`                                                   | Procedural textures, the lit material, the geometry builder                     |
-| `src/20-post.js`                                                  | Renderer and post-processing                                                    |
-| `src/29-biome.js`                                                 | The five lands: palettes, light, weather and water settings                     |
-| `src/30-layout.js`, `31-terrain.js`, `32-props.js`, `33-flora.js` | Road, stream and pad layout, terrain, scenery, plants and props of each land    |
-| `src/40-fx.js`, `41-weather.js`                                   | Lights, particles, lightning, decals, snow, ash, dust and fireflies             |
-| `src/50-rig.js`, `51-bestiary.js`                                 | Characters built from instanced parts, debris, the models of the later monsters |
-| `src/60-towers.js`, `61-monsters.js`, `62-game.js`                | Towers, monsters and the crowd, waves and the AI commander                      |
-| `src/70-pixelfont.js`, `72-ui.js`                                 | Pixel font, HUD, menus, input                                                   |
-| `src/80-audio.js`                                                 | Synthesized sound                                                               |
-| `src/90-main.js`                                                  | Camera and main loop                                                            |
+| `src/00-util.ts`                                                  | Math, random numbers, noise                                                     |
+| `src/10-gfx.ts`                                                   | Procedural textures, the lit material, the geometry builder                     |
+| `src/20-post.ts`                                                  | Renderer and post-processing                                                    |
+| `src/29-biome.ts`                                                 | The five lands: palettes, light, weather and water settings                     |
+| `src/30-layout.ts`, `31-terrain.ts`, `32-props.ts`, `33-flora.ts` | Road, stream and pad layout, terrain, scenery, plants and props of each land    |
+| `src/40-fx.ts`, `41-weather.ts`                                   | Lights, particles, lightning, decals, snow, ash, dust and fireflies             |
+| `src/50-rig.ts`, `51-bestiary.ts`                                 | Characters built from instanced parts, debris, the models of the later monsters |
+| `src/60-towers.ts`, `61-monsters.ts`, `62-game.ts`                | Towers, monsters and the crowd, waves and the AI commander                      |
+| `src/70-pixelfont.ts`, `72-ui.ts`                                 | Pixel font, HUD, menus, input                                                   |
+| `src/80-audio.ts`                                                 | Synthesized sound                                                               |
+| `src/84-cam-state.ts`, `85-camera.ts`, `86-sfx.ts`                | Camera state and controls, positional sound effects                             |
+| `src/types.ts`                                                    | Shared types                                                                    |
+| `src/90-main.ts`                                                  | Camera follow and main loop                                                     |
 | `tools/`                                                          | Build script and test tools                                                     |
 | `android/`                                                        | The Android app                                                                 |
 | `ios/`                                                            | The iOS app                                                                     |
