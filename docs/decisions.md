@@ -17,3 +17,7 @@
 - 2026-12-05 [USER] Desktop look (Slice 2): "I love the new look."
 - 2026-12-05 [USER] Playtest: "too much money piles up, the game got a little bit boring i was able to max out 4 things and never lost." The late gold sink moves up from the backlog, and difficulty for a human player is too low.
 - 2026-12-05 [USER] Next phase answers: got to "level 5?" without losing; "late upgrades should cost more"; show the upgrade level, "each item should read 1/4 or whatever"; a stronger balance bot: "sure".
+- 2026-12-05 [USER] Phase 2 order: "Gameplay first". The Vite/TypeScript repo standard stays pinned for after.
+- 2026-12-05 [USER] Gold sink: "Scale with battlefield". Upgrade and path costs grow with the battlefield number; early game unchanged.
+- 2026-12-05 [USER] Upgrade level label: "Menu text + on tower". "Lv 2/4" text in the tower menu, plus a small level badge over each tower.
+- 2026-12-05 [USER] Difficulty: "Bot first, then tune". Build the stronger bot, measure where it loses, then tune so a good player loses around battlefield 4-6.
