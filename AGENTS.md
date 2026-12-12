@@ -1,6 +1,6 @@
 # Cinderwatch (fork)
 
-Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gregrickaby/cinderwatch (public). It does not track upstream. Work lands on `main`.
+Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gregrickaby/cinderwatch (public). It does not track upstream.
 
 ## Layout
 
@@ -34,4 +34,5 @@ From `~/.claude/templates/game-agents.md`, where they fit an upstream codebase w
 
 ## Commits
 
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Greg reviews and merges. CI runs on each PR; the merge deploys to Pages.
 - Plain conventional commits, no trailers. `dist/` is never committed.
