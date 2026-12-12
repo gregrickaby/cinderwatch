@@ -393,7 +393,6 @@ export const PROP = {
   },
   wallRun(S: Soup, rng: Rng, len: number, hMax: number) {
     let x = -len / 2,
-      k = 0,
       h = hMax * rng.range(0.5, 1)
     while (x < len / 2) {
       const w = rng.range(0.9, 1.4)
@@ -425,7 +424,6 @@ export const PROP = {
           mixC(COL.stoneD, COL.stone, rng()),
         )
       x += w
-      k++
     }
     S.box(len * 0.9, 0.22, 0.86, 0, 0.08, 0, COL.stoneD, { l: L_MASON })
   },
