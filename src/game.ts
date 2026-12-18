@@ -1,4 +1,5 @@
-import { damp, dist2, easeOut, lerp, rnd, rr, sat } from './util'
+import { HASH, damp, dist2, easeOut, lerp, rnd, rr, sat } from './util'
+import { beatenText, beatsChallenge, parseChallenge } from './challenge'
 import { R } from './post'
 import { setBiomeLook, updateBiomeLook } from './biome'
 import { PATH_STEP } from './layout'
@@ -25,6 +26,10 @@ import type { AiOpt, Phase, Board, Pad } from './types'
 
 export { WPL, progressLabel }
 
+export const CHALLENGE = parseChallenge(HASH.vs)
+let beatenShown = false
+let beatenPending = false
+
 function startWave() {
   G.k = (G.k % WPL) + 1
   G.queue = buildWave(G.k, G.level)
@@ -48,8 +53,17 @@ function startWave() {
     G.bossWave ? 3.6 : 2.2,
     G.bossWave,
   )
+  beatenPending = !beatenShown && beatsChallenge(CHALLENGE, waveNumber(), UI.playerActive())
 }
 export function updateWaves(dt: number) {
+  if (beatenPending) {
+    if (G.phase !== 'play' || !UI.playerActive()) beatenPending = false
+    else if (!UI.msg) {
+      beatenPending = false
+      beatenShown = true
+      UI.banner(beatenText(CHALLENGE!), 4, false)
+    }
+  }
   if (G.phase !== 'play') return
   if (G.spawning) {
     G.waveT += dt

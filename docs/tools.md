@@ -4,7 +4,7 @@ Most scripts in `tools/` drive headless Chrome and load `dist/index.html`, so ru
 
 ## Checks
 
-Each `tools/check-*.ts` script prints `ok` or what failed. `check-dist.ts` reads the built file without Chrome. `check-leaderboard.ts` needs `npm run dev` running instead of a build.
+Each `tools/check-*.ts` script prints `ok` or what failed. `check-dist.ts` reads the built file without Chrome. `check-leaderboard.ts` and `check-share.ts` need `npm run dev` running instead of a build.
 
 ## Play and screenshot
 
@@ -17,6 +17,14 @@ node tools/cdp.ts "seed=4&ff=30" wait:2000 shot:battle eval:"__cw.G.lives"
 ```bash
 MOBILE=1 DPR=3 node tools/cdp.ts "seed=4" 390,844 wait:2000 tap:195,500 shot:phone rotate:844,390 shot:phone-wide
 ```
+
+## README screenshots
+
+```bash
+URL=http://localhost:5173/ node tools/shots.ts
+```
+
+`shots.ts` writes `media/screenshot.jpg`, `biomes.jpg`, `game-over.jpg` and `leaderboard.jpg`. It needs `npm run dev` running, Chrome (`CHROME`) and ImageMagick (`MAGICK`, default `magick`). `QUALITY` sets the JPEG quality (default 88) and `BATTLE` the URL flags of the battle shot. The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API.
 
 ## Record video
 
@@ -62,3 +70,4 @@ Add them after `#`, as in `dist/index.html#seed=4&fps=1`.
 | `noopt=1`          | Refresh every shadow map every frame and blur every pixel, for comparing speed |
 | `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera  |
 | `manual=1`         | Do not start the loop (used by `record.ts`)                                    |
+| `vs=ABC-12`        | Show a challenge: initials and a wave from 1 to 500. Bad values are ignored    |

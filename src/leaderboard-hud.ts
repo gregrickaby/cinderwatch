@@ -8,7 +8,9 @@ import {
 } from './leaderboard'
 import { ordinal, rowsFor, statusFor } from './leaderboard-rows'
 import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from './initials'
+import { GAME_URL, INVITE_TEXT, challengeLink, shareText } from './challenge'
 import { PX } from './pixelfont'
+import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'
 
@@ -28,11 +30,12 @@ export interface HudDraw {
   click: () => void
 }
 
-type Mode = 'none' | 'entry' | 'board'
+type Mode = 'none' | 'entry' | 'share' | 'board'
 
 export const FADE_START = 2
 export const SCREEN_AT = 3
 const FADE_ALPHA = 0.9
+const SHARE_MSG_MS = 2500
 
 let board: Entry[] | null = null
 let mode: Mode = 'none'
@@ -49,6 +52,12 @@ let result = ''
 let fadeT = 0
 let playAgain = false
 let qualified = false
+let savedName: string | null = null
+let shareMsg = ''
+let shareMsgUntil = 0
+let shareBusy = false
+let saveSeq = 0
+let boardSeq = 0
 
 export function boardLoaded() {
   return board !== null
@@ -66,6 +75,10 @@ export function modalOpen() {
   return mode !== 'none' || overActive
 }
 
+const shareMsgNow = () => (performance.now() < shareMsgUntil ? shareMsg : '')
+
+const shareButtonsUp = () => overActive && screenShown && mode === 'board'
+
 export function lbState() {
   return {
     mode,
@@ -75,6 +88,10 @@ export function lbState() {
     cursor: initials.cursor,
     msg,
     sending,
+    shareMsg: shareMsgNow(),
+    shareBusy,
+    shareButtons: shareButtonsUp(),
+    saved: savedName ?? '',
     blink: blinkOn(),
     rows: board ? rowsFor(board).map((r) => ({ ...r, label: ordinal(r.rank) })) : null,
   }
@@ -103,6 +120,11 @@ export function beginOver(wave: number, label: string) {
   mode = 'none'
   mine = null
   qualified = false
+  savedName = null
+  sending = false
+  shareMsg = ''
+  shareMsgUntil = 0
+  shareBusy = false
   playAgain = false
   fadeT = 0
   fetchDone = board !== null
@@ -146,6 +168,8 @@ export function consumePlayAgain() {
 }
 
 function restart() {
+  entryRun++
+  sending = false
   playAgain = true
   overActive = false
   screenShown = false
@@ -161,15 +185,23 @@ async function save() {
   }
   sending = true
   msg = ''
-  const res = await postScore(checked.name, formWave)
+  const run = entryRun,
+    wave = formWave,
+    seq = ++saveSeq
+  const res = await postScore(checked.name, wave)
+  if (res.ok && seq > boardSeq) {
+    board = res.board
+    boardSeq = seq
+  }
+  if (run !== entryRun) return
   sending = false
   if (!res.ok) {
-    msg = res.reason
+    if (mode === 'entry') msg = res.reason
     return
   }
-  board = res.board
-  mine = { name: checked.name, wave: formWave }
-  mode = 'board'
+  mine = { name: checked.name, wave }
+  savedName = checked.name
+  if (mode === 'entry') mode = 'board'
 }
 
 function skip() {
@@ -177,12 +209,64 @@ function skip() {
   mode = 'board'
 }
 
-export function handleModalKey(key: string): boolean {
+function startShare(text: string, url: string) {
+  if (shareBusy) return
+  const run = entryRun
+  shareBusy = true
+  void sendShare(text, url).then((r) => {
+    if (run !== entryRun || !overActive) return
+    shareBusy = false
+    if (r !== 'copied' && r !== 'failed') return
+    shareMsg = r === 'copied' ? 'LINK COPIED' : 'COULD NOT COPY THE LINK'
+    shareMsgUntil = performance.now() + SHARE_MSG_MS
+  })
+}
+
+function shareScore() {
+  if (!shareButtonsUp() || shareBusy) return
+  if (savedName) {
+    startShare(shareText(formWave), challengeLink(savedName, formWave))
+    return
+  }
+  initials = newInitials()
+  msg = ''
+  mode = 'share'
+}
+
+function invite() {
+  if (!shareButtonsUp()) return
+  startShare(INVITE_TEXT, GAME_URL)
+}
+
+function confirmShare() {
+  const checked = validateName(initialsName(initials))
+  if (!checked.ok) {
+    msg = checked.reason
+    return
+  }
+  msg = ''
+  savedName = checked.name
+  mode = 'board'
+  startShare(shareText(formWave), challengeLink(checked.name, formWave))
+}
+
+function cancelShare() {
+  msg = ''
+  mode = 'board'
+}
+
+export function handleModalKey(key: string, modifier = false): boolean {
   if (mode === 'board') {
     if (overActive) {
       if (key === 'Enter' || key === ' ') {
         sound()
         restart()
+      } else if (!modifier && shareButtonsUp() && (key === 's' || key === 'S')) {
+        sound()
+        shareScore()
+      } else if (!modifier && shareButtonsUp() && (key === 'i' || key === 'I')) {
+        sound()
+        invite()
       }
     } else if (key === 'Escape' || key === 'Enter' || key === ' ') {
       sound()
@@ -190,14 +274,19 @@ export function handleModalKey(key: string): boolean {
     }
     return true
   }
-  if (mode !== 'entry') return true
+  if (mode !== 'entry' && mode !== 'share') return true
+  const sharing = mode === 'share'
   if (key === 'ArrowUp') initials = cycleLetter(initials, 1)
   else if (key === 'ArrowDown') initials = cycleLetter(initials, -1)
   else if (key === 'ArrowLeft') initials = moveCursor(initials, -1)
   else if (key === 'ArrowRight') initials = moveCursor(initials, 1)
-  else if (key === 'Enter') void save()
-  else if (key === 'Escape') skip()
-  else return true
+  else if (key === 'Enter') {
+    if (sharing) confirmShare()
+    else void save()
+  } else if (key === 'Escape') {
+    if (sharing) cancelShare()
+    else skip()
+  } else return true
   sound()
   return true
 }
@@ -314,25 +403,35 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     box(x, y, w, hh, bd, bg)
     T(label, x + w / 2, y + (hh - 7 * sc) / 2, sc, col, { align: 'c' })
   }
-  const pick = (build: (t: number) => Plan) => {
+  const pick = (build: (t: number) => Plan, last = 1) => {
     let p = build(0)
-    if (!p.ok) p = build(1)
+    for (let t = 1; t <= last && !p.ok; t++) p = build(t)
     p.draw()
   }
 
-  const entry = mode === 'entry',
+  const sharing = mode === 'share',
+    entry = mode === 'entry' || sharing,
+    shareRow = shareButtonsUp(),
     wave = formWave,
     bh = Math.max(phone ? 48 : 40, minU),
-    by = phone ? bot - 20 - bh - 56 : Math.floor(bot) - 28 - bh,
+    byBase = phone ? bot - 20 - bh - 56 : Math.floor(bot) - 28 - bh,
     px = phone ? Math.round(left + 16) : cx - 110,
     pw = phone ? Math.round(aw - 32) : 220,
     psc = phone ? 3 : 2
-  const bottomTop = entry ? by - (phone ? 16 : 20) : by - (phone ? 40 : 57)
-  const play = () => {
+  const bottomBase = entry ? byBase - (phone ? 16 : 20) : byBase - (phone ? 40 : 57)
+  let by = byBase,
+    bottomTop = bottomBase
+  const play = (compact?: { x: number; w: number }) => {
+    const bx = compact ? compact.x : px,
+      bw = compact ? compact.w : pw
     if (overActive)
-      button('lb-play', px, by, pw, bh, 'PLAY AGAIN', psc, entry ? 'normal' : 'primary', restart)
-    else button('lb-close', px, by, pw, bh, 'CLOSE', psc, 'primary', closeModal)
-    if (overActive && !entry && blinkOn()) {
+      button('lb-play', bx, by, bw, bh, 'PLAY AGAIN', psc, entry ? 'normal' : 'primary', restart)
+    else button('lb-close', bx, by, bw, bh, 'CLOSE', psc, 'primary', closeModal)
+    const note = shareMsgNow()
+    if (note) {
+      const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
+      T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
+    } else if (overActive && !entry && !compact && blinkOn()) {
       const sc = phone ? 2 : 3,
         t = 'LIGHT THE BEACON',
         w = mw(t, sc),
@@ -342,6 +441,22 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       icon('flame', cx - w / 2 - 12 - 8 * sc, fy, sc)
       icon('flame', cx + w / 2 + 12, fy, sc)
     }
+  }
+  const shareButtons = (y: number, hh: number, L: number, R: number) => {
+    const gap = 10,
+      bw = Math.floor((R - L - gap) / 2),
+      sc = Math.min(fit('SHARE SCORE', psc, bw - 12), fit('INVITE', psc, bw - 12))
+    button('lb-share', L, y, bw, hh, 'SHARE SCORE', sc, 'normal', shareScore)
+    button('lb-invite', R - bw, y, bw, hh, 'INVITE', sc, 'normal', invite)
+  }
+  const shareRowCompact = (L: number, R: number) => {
+    const gap = 10,
+      side = Math.floor((R - L - gap * 2) * 0.33),
+      mid = R - L - gap * 2 - side * 2,
+      sc = Math.min(fit('SHARE SCORE', psc, side - 12), fit('INVITE', psc, side - 12))
+    button('lb-share', L, by, side, bh, 'SHARE SCORE', sc, 'normal', shareScore)
+    button('lb-invite', R - side, by, side, bh, 'INVITE', sc, 'normal', invite)
+    play({ x: L + side + gap, w: mid })
   }
   const resLine = (y: number, str: string, sc: number, col: string) =>
     T(str, cx, y, fit(str, sc, aw - 32), col, { align: 'c' })
@@ -481,12 +596,13 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         )
       put(14, G(8), (yy) => resLine(yy, result, 2, dim))
       put(7 * wv, G(phone ? 20 : 23), (yy) => T('WAVE ' + wave, cx, yy, wv, amber, { align: 'c' }))
+      const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
+        headCol = sharing ? tx : colr.ok!
       put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
-        phone
-          ? resLine(yy, 'YOU MADE THE TOP 10!', 2, colr.ok!)
-          : T('YOU MADE THE TOP 10!', cx, yy, 3, colr.ok!, { align: 'c' }),
+        phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
       )
-      if (!phone) put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
+      if (!phone && !sharing)
+        put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
       let block = { end: 0, yD: 0 }
       const hgt =
         5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
@@ -499,12 +615,26 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       put(bh, G(24), (yy) => {
         const x1 = phone ? Math.round(left + 16) : cx - 150,
           x2 = phone ? Math.round(left + 24 + sw) : cx + 10
-        button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
-        button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
+        if (sharing) {
+          button('lb-save', x1, yy, sw, bh, 'SHARE', psc, 'primary', confirmShare)
+          button('lb-skip', x2, yy, sw, bh, 'CANCEL', psc, 'quiet', cancelShare)
+        } else {
+          button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
+          button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
+        }
       })
       if (!h.touch && !phone)
         put(14, 0, (yy) =>
-          T('↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP', cx, yy, 2, dim, { align: 'c' }),
+          T(
+            sharing
+              ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
+              : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP',
+            cx,
+            yy,
+            2,
+            dim,
+            { align: 'c' },
+          ),
         )
       return {
         end: y,
@@ -518,7 +648,12 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     pick(buildEntry)
   } else {
     const buildBoard = (t: number): Plan => {
-      const ops: (() => void)[] = []
+      const ops: (() => void)[] = [],
+        rowGap = t ? 8 : 12,
+        compact = t === 2,
+        shift = shareRow && !phone ? bh + rowGap : 0
+      by = compact ? Math.floor(bot) - 10 - bh : byBase - shift
+      bottomTop = compact ? by - 28 : bottomBase - shift
       let y = top0 + (overActive ? (t ? 12 : phone ? 28 : 36) : phone ? 28 : 36)
       const put = (hgt: number, gap: number, f: (y: number) => void) => {
         const yy = y
@@ -528,7 +663,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       const g = t ? 0.5 : 1,
         G = (n: number) => Math.round(n * g)
       if (overActive) {
-        const gs = phone ? (t ? 5 : 6) : t ? 6 : 10
+        const gs = phone ? (t ? 5 : 6) : compact ? 4 : t ? 6 : 10
         put(7 * gs, G(phone ? 22 : 24), (yy) => gameOver(yy, gs))
         if (phone) {
           put(14, G(8), (yy) => resLine(yy, result, 2, tx))
@@ -544,14 +679,15 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         rankR = phone ? 70 : 80,
         nameX = phone ? 90 : 110,
         dl = phone ? 155 : 180
-      put(7 * hs, G(phone ? 17 : 20), (yy) => {
-        const w = mw(title, hs),
-          fy = yy + Math.round((7 * hs - 10 * fs) / 2),
-          fg = phone ? 8 : 14
-        T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
-        icon('flame', cx - w / 2 - fg - 8 * fs, fy, fs)
-        icon('flame', cx + w / 2 + fg, fy, fs)
-      })
+      if (!compact)
+        put(7 * hs, G(phone ? 17 : 20), (yy) => {
+          const w = mw(title, hs),
+            fy = yy + Math.round((7 * hs - 10 * fs) / 2),
+            fg = phone ? 8 : 14
+          T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
+          icon('flame', cx - w / 2 - fg - 8 * fs, fy, fs)
+          icon('flame', cx + w / 2 + fg, fy, fs)
+        })
       put(14, phone ? 6 : 8, (yy) => {
         T('RANK', L + rankR, yy, 2, dim, { align: 'r' })
         T('NAME', L + nameX, yy, 2, dim)
@@ -566,11 +702,15 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         ok: rh >= 26,
         draw: () => {
           ops.forEach((f) => f())
-          play()
+          if (compact) shareRowCompact(L, R)
+          else {
+            play()
+            if (shareRow) shareButtons(by + bh + rowGap, bh, L, R)
+          }
         },
       }
     }
-    pick(buildBoard)
+    pick(buildBoard, shareRow && !phone ? 2 : 1)
   }
   rects.push(backdrop)
   return rects

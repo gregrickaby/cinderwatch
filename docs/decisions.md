@@ -52,3 +52,8 @@
 - 2026-12-18 [USER] App IDs and v1.0.0: "New ID, then release". The Android and iOS app IDs change to `io.github.gregrickaby.cinderwatch` before the v1.0.0 release.
 - 2026-12-18 [USER] Leaving the fork network: "Leave network button". The repo is no longer a GitHub fork of kevintngo/cinderwatch.
 - 2026-12-18 [USER] License: "Both fixes (Recommended)". `LICENSE` names kevintngo and Greg Rickaby, and the built page carries the game and three.js license texts. kevintngo's line stays.
+- 2026-12-18 [USER] Share and invite: "There should be a share score button, an invite others button too. Make people want to challenge their friends".
+- 2026-12-18 [USER] Scope: "New issue, next PR". The share buttons were built after the game over screen landed.
+- 2026-12-18 [USER] Link behavior: "Challenge link". The link opens the game with the player's wave as the target.
+- 2026-12-18 [USER] Apps: "Native share sheet". Android and iOS open the system share sheet.
+- 2026-12-18 [USER] Players who missed the top 10: "Ask on share". Share score opens the 3-letter picker first; those initials go in the link only and are never posted.
