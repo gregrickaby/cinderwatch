@@ -51,3 +51,4 @@
 - 2026-12-18 [USER] How much of gregrickaby/gregrickaby to copy: "All but E2E". CI, review automation and docs follow that repo; the end-to-end tests do not.
 - 2026-12-18 [USER] App IDs and v1.0.0: "New ID, then release". The Android and iOS app IDs change to `io.github.gregrickaby.cinderwatch` before the v1.0.0 release.
 - 2026-12-18 [USER] Leaving the fork network: "Leave network button". The repo is no longer a GitHub fork of kevintngo/cinderwatch.
+- 2026-12-18 [USER] License: "Both fixes (Recommended)". `LICENSE` names kevintngo and Greg Rickaby, and the built page carries the game and three.js license texts. kevintngo's line stays.
