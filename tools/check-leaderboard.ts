@@ -179,10 +179,13 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
           `(() => { for (let i = 0; i < ${n}; i++) __cw.tick(${dt}, false); __cw.tick(0.0001, true) })()`,
         ),
       state: () => ev('__cw.UI.lbState()') as Promise<LbState>,
-      rect: (rid: string) =>
-        ev(
-          `(() => { const r = __cw.UI.hud.find((r) => r.id === ${JSON.stringify(rid)}); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null })()`,
-        ) as Promise<Rect | null>,
+      rect: async (rid: string) => {
+        const hud = (await ev(
+          '__cw.UI.hud.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h }))',
+        )) as (Rect & { id: string })[]
+        const r = hud.find((h) => h.id === rid)
+        return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null
+      },
       key: async (key: string) => {
         for (const type of ['rawKeyDown', 'keyUp'])
           await send('Input.dispatchKeyEvent', {
