@@ -2,9 +2,22 @@
 
 Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev server on a free local port and stops it when it finishes, so no build and no `npm run dev` are needed. `URL=<address>` uses a page that is already served instead. Set `CHROME` if Chrome is not in the default macOS location, and `FFMPEG` if `ffmpeg` is not on your path.
 
+## Develop
+
+You need the Node version in `.nvmrc`.
+
+```bash
+npm ci
+npm run dev      # play it with hot reload
+npm run check    # types, lint, tests and formatting
+npm run build    # write dist/index.html
+```
+
+The built `dist/index.html` opens straight from disk. Only the leaderboard needs a network connection.
+
 ## Checks
 
-`npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the Chrome launcher's tests; `npm test` and `npm run check` don't.
+`npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the tests for the Chrome launcher and the release script; `npm test` and `npm run check` don't.
 
 `check-screens.ts` covers the start and cleared screens: nothing starts until Start, other input is ignored, Start works by click, `Enter`, `Space` and touch without taking command, and the cleared screen waits for a player in command and counts down 10 seconds for the AI.
 
