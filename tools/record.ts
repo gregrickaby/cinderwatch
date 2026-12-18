@@ -1,5 +1,5 @@
-// Records the game headless: scan plays minutes of the game, stills saves chosen frames, capture encodes frame ranges and audio to an mp4.
-// Usage: node tools/record.ts scan <seed> <minutes>
+// Records the game headless: scan plays seconds of the game, stills saves chosen frames, capture encodes frame ranges and audio to an mp4.
+// Usage: node tools/record.ts scan <seed> <seconds>
 //        node tools/record.ts stills <seed> <frame,frame,...> <out dir>
 //        node tools/record.ts capture <seed> <from-to,from-to,...> <out.mp4>
 // It starts its own Vite dev server. URL=<address> uses a page that is already served. Needs Chrome (set CHROME); capture needs ffmpeg (set FFMPEG).
