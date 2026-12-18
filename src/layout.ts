@@ -294,10 +294,20 @@ function choosePads(road: Road, stream: Stream) {
 }
 
 export function genLayout(seed: number): Layout | null {
+  const g = genLayoutSteps(seed)
+  for (;;) {
+    const r = g.next()
+    if (r.done) return r.value
+  }
+}
+
+// The same search as genLayout, yielding after attempts 200, 400 and 600 so a loader can show progress.
+export function* genLayoutSteps(seed: number): Generator<void, Layout | null, void> {
   const rng = makeRng(seed * 7919 + 13)
   let best: { road: Road; stream: Stream; pads: LayoutPad[]; score: number; turn: number } | null =
     null
   for (let attempt = 0; attempt < 2500; attempt++) {
+    if (attempt % 200 === 199 && attempt < 600) yield
     const road = tryRoad(rng)
     if (!road) continue
     const stream = tryStream(rng, road)

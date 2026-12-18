@@ -22,6 +22,7 @@ export default defineConfig({
         'src/share.ts',
         'src/screens.ts',
         'src/screen-music.ts',
+        'src/loading-progress.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

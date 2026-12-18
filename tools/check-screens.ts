@@ -158,6 +158,122 @@ async function tryGroup(
   return { mine, reloaded }
 }
 
+interface LoadView {
+  name: string
+  w: number
+  h: number
+  dpr: number
+  mobile: boolean
+}
+// The loading screen: CPU throttled so it lasts, sampled through window.__load.
+// SHOTS=<dir> saves a screenshot taken mid-load.
+async function loadingGroup(v: LoadView) {
+  const name = 'loading-' + v.name
+  const page = await launchChrome({
+    flags: GL.concat(['--window-size=' + v.w + ',' + v.h, '--force-device-scale-factor=' + v.dpr]),
+  })
+  try {
+    const send = page.send
+    const ev = async <T>(e: string) => {
+      const r = await send('Runtime.evaluate', { expression: e, returnByValue: true })
+      return r.result!.result?.value as T
+    }
+    await send('Runtime.enable')
+    await send('Page.enable')
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: v.w,
+      height: v.h,
+      deviceScaleFactor: v.dpr,
+      mobile: v.mobile,
+    })
+    await send('Emulation.setCPUThrottlingRate', { rate: process.env.SHOTS ? 20 : 4 })
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `window.__loadLog = []; (function s() { const l = window.__load; if (l && !document.getElementById('load') === false) { const a = window.__loadLog, t = a[a.length - 1]; if (!t || t.pct !== l.pct || t.label !== l.label) { a.push({ pct: l.pct, label: l.label }); const c = document.querySelector('#load canvas'); if (c && l.pct >= 30 && !window.__loadShot) window.__loadShot = c.toDataURL(); if (c && !window.__loadBox) { const r = c.getBoundingClientRect(), g = c.getContext('2d'), n = Math.ceil(4 * devicePixelRatio), d = g.getImageData(0, c.height - n, c.width, n).data; let blank = true; for (let i = 3; i < d.length; i += 4) if (d[i]) blank = false; window.__loadBox = { l: r.left, t: r.top, r: r.right, b: r.bottom, w: innerWidth, h: innerHeight, blank } } } } setTimeout(s, 0) })()`,
+    })
+    await send('Page.navigate', { url: srv!.url + '#seed=4&screens=1' })
+    let seen: { pct: number; label: string }[] = []
+    let gone = false,
+      shot = false
+    for (let i = 0; i < 400 && !gone; i++) {
+      const r = await ev<string>(
+        `JSON.stringify({ l: window.__load || null, gone: !document.getElementById('load') })`,
+      )
+      if (r) {
+        const o = JSON.parse(r) as { l: { pct: number; label: string } | null; gone: boolean }
+        if (o.l && !o.gone) {
+          const last = seen[seen.length - 1]
+          if (!last || last.pct !== o.l.pct || last.label !== o.l.label) seen.push({ ...o.l })
+          if (!shot && process.env.SHOTS && o.l.pct >= 40 && o.l.pct < 95) {
+            shot = true
+            const png = await send('Page.captureScreenshot', { format: 'png' })
+            const fs = await import('node:fs')
+            fs.mkdirSync(process.env.SHOTS, { recursive: true })
+            fs.writeFileSync(
+              process.env.SHOTS + '/' + name + '-page.png',
+              Buffer.from(png.result!.data as string, 'base64'),
+            )
+          }
+        }
+        gone = o.gone && !!o.l
+      }
+      await sleep(30)
+    }
+    const ck = (c: unknown, m: string) => {
+      if (!c) fails.push(name + ': ' + m)
+    }
+    seen = JSON.parse(await ev<string>('JSON.stringify(window.__loadLog)'))
+    const shotData = await ev<string>('window.__loadShot || ""')
+    if (process.env.SHOTS && shotData) {
+      const fs = await import('node:fs')
+      fs.mkdirSync(process.env.SHOTS, { recursive: true })
+      fs.writeFileSync(
+        process.env.SHOTS + '/' + name + '.png',
+        Buffer.from(shotData.split('|')[0]!.split(',')[1]!, 'base64'),
+      )
+    }
+    const box = await ev<{
+      l: number
+      t: number
+      r: number
+      b: number
+      w: number
+      h: number
+      blank: boolean
+    } | null>('window.__loadBox || null')
+    ck(box, 'no canvas box sampled')
+    if (box) {
+      ck(
+        box.l >= 0 && box.t >= 0 && box.r <= box.w && box.b <= box.h,
+        'canvas is outside the viewport',
+      )
+      ck(box.blank, 'the bottom of the loading canvas is not blank (text clipped)')
+    }
+    ck(
+      seen.every((p, i) => i === 0 || p.pct - seen[i - 1]!.pct <= 30),
+      'progress jumped more than 30 points: ' + seen.map((p) => p.pct).join(','),
+    )
+    ck(gone, '#load never went away')
+    ck(seen.length >= 3, 'only ' + seen.length + ' progress samples')
+    ck(
+      seen.every((p, i) => i === 0 || p.pct >= seen[i - 1]!.pct),
+      'progress went down: ' + seen.map((p) => p.pct).join(','),
+    )
+    ck(new Set(seen.map((p) => p.label)).size >= 3, 'label changed fewer than 3 times')
+    ck((await ev<number>('window.__load.pct')) === 100, 'did not end at 100')
+    for (let i = 0; i < 40 && !(await ev<boolean>('!!(window.__cw && __cw.G.B)')); i++)
+      await sleep(100)
+    ck(
+      (await ev<string>('__cw.screen.kind')) === 'start' &&
+        !(await ev<boolean>('!!document.getElementById("load")')),
+      'the start screen did not follow the loading screen',
+    )
+  } catch (e) {
+    fails.push(name + ': ' + (e instanceof Error ? e.message : String(e)))
+  } finally {
+    await page.close()
+  }
+}
+
 const STATE = `JSON.stringify({ kind: __cw.screen.kind, k: __cw.G.k, nextIn: +__cw.G.nextIn.toFixed(2), manual: __cw.UI.manual, towers: __cw.G.towers.length, phase: __cw.G.phase, cam: [__cw.CAM.zoom, __cw.CAM.mzoom, __cw.CAM.man, __cw.CAM.mx, __cw.CAM.mz] })`
 interface State {
   kind: string
@@ -316,6 +432,9 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
     group('manual', 'manual=1', {}, async (a) => {
       a.ck((await state(a)).kind === 'none', 'manual=1 showed the start screen')
     }),
+    loadingGroup({ name: 'desktop', w: 1440, h: 900, dpr: 1, mobile: false }),
+    loadingGroup({ name: 'phone', w: 390, h: 844, dpr: 3, mobile: true }),
+    loadingGroup({ name: 'landscape', w: 844, h: 390, dpr: 3, mobile: true }),
     clearedGroup('cleared-player', false, false),
     clearedGroup('cleared-ai', true, false),
     clearedGroup('cleared-start', true, true),
