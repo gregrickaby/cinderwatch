@@ -38,3 +38,6 @@
 - 2026-12-06 [USER] Slice 4 headless AI run: "Balance gate (Recommended)". The AI run stays in `tools/balance.js 1-8 40`; no Node test boots the game.
 - 2026-12-06 [USER] Phase 3 slice 5 look after three r187: "Looks great". Phase 3 exit met.
 - 2026-12-06 [USER] Phase 4 cleanup: "Yeah clean up, delete dead code please. I don't have any other game tweaks". Source file names: "Flat, drop numbers (Recommended)"; `src/NN-name.ts` becomes `src/name.ts`.
+- 2026-12-17 [USER] Leaderboard score: "Wave reached, as today". The score is the existing `waveNumber()`; the local best stays as it is.
+- 2026-12-17 [USER] Leaderboard name: "3 letters, arcade style". A-Z only, uppercased, blocked words rejected.
+- 2026-12-17 [USER] Leaderboard storage: "Cloudflare Worker + D1". One shared top 10 for all players.

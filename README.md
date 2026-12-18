@@ -27,6 +27,7 @@ A handful of firelit towers hold the great beacon of a ruined keep against endle
 - **Light as the main character.** A flickering beacon, a brazier on every tower, flaming arrows, cannon flashes and chain lightning, with moving shadows.
 - **A miniature look.** The scene gets an ordered dither, a depth-aware tilt-shift blur, a vignette and film grain. On a phone or tablet it is drawn at about half resolution. With a mouse it is drawn at one pixel per screen point, with a lighter blur, dither and grain.
 - **No asset files.** Every model, texture and sound is generated in code.
+- **A shared top 10.** When a run ends in the top 10 by wave, enter three letters (A to Z) to save it. The board lists the best ten waves from all players. Only the name and the wave are stored: no account, email or IP address. The board runs on a small Cloudflare Worker with a D1 database.
 - **Small comforts.** The first time each monster appears, a line says what it does. Tower menus show what the next level brings. The wave plate shows the gold for calling a wave early. Your best wave and your mute setting are remembered.
 
 ![Frostfall, Mirefen, Emberscar and Duskmesa](media/biomes.jpg)
