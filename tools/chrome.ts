@@ -1,6 +1,6 @@
 // Chrome launcher shared by the browser scripts in tools/.
 // launchChrome() starts headless Chrome on a port Chrome picks itself (read from DevToolsActivePort), so two scripts never meet on one port.
-// Every DevTools command settles: it gets its reply, or it rejects when the socket closes, errors or Chrome exits. Nothing waits forever.
+// Every DevTools command settles when it gets its reply, or rejects when the socket closes, errors or Chrome exits. A live but stuck Chrome still blocks; npm run qa stops such a check after 5 minutes.
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
