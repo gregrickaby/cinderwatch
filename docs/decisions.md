@@ -57,3 +57,4 @@
 - 2026-12-18 [USER] Link behavior: "Challenge link". The link opens the game with the player's wave as the target.
 - 2026-12-18 [USER] Apps: "Native share sheet". Android and iOS open the system share sheet.
 - 2026-12-18 [USER] Players who missed the top 10: "Ask on share". Share score opens the 3-letter picker first; those initials go in the link only and are never posted.
+- 2026-12-18 [USER] Checks on a dev server: "1". Browser checks and the balance gate start their own Vite dev server; the build stays CI-only.

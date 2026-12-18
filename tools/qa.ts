@@ -23,8 +23,9 @@ if (bad.length) {
 const list = wanted.length ? wanted : names
 
 const LIMIT = process.env.QA_TIMEOUT ? +process.env.QA_TIMEOUT : 300
-if (!Number.isFinite(LIMIT) || LIMIT <= 0) {
-  console.error('QA_TIMEOUT must be a positive number of seconds')
+// setTimeout fires after 1 ms for any delay over 2^31 - 1 ms
+if (!Number.isFinite(LIMIT) || LIMIT <= 0 || LIMIT * 1000 > 2 ** 31 - 1) {
+  console.error('QA_TIMEOUT must be a positive number of seconds, at most 2147483')
   process.exit(2)
 }
 
