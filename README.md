@@ -2,7 +2,7 @@
 
 A 3D tower defense that plays itself until you take over.
 
-A start screen comes first. Press Start and an AI commander defends the keep's beacon for you. Click or tap a round stone pad to take over at any time. Every model, texture and sound is generated in code, and the whole game is one HTML file. The start and cleared screens have their own dark music. It begins at your first click, tap or key press (browsers keep pages silent until then) and fades out when the battlefield starts. Start itself sounds a short march sting, three quick kick and snare hits, even as your first gesture. `M` mutes it.
+A start screen comes first. Press Start and an AI commander defends the keep's beacon for you. Click or tap a round stone pad to take over at any time. Every model, texture and sound is generated in code, and the whole game is one HTML file. The start and cleared screens have their own dark music. It begins at your first click, tap or key press (browsers keep pages silent until then) and fades out when the battlefield starts. Start itself sounds a short march sting, a snare roll building under three kicks to one accent, even as your first gesture. `M` mutes it.
 
 **[Play it in your browser](https://gregrickaby.github.io/cinderwatch/)** or [watch 20 seconds of gameplay](https://gregrickaby.github.io/cinderwatch/media/gameplay-20s.mp4).
 

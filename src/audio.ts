@@ -12,6 +12,7 @@ import {
   newCrackle,
   fadeGain,
   STING_HITS,
+  stingRoll,
   stingPending,
   type CrackleEvent,
   type CrackleState,
@@ -1412,7 +1413,7 @@ export const AU = (function () {
   let stingAsked = -1,
     stingCount = 0
   function playSting(t: number) {
-    for (const h of STING_HITS) {
+    for (const h of [...STING_HITS, ...stingRoll(Math.random)]) {
       const v = voice(0, 1, 0.05, nSfx),
         at = t + h.at
       V = v
@@ -1429,16 +1430,18 @@ export const AU = (function () {
         noi(at, 0.02, cf)
         ad(c.gain, at, 0.35 * h.vel, 0.001, 0.012)
       } else {
-        const g = gn(v.out)
-        osc('triangle', 190, at, 0.14, g)
-        ad(g.gain, at, 0.4 * h.vel, 0.001, 0.07)
-        const n = gn(v.out),
-          nf = flt(n, 'bandpass', 2200, 0.9)
-        noi(at, 0.12, nf)
-        ad(n.gain, at, 0.75 * h.vel, 0.001, 0.09)
-        const r = gn(v.out)
-        osc('square', 1650, at, 0.02, r)
-        ad(r.gain, at, 0.12 * h.vel, 0.0005, 0.012)
+        const d = h.voice === 'accent' ? 1 : 0.07,
+          body = gn(v.out),
+          bf = flt(body, 'bandpass', 300, 0.7)
+        noi(at, 0.45 * d + 0.03, bf)
+        ad(body.gain, at, 0.9 * h.vel, 0.001, 0.4 * d)
+        const wire = gn(v.out),
+          wf = flt(wire, 'bandpass', 4200, 0.6)
+        noi(at, 0.45 * d + 0.03, wf)
+        ad(wire.gain, at, 0.22 * h.vel, 0.001, 0.3 * d)
+        const shell = gn(v.out)
+        osc('triangle', 200, at, 0.12 * d + 0.03, shell)
+        ad(shell.gain, at, 0.25 * h.vel, 0.001, 0.1 * d)
       }
       finishVoice(v)
     }

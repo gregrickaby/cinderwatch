@@ -135,7 +135,7 @@ export function due(
   return { events, next: n }
 }
 
-export type StingVoice = 'kick' | 'snare'
+export type StingVoice = 'kick' | 'snare' | 'accent'
 
 export interface StingHit {
   at: number
@@ -143,15 +143,28 @@ export interface StingHit {
   vel: number
 }
 
-export const STING_STEP = 0.18
 export const STING_HITS: StingHit[] = [
-  { at: 0, voice: 'kick', vel: 0.75 },
-  { at: STING_STEP, voice: 'kick', vel: 0.85 },
-  { at: 2 * STING_STEP, voice: 'kick', vel: 1.2 },
-  { at: 2 * STING_STEP - 0.03, voice: 'snare', vel: 0.4 },
-  { at: 2 * STING_STEP, voice: 'snare', vel: 1.2 },
+  { at: 0, voice: 'kick', vel: 0.7 },
+  { at: 0.44, voice: 'kick', vel: 0.85 },
+  { at: 0.88, voice: 'kick', vel: 1.2 },
+  { at: 0.88, voice: 'accent', vel: 0.55 },
 ]
-export const STING_LEN = 0.7
+export const STING_LEN = 1.45
+const ROLL_FROM = 0.04,
+  ROLL_STEP = 0.04,
+  ROLL_STROKES = 14
+
+// Fast snare strokes that build from soft to full before the last kick.
+export function stingRoll(rng: () => number): StingHit[] {
+  const out: StingHit[] = []
+  for (let i = 0; i < ROLL_STROKES; i++)
+    out.push({
+      at: ROLL_FROM + i * ROLL_STEP + (rng() - 0.5) * 0.008,
+      voice: 'snare',
+      vel: 0.19 + (0.81 * i) / (ROLL_STROKES - 1),
+    })
+  return out
+}
 export const STING_WAIT = 1
 export const SONG_LEVEL: Record<MusicKind, number> = { start: 0.375, cleared: 0.25 }
 

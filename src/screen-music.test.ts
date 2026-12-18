@@ -8,7 +8,7 @@ import {
   SONG_LEVEL,
   STING_HITS,
   STING_LEN,
-  STING_STEP,
+  stingRoll,
   crackleEvents,
   due,
   fadeGain,
@@ -107,31 +107,40 @@ describe('fadeGain', () => {
 })
 
 describe('sting', () => {
-  it('is a steady march: kick, kick, then kick and snare layered and loudest', () => {
+  it('keeps the march: three even kicks, the last one the loudest', () => {
     const kicks = STING_HITS.filter((h) => h.voice === 'kick')
     expect(kicks.length).toBe(3)
-    for (let i = 1; i < kicks.length; i++) {
-      const gap = kicks[i]!.at - kicks[i - 1]!.at
-      expect(gap).toBeGreaterThanOrEqual(0.16)
-      expect(gap).toBeLessThanOrEqual(0.2)
-      expect(gap).toBeCloseTo(STING_STEP)
-      expect(kicks[i]!.vel).toBeGreaterThan(kicks[i - 1]!.vel)
-    }
-    const loud = Math.max(...STING_HITS.map((h) => h.vel)),
-      last = STING_HITS.filter((h) => h.vel === loud)
-    expect(last.map((h) => h.voice).sort()).toEqual(['kick', 'snare'])
-    expect(last[0]!.at).toBe(last[1]!.at)
+    const gap = kicks[1]!.at - kicks[0]!.at
+    expect(kicks[2]!.at - kicks[1]!.at).toBeCloseTo(gap)
+    expect(kicks[1]!.vel).toBeGreaterThan(kicks[0]!.vel)
+    expect(kicks[2]!.vel).toBeGreaterThan(kicks[1]!.vel)
   })
-  it('ends with a quick flam before the last snare and stays under 0.8 s', () => {
-    const snares = STING_HITS.filter((h) => h.voice === 'snare'),
-      main = snares[snares.length - 1]!,
-      grace = snares[0]!
-    expect(snares.length).toBe(2)
-    expect(main.at - grace.at).toBeGreaterThan(0.01)
-    expect(main.at - grace.at).toBeLessThan(0.06)
-    expect(grace.vel).toBeLessThan(main.vel)
-    expect(STING_LEN).toBeLessThanOrEqual(0.8)
-    for (const h of STING_HITS) expect(h.at).toBeLessThan(STING_LEN)
+  it('rolls a snare up to the last kick, then lands one accent with a long tail', () => {
+    const roll = stingRoll(seeded(1)),
+      accent = STING_HITS.filter((h) => h.voice === 'accent')
+    expect(roll.length).toBeGreaterThanOrEqual(12)
+    expect(roll[0]!.at).toBeGreaterThanOrEqual(0.03)
+    expect(roll[roll.length - 1]!.at).toBeLessThanOrEqual(0.62)
+    for (let i = 1; i < roll.length; i++) {
+      const gap = roll[i]!.at - roll[i - 1]!.at
+      expect(gap).toBeGreaterThanOrEqual(0.03)
+      expect(gap).toBeLessThanOrEqual(0.055)
+    }
+    expect(roll[0]!.vel).toBeCloseTo(0.19, 1)
+    expect(roll[roll.length - 1]!.vel).toBeCloseTo(1, 1)
+    for (let i = 1; i < roll.length; i++) expect(roll[i]!.vel).toBeGreaterThan(roll[i - 1]!.vel)
+    expect(accent.length).toBe(1)
+    expect(accent[0]!.at).toBeGreaterThan(0.75)
+    expect(accent[0]!.at).toBeLessThan(0.95)
+    expect(accent[0]!.vel).toBeCloseTo(0.55, 1)
+    expect(accent[0]!.at).toBe(STING_HITS.filter((h) => h.voice === 'kick')[2]!.at)
+  })
+  it('is deterministic for a seeded rng and lasts about 1.4 to 1.5 s', () => {
+    expect(stingRoll(seeded(4))).toEqual(stingRoll(seeded(4)))
+    expect(stingRoll(seeded(4))).not.toEqual(stingRoll(seeded(5)))
+    expect(STING_LEN).toBeGreaterThanOrEqual(1.4)
+    expect(STING_LEN).toBeLessThanOrEqual(1.5)
+    for (const h of [...STING_HITS, ...stingRoll(seeded(2))]) expect(h.at).toBeLessThan(STING_LEN)
   })
   it('plays the start song 50% louder than the cleared song', () => {
     expect(SONG_LEVEL.start / SONG_LEVEL.cleared).toBeCloseTo(1.5)
