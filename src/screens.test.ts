@@ -10,6 +10,7 @@ import {
   newScreen,
   newTotals,
   pressStart,
+  screensOn,
   screenUp,
   setLivesLost,
   showScreen,
@@ -160,5 +161,25 @@ describe('clock', () => {
     [3600, '60:00'],
   ])('formats %s as %s', (n, text) => {
     expect(clock(n)).toBe(text)
+  })
+})
+
+describe('screensOn', () => {
+  it('is on by default', () => {
+    expect(screensOn(undefined, false, false)).toBe(true)
+  })
+  it('is off with manual or ff', () => {
+    expect(screensOn(undefined, true, false)).toBe(false)
+    expect(screensOn(undefined, false, true)).toBe(false)
+  })
+  it('screens=1 forces it on', () => {
+    expect(screensOn('1', true, true)).toBe(true)
+  })
+  it('screens=0 forces it off', () => {
+    expect(screensOn('0', false, false)).toBe(false)
+  })
+  it('ignores other values', () => {
+    expect(screensOn('x', false, false)).toBe(true)
+    expect(screensOn('x', true, false)).toBe(false)
   })
 })

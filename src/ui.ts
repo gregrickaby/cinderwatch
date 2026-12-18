@@ -13,6 +13,7 @@ import {
   upgradeTower,
 } from './game'
 import { challengeText } from './challenge'
+import { SCREEN, pressStart, screenUp } from './screens'
 import { PX } from './pixelfont'
 import { AU } from './audio'
 import { CAM } from './cam-state'
@@ -425,6 +426,7 @@ export const UI = (() => {
     window.addEventListener('keydown', (e) => {
       if (modalOpen()) {
         U.keys.clear()
+        if (screenUp(SCREEN)) audioGesture()
         if (!e.repeat || e.key.startsWith('Arrow'))
           handleModalKey(e.key, e.ctrlKey || e.metaKey || e.altKey)
         e.preventDefault()
@@ -801,11 +803,20 @@ export const UI = (() => {
         gp = p
         break
       }
-    if (!gp || !G.B || G.phase !== 'play' || modalOpen()) return
+    if (!gp || !G.B) return
     const st = U.gp,
       b = (i: number) => !!(gp.buttons[i] && gp.buttons[i].pressed),
       was = (i: number) => !!st.prev[i],
       hit = (i: number) => b(i) && !was(i)
+    if (screenUp(SCREEN)) {
+      if (hit(0)) {
+        audioGesture()
+        if (pressStart(SCREEN)) sfx('uiClick', CAM.x, CAM.z, 0.8)
+      }
+      for (let i = 0; i < 16; i++) st.prev[i] = b(i)
+      return
+    }
+    if (G.phase !== 'play' || modalOpen()) return
     let ax =
         (Math.abs(gp.axes[0]!) > 0.5 ? Math.sign(gp.axes[0]!) : 0) +
         (b(15) ? 1 : 0) -
@@ -894,7 +905,8 @@ export const UI = (() => {
     U.hurt = Math.max(0, U.hurt - dt * 1.6)
     U.goldBump = Math.max(0, U.goldBump - dt * 5)
     U.deny = Math.max(0, U.deny - dt * 3)
-    U.titleT += dt
+    if (CHALLENGE && screenUp(SCREEN) && SCREEN.kind === 'start') challengeShown = true
+    if (!screenUp(SCREEN)) U.titleT += dt
     if (!challengeShown && U.titleT >= 7 && CHALLENGE && !U.msg) {
       challengeShown = true
       U.banner(challengeText(CHALLENGE), 5, false)
@@ -1072,6 +1084,7 @@ export const UI = (() => {
       tw,
       over,
       click: () => sfx('uiClick', CAM.x, CAM.z, 0.8),
+      challenge: CHALLENGE ? challengeText(CHALLENGE).toUpperCase() : '',
     }
     if (overScreenUp()) {
       c.clearRect(0, 0, W, H)

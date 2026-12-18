@@ -12,6 +12,14 @@ export function newScreen(): Screen {
   return { kind: 'none', t: 0, done: false }
 }
 
+export const SCREEN: Screen = newScreen()
+
+export function screensOn(flag: string | undefined, manual: boolean, ff: boolean): boolean {
+  if (flag === '1') return true
+  if (flag === '0') return false
+  return !manual && !ff
+}
+
 export function showScreen(s: Screen, kind: 'start' | 'cleared'): void {
   s.kind = kind
   s.t = 0

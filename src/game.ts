@@ -21,6 +21,7 @@ import {
 } from './waves'
 import { UI } from './ui'
 import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
+import { SCREEN, screenUp } from './screens'
 import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
@@ -64,7 +65,7 @@ export function updateWaves(dt: number) {
       UI.banner(beatenText(CHALLENGE!), 4, false)
     }
   }
-  if (G.phase !== 'play') return
+  if (G.phase !== 'play' || screenUp(SCREEN)) return
   if (G.spawning) {
     G.waveT += dt
     while (G.queue.length && G.queue[0]!.t <= G.waveT) {
@@ -180,7 +181,7 @@ export function sellTower(t: Tower | null | undefined) {
 
 export const AI = { think: 0.15, wait: 0, last: '' }
 export function aiThink(dt: number) {
-  if (G.phase !== 'play' || UI.playerActive()) return
+  if (G.phase !== 'play' || UI.playerActive() || screenUp(SCREEN)) return
   AI.think -= dt
   if (AI.think > 0) return
   AI.think = 0.5
