@@ -42,8 +42,19 @@ const ORIGINS = [
 ]
 const MAX_BODY = 200
 
-function headers(request, extra = {}) {
-  const h = {
+export interface D1Statement {
+  bind(...args: unknown[]): D1Statement
+  run(): Promise<unknown>
+  all(): Promise<{ results: Array<Record<string, unknown>> }>
+}
+
+export interface Env {
+  DB: { prepare(sql: string): D1Statement }
+  POST_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> }
+}
+
+function headers(request: Request, extra: Record<string, string> = {}) {
+  const h: Record<string, string> = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
     ...extra,
@@ -56,18 +67,18 @@ function headers(request, extra = {}) {
   return h
 }
 
-function json(request, status, body) {
+function json(request: Request, status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: headers(request) })
 }
 
-async function board(env) {
+async function board(env: Env) {
   const { results } = await env.DB.prepare(
     'SELECT name, wave FROM scores ORDER BY wave DESC, id ASC LIMIT 10',
   ).all()
   return { scores: results.map((r) => ({ name: r.name, wave: r.wave })) }
 }
 
-async function readBody(request) {
+async function readBody(request: Request): Promise<Record<string, unknown> | null> {
   const text = await request.text()
   if (text.length > MAX_BODY || new TextEncoder().encode(text).length > MAX_BODY) return null
   try {
@@ -78,7 +89,7 @@ async function readBody(request) {
   }
 }
 
-async function post(request, env) {
+async function post(request: Request, env: Env) {
   const ip = request.headers.get('CF-Connecting-IP') ?? ''
   const { success } = await env.POST_LIMIT.limit({ key: ip })
   if (!success) return json(request, 429, { error: 'Too many tries. Wait a minute.' })
@@ -96,7 +107,7 @@ async function post(request, env) {
   if (BLOCKED.includes(name)) return json(request, 400, { error: 'That name is not allowed.' })
 
   const wave = data.wave
-  if (!Number.isInteger(wave) || wave < 1 || wave > 500) {
+  if (typeof wave !== 'number' || !Number.isInteger(wave) || wave < 1 || wave > 500) {
     return json(request, 400, { error: 'Wave must be 1 to 500.' })
   }
 
@@ -110,7 +121,7 @@ async function post(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request: Request, env: Env) {
     const url = new URL(request.url)
     if (url.pathname !== '/scores') return json(request, 404, { error: 'Not found.' })
     if (request.method === 'OPTIONS') {
