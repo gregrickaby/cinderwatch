@@ -34,7 +34,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 
 ## Review
 
-Local reviews and the GitHub review both follow [docs/review.md](docs/review.md). The review (`.github/workflows/claude-code-review.yml`) runs when a PR opens, gets a push, reopens or leaves draft. It is skipped for Dependabot, forks, drafts and docs-only PRs. Its check fails when no review was posted, as on a PR that edits that workflow. `.github/workflows/claude.yml` answers `@claude` in issues and PR comments. Both use the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+Local reviews and the GitHub review both follow [docs/review.md](docs/review.md). The review (`.github/workflows/claude-code-review.yml`) runs when a PR opens, gets a push, reopens or leaves draft. It is skipped for Dependabot, forks and drafts. Docs-only PRs are reviewed too. Its check fails when no review was posted, as on a PR that edits that workflow. `.github/workflows/claude.yml` answers `@claude` in issues and PR comments. Both use the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 - Mobile and touch paths must behave exactly as before unless the slice says otherwise.
 - The AI commander must still play a full run headless.
