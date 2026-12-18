@@ -9,12 +9,8 @@ export interface CdpRemoteObject {
   description?: string
 }
 
-export interface CdpException {
-  description: string
-}
-
 export interface CdpExceptionDetails {
-  exception: CdpException
+  exception?: CdpRemoteObject
   text: string
   lineNumber: number
 }

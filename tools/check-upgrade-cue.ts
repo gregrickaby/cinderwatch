@@ -93,7 +93,7 @@ async function run(hash: string, size: string) {
         awaitPromise: true,
       })
       if (r.result!.exceptionDetails)
-        throw new Error(r.result!.exceptionDetails!.exception.description.slice(0, 300))
+        throw new Error(r.result!.exceptionDetails!.exception!.description!.slice(0, 300))
       return r.result!.result.value
     }
     await send('Runtime.enable')

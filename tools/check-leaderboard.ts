@@ -143,7 +143,7 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
         awaitPromise: true,
       })
       if (r.result!.exceptionDetails)
-        throw new Error(r.result!.exceptionDetails!.exception.description.slice(0, 300))
+        throw new Error(r.result!.exceptionDetails!.exception!.description!.slice(0, 300))
       return r.result!.result.value
     }
     await send('Runtime.enable')

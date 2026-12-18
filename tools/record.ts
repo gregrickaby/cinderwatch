@@ -119,7 +119,7 @@ const PAGE = `(() => {
       awaitPromise: true,
     })
     if (r.result!.exceptionDetails)
-      throw new Error(r.result!.exceptionDetails!.exception.description)
+      throw new Error(r.result!.exceptionDetails!.exception!.description!)
     return r.result!.result.value
   }
   await send('Runtime.enable')

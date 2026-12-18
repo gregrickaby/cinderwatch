@@ -132,7 +132,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
           r.result!.result.value !== undefined
             ? r.result!.result.value
             : r.result!.exceptionDetails
-              ? r.result!.exceptionDetails!.exception.description
+              ? r.result!.exceptionDetails!.exception!.description!
               : r.result!.result.description,
         ).slice(0, 1500),
       )
