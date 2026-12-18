@@ -25,4 +25,4 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
-      - run: node tools/check-dist.js
+      - run: node tools/check-dist.ts

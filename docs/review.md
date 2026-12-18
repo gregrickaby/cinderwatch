@@ -24,7 +24,7 @@ Go through the whole list before you decide there is nothing to say.
 - **Security:** unvalidated input to the Worker, injection, secrets in code, logs, or the built file, and workflow changes that widen permissions or run untrusted input.
 - **Game rules:** mobile and touch paths that behave differently, desktop-only behavior outside `isDesktop()`, an AI commander that no longer plays a full run headless, and seeded runs that stop being deterministic (a `Math.random()` where the seeded generator from `makeRng` belongs).
 - **Build:** a change that makes `dist/index.html` more than one self-contained file, such as a script, stylesheet or import loaded from a URL.
-- **Worker:** `worker/index.js` must check every field it stores: the name is 3 letters A to Z and not in `BLOCKED`, the wave is an integer from 1 to 500, and the table keeps 10 rows. The client list in `src/` and `BLOCKED` must match.
+- **Worker:** `worker/index.ts` must check every field it stores: the name is 3 letters A to Z and not in `BLOCKED`, the wave is an integer from 1 to 500, and the table keeps 10 rows. The client list in `src/` and `BLOCKED` must match.
 - **Performance:** allocations inside per-frame code, and three.js geometries, materials, textures or render targets that are created and never disposed.
 - **Look:** new UI that is not drawn on the HUD canvas with the `PX` font and `plate()`.
 - **Design:** duplicates of a helper the repo has, code that could be shorter with the same behavior, names that mislead, and choices that cost more later.
