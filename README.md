@@ -6,7 +6,7 @@ An AI commander starts defending the keep's beacon as soon as the page loads. Cl
 
 **[Play it in your browser](https://gregrickaby.github.io/cinderwatch/)** or [watch 20 seconds of gameplay](https://gregrickaby.github.io/cinderwatch/media/gameplay-20s.mp4).
 
-![A bone giant falls apart between the towers](media/screenshot.jpg)
+![Archer and bombard towers fight a Bone Giant on Ashen Pass, with the beacon tower burning at the top right](media/screenshot.jpg)
 
 ## The game
 
@@ -14,21 +14,27 @@ An AI commander starts defending the keep's beacon as soon as the page loads. Cl
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
 - Every seventh wave is a boss. After it the battlefield crumbles, and a new one with a different road rises in the next of five lands.
 - The game has no end. Reach the top 10 and you can put three letters on the shared leaderboard. It stores only those letters and the wave you reached.
+- After a defeat, Share score sends a link with your initials and wave, and Invite sends a plain link to the game. Where the browser has no share sheet, the link is copied. Anyone who opens a challenge link sees the wave to beat, and the game says so when they pass it.
+
+![The game over screen with the leaderboard and the Play again, Share score and Invite buttons](media/game-over.jpg)
+
+![The leaderboard panel with ten ranked rows of initials and waves](media/leaderboard.jpg)
 
 ![Frostfall, Mirefen, Emberscar and Duskmesa](media/biomes.jpg)
 
 ## Controls
 
-| Action                        | Mouse and keyboard                               | Touch                        |
-| ----------------------------- | ------------------------------------------------ | ---------------------------- |
-| Build                         | Click an empty pad, or `1` to `4`                | Tap an empty pad             |
-| Upgrade or sell               | Click a tower, or `U` to upgrade and `X` to sell | Tap a tower                  |
-| Call the next wave early      | `Space`                                          | Tap the wave plate           |
-| Take command, or hand it back | `C`, or click the commander plate                | Tap the commander plate      |
-| Move the view                 | Drag, arrow keys or `W` `A` `S` `D`              | Drag                         |
-| Zoom                          | Wheel, `+` and `-`, or double-click              | Pinch, or double-tap         |
-| Reset the view                | `F` or `0`                                       | Follow the fight             |
-| Pause, speed, mute            | `P`, `Tab`, `M`                                  | The buttons along the bottom |
+| Action                                 | Mouse and keyboard                               | Touch                        |
+| -------------------------------------- | ------------------------------------------------ | ---------------------------- |
+| Build                                  | Click an empty pad, or `1` to `4`                | Tap an empty pad             |
+| Upgrade or sell                        | Click a tower, or `U` to upgrade and `X` to sell | Tap a tower                  |
+| Call the next wave early               | `Space`                                          | Tap the wave plate           |
+| Take command, or hand it back          | `C`, or click the commander plate                | Tap the commander plate      |
+| Move the view                          | Drag, arrow keys or `W` `A` `S` `D`              | Drag                         |
+| Zoom                                   | Wheel, `+` and `-`, or double-click              | Pinch, or double-tap         |
+| Reset the view                         | `F` or `0`                                       | Follow the fight             |
+| Pause, speed, mute                     | `P`, `Tab`, `M`                                  | The buttons along the bottom |
+| Share score, invite (game over screen) | `S`, `I`                                         | The buttons on the screen    |
 
 With a gamepad, the stick or D-pad selects a pad, A confirms, B closes, X upgrades and Y calls the next wave. This has not been tested on real hardware.
 
