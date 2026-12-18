@@ -27,7 +27,7 @@ The game already plays well on touch screens. The app does what a browser would 
 | Background | The game, its music and its timers stop while the app is not on screen, and pick up where they were. |
 | Notch and camera hole | The game is kept out from under them. |
 | Saved settings | Best wave and the mute setting are kept, as in the browser. |
-| Offline | The page is served from inside the APK. The app asks for no internet permission; the only permission is vibration, for the short taps on touch. |
+| Offline | The page is served from inside the APK. The app asks for no internet permission, so the leaderboard is unavailable. The only permission is vibration, for the short taps on touch. |
 
 Gamepads, keyboards and mice connected to the phone work as they do in the browser.
 

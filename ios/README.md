@@ -24,7 +24,7 @@ To try it without a device, unzip `cinderwatch-simulator.zip` from the workflow 
 | Notch and Dynamic Island | The game lays itself out around them, as it does in Safari. |
 | Haptics | The short vibration taps the game uses on touch screens become light haptic taps (Safari has no vibration). |
 | Saved settings | Best wave and the mute setting are kept. The page is served from the app on its own fixed origin, so they survive restarts. |
-| Offline | The page is served from inside the app, which makes no network requests. Links out of the game open in Safari. |
+| Offline | The page is served from inside the app. Only the leaderboard uses the network. Links out of the game open in Safari. |
 
 Game controllers and keyboards connected to the device work as they do in Safari.
 
