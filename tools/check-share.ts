@@ -121,6 +121,7 @@ const STUB = `(() => {
       const b = JSON.parse(o.body)
       window.__posts.push(b)
       if (window.__holdPost) await new Promise((r) => (window.__release = r))
+      if (window.__failPost) return new Response('{}', { status: 500 })
       return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
     }
     return new Response(JSON.stringify({ scores: board }), { status: 200 })
@@ -762,6 +763,38 @@ async function bannerCase(
       return f
     }),
   )
+  for (const fail of [false, true])
+    add(
+      fail ? 'late failed save in the picker' : 'late save in the picker',
+      await run('desk=1&k=1', 1487, 812, async (a) => {
+        const f: string[] = []
+        await toBoard(a, 'entry')
+        await a.ev('window.__holdPost = true')
+        if (fail) await a.ev('window.__failPost = true')
+        await setLetters(a, 'AAB')
+        await a.tap('lb-save')
+        if (!(await a.state()).sending) return ['the save was not pending']
+        await a.tap('lb-skip')
+        await fresh(a, { share: 'ok', copy: 'ok' })
+        await a.tap('lb-share')
+        if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
+        await a.key('ArrowUp')
+        const before = (await a.state()).name
+        await a.ev('window.__holdPost = false; window.__release()')
+        await sleep(300)
+        await a.tick(2)
+        const s = await a.state()
+        if (s.mode !== 'share') f.push('a late save changed the picker, mode ' + s.mode)
+        if (s.msg) f.push('a late save wrote into the picker: ' + s.msg)
+        if (s.name !== before) f.push('picker letters changed from ' + before + ' to ' + s.name)
+        if (s.sending) f.push('sending stayed set')
+        await a.key('Enter')
+        const sh = await a.shares()
+        if (sh.length !== 1 || !sh[0]!.url.includes('#vs=' + before + '-'))
+          f.push('the picker shared ' + JSON.stringify(sh.map((x) => x.url)) + ', wanted ' + before)
+        return f
+      }),
+    )
   add(
     'late save',
     await run('desk=1&k=1', 1487, 812, async (a) => {

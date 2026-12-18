@@ -189,13 +189,13 @@ async function save() {
   if (run !== entryRun) return
   sending = false
   if (!res.ok) {
-    msg = res.reason
+    if (mode === 'entry') msg = res.reason
     return
   }
   board = res.board
   mine = { name: checked.name, wave }
   savedName = checked.name
-  mode = 'board'
+  if (mode === 'entry') mode = 'board'
 }
 
 function skip() {
