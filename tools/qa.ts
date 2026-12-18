@@ -42,6 +42,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const)
 function runCheck(name: string, url: string): Promise<string | null> {
   return new Promise((resolve) => {
     let out = ''
+    let stdout = ''
     const child = spawn(process.execPath, [path.join(DIR, `check-${name}.ts`)], {
       env: { ...process.env, URL: url },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -54,7 +55,10 @@ function runCheck(name: string, url: string): Promise<string | null> {
       child.kill('SIGTERM')
       hard = setTimeout(() => child.kill('SIGKILL'), 5000)
     }, LIMIT * 1000)
-    child.stdout.on('data', (d) => (out += d))
+    child.stdout.on('data', (d) => {
+      stdout += d
+      out += d
+    })
     child.stderr.on('data', (d) => (out += d))
     child.on('error', (e) => {
       clearTimeout(soft)
@@ -66,7 +70,7 @@ function runCheck(name: string, url: string): Promise<string | null> {
       running = null
       if (timedOut) return resolve(`${name}: timed out after ${LIMIT}s`)
       const text = out.trim().replace(/\s*\n\s*/g, ' | ')
-      if (code === 0 && text === 'ok') return resolve(null)
+      if (code === 0 && stdout.trim() === 'ok') return resolve(null)
       const how = signal ? `killed by ${signal}` : `exit ${code}`
       resolve(`${name}: ${text ? text.slice(0, 1500) : 'no output'} (${how})`)
     })
