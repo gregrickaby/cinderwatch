@@ -6,7 +6,7 @@ import {
   validateName,
   type Entry,
 } from './leaderboard'
-import { rowsFor, statusFor } from './leaderboard-rows'
+import { ordinal, rowsFor, statusFor } from './leaderboard-rows'
 import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from './initials'
 import { PX } from './pixelfont'
 import type { PlateOpts, PxOpts, UiRect } from './types'
@@ -32,7 +32,7 @@ type Mode = 'none' | 'entry' | 'board'
 
 export const FADE_START = 2
 export const SCREEN_AT = 3
-const FADE_ALPHA = 0.85
+const FADE_ALPHA = 0.9
 
 let board: Entry[] | null = null
 let mode: Mode = 'none'
@@ -48,6 +48,7 @@ let fetchDone = false
 let result = ''
 let fadeT = 0
 let playAgain = false
+let qualified = false
 
 export function boardLoaded() {
   return board !== null
@@ -75,7 +76,7 @@ export function lbState() {
     msg,
     sending,
     blink: blinkOn(),
-    rows: board ? rowsFor(board) : null,
+    rows: board ? rowsFor(board).map((r) => ({ ...r, label: ordinal(r.rank) })) : null,
   }
 }
 
@@ -101,6 +102,7 @@ export function beginOver(wave: number, label: string) {
   screenShown = false
   mode = 'none'
   mine = null
+  qualified = false
   playAgain = false
   fadeT = 0
   fetchDone = board !== null
@@ -125,7 +127,8 @@ export function overTick(t: number) {
   fadeT = t
   if (screenShown || t < SCREEN_AT || !fetchDone) return
   screenShown = true
-  if (board && makesTopTen(board, formWave)) {
+  qualified = !!board && makesTopTen(board, formWave)
+  if (qualified) {
     initials = newInitials()
     msg = ''
     mode = 'entry'
@@ -212,243 +215,363 @@ export function drawBoardButton(h: HudDraw, x: number, y: number): UiRect {
   return { id: 'lb', x, y, w, h: bh, hot, fn: openBoard, hud: true }
 }
 
-function arrow(
-  h: HudDraw,
-  cx: number,
-  y: number,
-  w: number,
-  rows: number,
-  up: boolean,
-  col: string,
-) {
-  const s = h.s,
-    step = 2 * s
-  h.c.fillStyle = col
-  for (let i = 0; i < rows; i++) {
-    const rw = Math.max(2 * s, Math.round((w * (i + 1)) / rows)),
-      row = up ? i : rows - 1 - i
-    h.c.fillRect(Math.round(cx - rw / 2), y + row * step, rw, step)
-  }
-}
+const EMBER_D = '#7a2a14'
+const YEL = '#ffe2a0'
+const BTN_BG = '#181b26'
+const BTN_HOT = '#262b3b'
+const RANK_COLS = ['amber', 'tx', 'ember', 'cold', 'ok', 'tx', 'amber', 'ember', 'cold', 'ok']
 
-interface Block {
-  w: number
-  h: number
-  draw: (cx: number, y: number) => void
+type Kind = 'primary' | 'normal' | 'quiet'
+
+interface Plan {
+  end: number
+  ok: boolean
+  draw: () => void
 }
 
 export function drawModal(h: HudDraw): UiRect[] | null {
   if (mode === 'none' && !overActive) return null
   sound = h.click
-  const { c, s, W, H } = h,
+  const { c, W, H } = h,
     colr = h.colr as Record<string, string>,
     amber = colr.amber!,
     dim = colr.dim!,
     tx = colr.tx!,
     ember = colr.ember!,
-    bdHi = colr.bdHi!,
-    bg2 = colr.bg2!,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    hB = LH + pad * 2 - s,
-    rects: UiRect[] = [],
-    [iL, iT, iR, iB] = h.safe as [number, number, number, number]
-  const backdrop: UiRect = { id: 'lb-backdrop', x: 0, y: 0, w: W, h: H, fn: () => {}, hud: true }
-  const a = overActive ? FADE_ALPHA * sat(fadeT - FADE_START) : 0.6
-  c.fillStyle = 'rgba(2,3,8,' + a + ')'
+    dark = colr.dark!,
+    a = overActive ? FADE_ALPHA * sat(fadeT - FADE_START) : 0.9
+  c.clearRect(0, 0, W, H)
+  c.fillStyle = 'rgba(9,11,17,' + a + ')'
   c.fillRect(0, 0, W, H)
+  const backdrop: UiRect = { id: 'lb-backdrop', x: 0, y: 0, w: W, h: H, fn: () => {}, hud: true }
   if (mode === 'none') return [backdrop]
 
-  const availW = W - iL - iR - 8 * s,
-    availH = H - iT - iB - 8 * s
-  const mk = (id: string, x: number, y: number, w: number, bh: number, fn: () => void) => {
-    const hot = h.over(x, y, w, bh)
-    rects.push({ id, x, y, w, h: bh, hot, fn, hud: true })
-    return hot
+  const k = Math.max(1, Math.round(h.dpr)),
+    [iL, iT, iR, iB] = h.safe as [number, number, number, number],
+    left = iL / k,
+    right = (W - iR) / k,
+    top0 = iT / k,
+    bot = (H - iB) / k,
+    cx = Math.round((left + right) / 2),
+    aw = right - left,
+    phone = aw < 600,
+    minU = h.touch ? Math.ceil((44 * h.dpr) / k) : 0,
+    rects: UiRect[] = [],
+    X = (n: number) => Math.round(n * k)
+  const T = (str: string, x: number, y: number, sc: number, col: string, o: PxOpts = {}) =>
+    PX.text(c, str, X(x), X(y), sc * k, col, o)
+  const fill = (x: number, y: number, w: number, hh: number, col: string) => {
+    c.fillStyle = col
+    c.fillRect(X(x), X(y), X(w), X(hh))
   }
-  const fit = (str: string, sc: number) => {
-    while (sc > s && PX.measure(str) * sc + pad * 4 > availW) sc--
+  const mw = (str: string, sc: number) => PX.measure(str) * sc
+  const fit = (str: string, sc: number, max: number) => {
+    while (sc > 1 && mw(str, sc) > max) sc--
     return sc
   }
-  const blocks: Block[] = []
-  const gap = (n: number) => blocks.push({ w: 0, h: n * s, draw: () => {} })
-  const big = (str: string, sc: number, col: string) => {
-    sc = fit(str, sc)
-    blocks.push({
-      w: PX.measure(str) * sc,
-      h: PX.LINE * sc,
-      draw: (cx, y) => PX.text(c, str, cx, y, sc, col, { align: 'c' }),
-    })
+  const icon = (name: string, x: number, y: number, sc: number, flip = false, al = 1) => {
+    const ih = (PX.iconSize(name)[1] ?? 0) * sc * k,
+      iy = X(y)
+    c.save()
+    if (flip) {
+      c.translate(0, 2 * iy + ih)
+      c.scale(1, -1)
+    }
+    PX.icon(c, name, X(x), iy, sc * k, al)
+    c.restore()
   }
-  const line = (str: string, col: string) =>
-    blocks.push({ w: h.tw(str), h: LH, draw: (cx, y) => h.text(str, cx, y, col, { align: 'c' }) })
-  const buttons = (list: [string, string, () => void, boolean][]) => {
-    const per = Math.max(...list.map((b) => h.tw(b[1]))) + pad * 4
-    if (list.length > 1 && list.length * per + (list.length - 1) * 4 * s + pad * 4 > availW) {
-      list.forEach((b, k) => {
-        if (k) gap(2)
-        buttons([b])
+  const mk = (id: string, x: number, y: number, w: number, hh: number, fn: () => void) => {
+    const r = { x: X(x), y: X(y), w: X(w), h: X(hh) },
+      hot = h.over(r.x, r.y, r.w, r.h)
+    rects.push({ id, ...r, hot, fn, hud: true })
+    return hot
+  }
+  const box = (x: number, y: number, w: number, hh: number, bd: string, bg: string) => {
+    fill(x + 2, y + 2, w - 4, hh - 4, bg)
+    fill(x + 2, y, w - 4, 2, bd)
+    fill(x + 2, y + hh - 2, w - 4, 2, bd)
+    fill(x, y + 2, 2, hh - 4, bd)
+    fill(x + w - 2, y + 2, 2, hh - 4, bd)
+  }
+  const button = (
+    id: string,
+    x: number,
+    y: number,
+    w: number,
+    hh: number,
+    label: string,
+    sc: number,
+    kind: Kind,
+    fn: () => void,
+  ) => {
+    const hot = mk(id, x, y, w, hh, () => {
+      h.click()
+      fn()
+    })
+    const bd = kind === 'primary' ? YEL : kind === 'normal' ? amber : colr.bd!,
+      bg = hot ? (kind === 'primary' ? YEL : BTN_HOT) : kind === 'primary' ? amber : BTN_BG,
+      col = kind === 'primary' ? dark : kind === 'normal' ? tx : dim
+    box(x, y, w, hh, bd, bg)
+    T(label, x + w / 2, y + (hh - 7 * sc) / 2, sc, col, { align: 'c' })
+  }
+  const pick = (build: (t: number) => Plan) => {
+    let p = build(0)
+    if (!p.ok) p = build(1)
+    p.draw()
+  }
+
+  const entry = mode === 'entry',
+    wave = formWave,
+    bh = Math.max(phone ? 48 : 40, minU),
+    by = phone ? bot - 20 - bh - 56 : Math.floor(bot) - 28 - bh,
+    px = phone ? Math.round(left + 16) : cx - 110,
+    pw = phone ? Math.round(aw - 32) : 220,
+    psc = phone ? 3 : 2
+  const bottomTop = entry ? by - (phone ? 16 : 20) : by - (phone ? 40 : 57)
+  const play = () => {
+    if (overActive)
+      button('lb-play', px, by, pw, bh, 'PLAY AGAIN', psc, entry ? 'normal' : 'primary', restart)
+    else button('lb-close', px, by, pw, bh, 'CLOSE', psc, 'primary', closeModal)
+    if (overActive && !entry && blinkOn()) {
+      const sc = phone ? 2 : 3,
+        t = 'LIGHT THE BEACON',
+        w = mw(t, sc),
+        y = by - (phone ? 26 : 41),
+        fy = y - Math.round(1.5 * sc)
+      T(t, cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
+      icon('flame', cx - w / 2 - 12 - 8 * sc, fy, sc)
+      icon('flame', cx + w / 2 + 12, fy, sc)
+    }
+  }
+  const resLine = (y: number, str: string, sc: number, col: string) =>
+    T(str, cx, y, fit(str, sc, aw - 32), col, { align: 'c' })
+  const gameOver = (y: number, sc: number) =>
+    T('GAME OVER', cx, y, fit('GAME OVER', sc, aw - 24), ember, { align: 'c', shadow: EMBER_D })
+
+  const lettersBlock = (
+    y: number,
+    sp: number,
+    ls: number,
+    cs: number,
+    gUL: number,
+    gLU: number,
+    gUD: number,
+  ) => {
+    const ch = 5 * cs,
+      yL = y + ch + gUL,
+      yUn = yL + 7 * ls + gLU,
+      yD = yUn + 6 + gUD,
+      zw = sp - 8
+    for (let i = 0; i < NAME_LENGTH; i++) {
+      const lx = cx + (i - 1) * sp,
+        sel = i === initials.cursor,
+        zx = lx - zw / 2,
+        upTop = Math.min(y - 6, yL - 1 - Math.max(minU, ch + gUL + 5)),
+        dnTop = yD - gUD,
+        dnH = Math.max(minU, ch + gUD + 8)
+      const step = (d: number) => () => {
+        initials = cycleLetter(selectLetter(initials, i), d)
+        h.click()
+      }
+      const hu = mk('lb-up' + i, zx, upTop, zw, yL - upTop, step(1)),
+        hd = mk('lb-down' + i, zx, dnTop, zw, dnH, step(-1))
+      mk('lb-letter' + i, zx, yL, zw, dnTop - yL, () => {
+        initials = selectLetter(initials, i)
+        h.click()
+      })
+      const cw = 7 * cs,
+        al = sel ? 1 : 0.5
+      icon(sel || hu ? 'chevLit' : 'chevDim', lx - cw / 2, y, cs, false, hu ? 1 : al)
+      icon(sel || hd ? 'chevLit' : 'chevDim', lx - cw / 2, yD, cs, true, hd ? 1 : al)
+      if (!sel || blinkOn())
+        T(String.fromCharCode(65 + initials.letters[i]!), lx, yL, ls, sel ? amber : tx, {
+          align: 'c',
+          shadow: sel ? EMBER_D : '#000',
+        })
+      const lw = 5 * ls
+      fill(lx - lw / 2, yUn + (sel ? 0 : 3), lw, sel ? 6 : 3, sel ? amber : colr.bd!)
+    }
+    return { end: yD + ch, yD }
+  }
+
+  const drawTable = (
+    L: number,
+    R: number,
+    y0: number,
+    y1: number,
+    sc: number,
+    pad: number,
+    rankR: number,
+    nameX: number,
+    dl: number,
+  ) => {
+    const status = statusFor(board),
+      rows = status === 'ok' ? rowsFor(board!) : []
+    if (status !== 'ok') {
+      T(status === 'offline' ? 'LEADERBOARD UNAVAILABLE' : 'NO SCORES YET', cx, y0 + 12, 2, dim, {
+        align: 'c',
       })
       return
     }
-    const bw = Math.max(...list.map((b) => h.tw(b[1]))) + pad * 4,
-      n = list.length
-    blocks.push({
-      w: n * bw + (n - 1) * 4 * s,
-      h: hB,
-      draw: (cx, y) => {
-        list.forEach(([id, label, fn, primary], k) => {
-          const x = Math.round(cx - (n * bw + (n - 1) * 4 * s) / 2 + k * (bw + 4 * s)),
-            hot = mk(id, x, y, bw, hB, () => {
-              h.click()
-              fn()
-            })
-          h.plate(x, y, bw, hB, hot ? { bd: bdHi, bg: bg2 } : primary ? { bd: bdHi } : {})
-          h.text(label, x + Math.round((bw - h.tw(label)) / 2), y + pad - s, primary ? amber : tx)
-        })
-      },
-    })
-  }
-
-  if (overActive) {
-    big('GAME OVER', 4 * s, ember)
-    gap(3)
-    line(result, dim)
-    gap(2)
-    big('Wave ' + formWave, 3 * s, amber)
-    gap(4)
-  }
-  if (mode === 'entry') {
-    big('You made the top 10', 2 * s, '#ffd9a8')
-    gap(3)
-    const minHit = h.touch ? Math.ceil(44 * h.dpr) : 0,
-      bs = 3 * s,
-      cw = Math.max(5 * bs + 8 * s, minHit),
-      ch = Math.max(PX.CAP * bs + 6 * s, minHit),
-      cgap = h.touch ? 0 : 3 * s,
-      aw = cw - 2 * s,
-      arows = Math.max(2, Math.floor(aw / (4 * s))),
-      az = Math.max((arows * 2 + 5) * s, minHit),
-      rowW = NAME_LENGTH * cw + (NAME_LENGTH - 1) * cgap
-    blocks.push({
-      w: rowW,
-      h: az * 2 + ch,
-      draw: (cx, y) => {
-        const x0 = Math.round(cx - rowW / 2)
-        for (let i = 0; i < NAME_LENGTH; i++) {
-          const x = x0 + i * (cw + cgap),
-            mid = x + cw / 2,
-            on = i === initials.cursor,
-            col = on ? amber : dim,
-            lit = on ? (blinkOn() ? amber : dim) : tx
-          const step = (d: number) => () => {
-            initials = cycleLetter(selectLetter(initials, i), d)
-            h.click()
-          }
-          const hu = mk('lb-up' + i, x, y, cw, az, step(1))
-          const hd = mk('lb-down' + i, x, y + az + ch, cw, az, step(-1))
-          const hl = mk('lb-letter' + i, x, y + az, cw, ch, () => {
-            initials = selectLetter(initials, i)
-            h.click()
-          })
-          arrow(h, mid, y + Math.round((az - arows * 2 * s) / 2), aw, arows, true, hu ? ember : col)
-          h.plate(x, y + az, cw, ch, on ? { bd: bdHi, bg: bg2 } : hl ? { bd: '#8a6a3a' } : {})
-          const letter = String.fromCharCode(65 + initials.letters[i]!)
-          PX.text(
-            c,
-            letter,
-            Math.round(mid - (PX.measure(letter) * bs) / 2),
-            y + az + Math.round((ch - PX.CAP * bs) / 2),
-            bs,
-            lit,
-          )
-          arrow(
-            h,
-            mid,
-            y + az + ch + Math.round((az - arows * 2 * s) / 2),
-            aw,
-            arows,
-            false,
-            hd ? ember : col,
-          )
+    const rh = Math.min(40, Math.floor((y1 - y0) / 11)),
+      maxW = String(Math.max(...rows.map((r) => r.wave))),
+      dr = mw(maxW, sc) + 3 * sc
+    let hi = -1
+    if (mine) hi = rows.findIndex((r) => r.name === mine!.name && r.wave === mine!.wave)
+    rows.forEach((r, i) => {
+      const y = y0 + i * rh,
+        ty = y + Math.round((rh - 7 * sc) / 2)
+      let col = colr[RANK_COLS[i]!]!,
+        dc = colr.bd!
+      if (i === hi) {
+        const bx = L - pad,
+          bw = R - L + 2 * pad
+        if (blinkOn()) {
+          fill(bx, y + 2, bw, rh - 4, amber)
+          col = dark
+          dc = dark
+        } else {
+          fill(bx, y + 2, bw, 3, amber)
+          fill(bx, y + rh - 5, bw, 3, amber)
+          fill(bx, y + 2, 3, rh - 4, amber)
+          fill(bx + bw - 3, y + 2, 3, rh - 4, amber)
+          col = amber
         }
-      },
+        if (!phone) {
+          const fy = y + Math.round((rh - 20) / 2)
+          icon('flame', bx - 28, fy, 2)
+          icon('flame', bx + bw + 12, fy, 2)
+        }
+      }
+      T(ordinal(r.rank), L + rankR, ty, sc, col, { align: 'r' })
+      T(r.name, L + nameX, ty, sc, col)
+      for (let dx = L + dl; dx < R - dr; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, dc)
+      T(String(r.wave), R, ty, sc, col, { align: 'r' })
     })
-    gap(3)
-    blocks.push({
-      w: h.tw('That name is not allowed.'),
-      h: LH,
-      draw: (cx, y) => h.text(msg || (sending ? 'Saving' : ''), cx, y, colr.red!, { align: 'c' }),
-    })
-    gap(3)
-    buttons([
-      ['lb-save', 'Save', () => void save(), true],
-      ['lb-skip', 'Skip', skip, false],
-    ])
-    gap(3)
-    const hints = h.touch
-      ? ['Tap the arrows to pick letters']
-      : ['Up and Down pick a letter', 'Left and Right move', 'Enter saves, Escape skips']
-    for (const l of hints) line(l, dim)
-  } else {
-    if (!overActive) {
-      big('Leaderboard', 2 * s, '#ffd9a8')
-      gap(4)
-    } else {
-      big('Leaderboard', s * 2, '#ffd9a8')
-      gap(3)
-    }
-    const status = statusFor(board),
-      rows = status === 'ok' ? rowsFor(board!) : [],
-      rankW = h.tw('00'),
-      nameW = h.tw('AAA'),
-      waveW = h.tw('Wave 000'),
-      colGap = 6 * s,
-      rowW = rankW + colGap + nameW + colGap * 2 + waveW,
-      step = LH + 2 * s
-    if (status !== 'ok')
-      line(status === 'offline' ? 'Leaderboard unavailable' : 'No scores yet.', dim)
-    else
-      blocks.push({
-        w: rowW,
-        h: step * rows.length - 2 * s,
-        draw: (cx, y) => {
-          const x0 = Math.round(cx - rowW / 2)
-          let hit = false
-          for (const r of rows) {
-            const you = !hit && !!mine && r.name === mine.name && r.wave === mine.wave && blinkOn()
-            if (you) hit = true
-            h.text(String(r.rank), x0 + rankW - h.tw(String(r.rank)), y, you ? amber : dim)
-            h.text(r.name, x0 + rankW + colGap, y, you ? amber : tx)
-            h.text('Wave ' + r.wave, x0 + rowW - h.tw('Wave ' + r.wave), y, amber)
-            y += step
-          }
-        },
-      })
-    gap(4)
-    if (overActive) buttons([['lb-play', 'Play again', restart, true]])
-    else buttons([['lb-close', 'Close', closeModal, true]])
-    if (overActive && !h.touch) {
-      gap(3)
-      line('Enter or Space plays again', dim)
+    const yy = y0 + rows.length * rh + 8
+    if (!overActive) return
+    if (mine && hi >= 0)
+      T('NEW HIGH SCORE! ' + ordinal(hi + 1) + ' PLACE', cx, yy + 4, 2, amber, { align: 'c' })
+    else if (!qualified) {
+      fill(L, yy - 4, R - L, 2, colr.bd!)
+      resLine(yy + 6, 'NOT IN THE TOP 10 · YOUR WAVE ' + wave, 2, tx)
     }
   }
 
-  let w = 0,
-    hh = pad * 2
-  for (const b of blocks) {
-    w = Math.max(w, b.w)
-    hh += b.h
-  }
-  w = Math.round(Math.min(w + pad * 4, availW))
-  const cx = Math.round((iL + W - iR) / 2),
-    px = Math.round(cx - w / 2),
-    py = Math.max(iT + 4 * s, Math.round((iT + H - iB) / 2 - Math.min(hh, availH) / 2))
-  h.plate(px, py, w, hh, { bd: bdHi })
-  let y = py + pad
-  for (const b of blocks) {
-    b.draw(cx, y)
-    y += b.h
+  if (entry) {
+    const buildEntry = (t: number): Plan => {
+      const g = t ? 0.55 : 1,
+        G = (n: number) => Math.round(n * g),
+        ops: (() => void)[] = []
+      let y = top0 + (t ? 12 : phone ? 44 : 48)
+      const put = (hgt: number, gap: number, f: (y: number) => void) => {
+        const yy = y
+        ops.push(() => f(yy))
+        y += hgt + gap
+      }
+      const sp = phone ? (t ? 90 : 100) : t ? 90 : 110,
+        ls = phone ? (t ? 8 : 10) : t ? 8 : 12,
+        cs = t ? 4 : 5,
+        wv = phone ? (t ? 3 : 4) : t ? 4 : 5
+      if (phone && !t) {
+        put(63, 17, (yy) => T('GAME', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
+        put(63, 27, (yy) => T('OVER', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
+      } else
+        put(7 * (phone ? 6 : t ? 8 : 14), G(phone ? 20 : 30), (yy) =>
+          gameOver(yy, phone ? 6 : t ? 8 : 14),
+        )
+      put(14, G(8), (yy) => resLine(yy, result, 2, dim))
+      put(7 * wv, G(phone ? 20 : 23), (yy) => T('WAVE ' + wave, cx, yy, wv, amber, { align: 'c' }))
+      put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
+        phone
+          ? resLine(yy, 'YOU MADE THE TOP 10!', 2, colr.ok!)
+          : T('YOU MADE THE TOP 10!', cx, yy, 3, colr.ok!, { align: 'c' }),
+      )
+      if (!phone) put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
+      let block = { end: 0, yD: 0 }
+      const hgt =
+        5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
+      put(hgt, G(phone ? 37 : 23), (yy) => {
+        block = lettersBlock(yy, sp, ls, cs, phone ? 25 : 13, phone ? 6 : 10, phone ? 26 : 10)
+        const m = msg || (sending ? 'Saving' : '')
+        if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
+      })
+      const sw = phone ? Math.floor((aw - 40) / 2) : 140
+      put(bh, G(24), (yy) => {
+        const x1 = phone ? Math.round(left + 16) : cx - 150,
+          x2 = phone ? Math.round(left + 24 + sw) : cx + 10
+        button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
+        button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
+      })
+      if (!h.touch && !phone)
+        put(14, 0, (yy) =>
+          T('↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP', cx, yy, 2, dim, { align: 'c' }),
+        )
+      return {
+        end: y,
+        ok: y <= bottomTop,
+        draw: () => {
+          ops.forEach((f) => f())
+          play()
+        },
+      }
+    }
+    pick(buildEntry)
+  } else {
+    const buildBoard = (t: number): Plan => {
+      const ops: (() => void)[] = []
+      let y = top0 + (overActive ? (t ? 12 : phone ? 28 : 36) : phone ? 28 : 36)
+      const put = (hgt: number, gap: number, f: (y: number) => void) => {
+        const yy = y
+        ops.push(() => f(yy))
+        y += hgt + gap
+      }
+      const g = t ? 0.5 : 1,
+        G = (n: number) => Math.round(n * g)
+      if (overActive) {
+        const gs = phone ? (t ? 5 : 6) : t ? 6 : 10
+        put(7 * gs, G(phone ? 22 : 24), (yy) => gameOver(yy, gs))
+        if (phone) {
+          put(14, G(8), (yy) => resLine(yy, result, 2, tx))
+          put(21, G(17), (yy) => T('WAVE ' + wave, cx, yy, 3, amber, { align: 'c' }))
+        } else put(14, G(18), (yy) => resLine(yy, result + ' · WAVE ' + wave, 2, tx))
+      }
+      const hs = phone ? 3 : t ? 3 : 4,
+        fs = phone ? 2 : t ? 2 : 3,
+        title = 'LEADERBOARD',
+        half = Math.min(phone ? 170 : 240, Math.floor((aw - 24) / 2)),
+        L = cx - half,
+        R = cx + half,
+        rankR = phone ? 70 : 80,
+        nameX = phone ? 90 : 110,
+        dl = phone ? 155 : 180
+      put(7 * hs, G(phone ? 17 : 20), (yy) => {
+        const w = mw(title, hs),
+          fy = yy + Math.round((7 * hs - 10 * fs) / 2),
+          fg = phone ? 8 : 14
+        T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
+        icon('flame', cx - w / 2 - fg - 8 * fs, fy, fs)
+        icon('flame', cx + w / 2 + fg, fy, fs)
+      })
+      put(14, phone ? 6 : 8, (yy) => {
+        T('RANK', L + rankR, yy, 2, dim, { align: 'r' })
+        T('NAME', L + nameX, yy, 2, dim)
+        T('WAVE', R, yy, 2, dim, { align: 'r' })
+      })
+      const y0 = y,
+        rh = Math.min(40, Math.floor((bottomTop - y0) / 11)),
+        sc = rh >= 26 ? 3 : 2
+      ops.push(() => drawTable(L, R, y0, bottomTop, sc, phone ? 12 : 20, rankR, nameX, dl))
+      return {
+        end: y0 + rh * 11,
+        ok: rh >= 26,
+        draw: () => {
+          ops.forEach((f) => f())
+          play()
+        },
+      }
+    }
+    pick(buildBoard)
   }
   rects.push(backdrop)
   return rects

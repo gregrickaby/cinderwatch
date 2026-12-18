@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rowsFor, statusFor } from './leaderboard-rows'
+import { ordinal, rowsFor, statusFor } from './leaderboard-rows'
 
 const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ name: 'AB' + i, wave: 100 - i }))
 
@@ -30,5 +30,14 @@ describe('statusFor', () => {
   })
   it('is ok with rows', () => {
     expect(statusFor(mk(2))).toBe('ok')
+  })
+})
+
+describe('ordinal', () => {
+  it('labels ranks 1 to 10', () => {
+    expect([1, 2, 3, 4, 10].map(ordinal)).toEqual(['1ST', '2ND', '3RD', '4TH', '10TH'])
+  })
+  it('uses TH for the teens', () => {
+    expect([11, 12, 13, 21, 22].map(ordinal)).toEqual(['11TH', '12TH', '13TH', '21ST', '22ND'])
   })
 })

@@ -341,6 +341,8 @@ async function defeat(a, manual) {
           f.push('Save posted ' + JSON.stringify(posts))
         if (s.mode !== 'board') f.push('Save did not open the board, mode ' + s.mode)
         if (!s.rows || !s.rows.some((r) => r.name === 'KKJ')) f.push('board lacks the saved row')
+        else if (s.rows[0].label !== '1ST' || s.rows[3].label !== '4TH')
+          f.push('saved board lacks 1ST..4TH labels')
         await a.shot(name.replace('entry', 'saved'))
         await a.tick(300)
         if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')
@@ -386,6 +388,8 @@ async function defeat(a, manual) {
         const s = await a.state()
         if (s.mode !== 'board' || !s.over) return ['expected the game over board, got ' + s.mode]
         if (!s.rows || s.rows.length !== 10) f.push('board rows missing')
+        else if (s.rows.map((r) => r.label).join() !== '1ST,2ND,3RD,4TH,5TH,6TH,7TH,8TH,9TH,10TH')
+          f.push('board labels were ' + s.rows.map((r) => r.label).join())
         f.push(...(await overScreenChecks(a)))
         await a.shot(name)
         await a.tick(300)
