@@ -23,4 +23,7 @@ const bad: [RegExp, string][] = [
 for (const [re, label] of bad) if (re.test(html)) fail('found ' + label)
 for (const s of ['Lighting the beacon', '__cw', 'WebGLRenderer'])
   if (!html.includes(s)) fail('missing "' + s + '"')
+for (const f of ['LICENSE', 'node_modules/three/LICENSE'])
+  if (!html.includes(fs.readFileSync(path.join(path.dirname(__dirname), f), 'utf8').trim()))
+    fail('missing the text of ' + f)
 console.log('ok')
