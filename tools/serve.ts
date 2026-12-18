@@ -76,6 +76,9 @@ export function trackChrome(proc: ChildProcess, profile: string): () => void {
   tracked.add(entry)
   return () => {
     if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGKILL')
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    } catch {}
     tracked.delete(entry)
   }
 }

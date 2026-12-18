@@ -22,7 +22,11 @@ if (bad.length) {
 }
 const list = wanted.length ? wanted : names
 
-const LIMIT = +(process.env.QA_TIMEOUT || 300)
+const LIMIT = process.env.QA_TIMEOUT ? +process.env.QA_TIMEOUT : 300
+if (!Number.isFinite(LIMIT) || LIMIT <= 0) {
+  console.error('QA_TIMEOUT must be a positive number of seconds')
+  process.exit(2)
+}
 
 let stopped: 'SIGINT' | 'SIGTERM' | null = null
 let running: ChildProcess | null = null
