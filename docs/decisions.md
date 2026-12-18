@@ -41,3 +41,5 @@
 - 2026-12-17 [USER] Leaderboard score: "Wave reached, as today". The score is the existing `waveNumber()`; the local best stays as it is.
 - 2026-12-17 [USER] Leaderboard name: "3 letters, arcade style". A-Z only, uppercased, blocked words rejected.
 - 2026-12-17 [USER] Leaderboard storage: "Cloudflare Worker + D1". One shared top 10 for all players.
+- 2026-12-18 [USER] Leaderboard rows: "prune". The Worker keeps only the top 10 rows.
+- 2026-12-18 [USER] Blocklist: "please create a reasonable blocklist". 33 three-letter words, the same list in the client and the Worker.
