@@ -13,3 +13,10 @@ One row per rule added to `AGENTS.md` because of a mistake or a correction. `ret
 - Where: AGENTS.md ## Review. Scope: repo
 - Added 2026-12-18. Status: trial. Last checked: never. Evidence: none yet.
 - Incident: Leaderboard shipped as DOM with a system font; QA passed its look without comparing it to the game.
+
+## Release notes cover the full range
+
+- Rule: Release notes cover every player-facing change since the previous tag, checked against the git log for that range.
+- Where: AGENTS.md ## Commits. Scope: repo
+- Added 2026-12-18. Status: trial. Last checked: never. Evidence: none yet.
+- Incident: v1.0.0 notes listed none of the changes since the original game, and v1.1.0 notes left out the share buttons and challenge links.
