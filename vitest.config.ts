@@ -20,6 +20,7 @@ export default defineConfig({
         'src/initials.ts',
         'src/challenge.ts',
         'src/share.ts',
+        'src/screens.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],
