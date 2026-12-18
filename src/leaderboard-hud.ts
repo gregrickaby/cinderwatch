@@ -500,10 +500,11 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       for (const r of rows) l1 = Math.min(l1, fit(r[1], 3, availL))
       const leftW = iw + gapI + Math.max(...rows.map((r) => mw(r[1], l1))),
         rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
-        rowG = 14,
+        roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
+        rowG = roomy ? 20 : 14,
         block = 3 * rowH + 2 * rowG,
         side = sbh + 14 + 14,
-        titleH = 7 * t.sc + (h.challenge ? 28 : 0) + 18,
+        titleH = 7 * t.sc + (h.challenge ? 28 : 0) + (roomy ? 28 : 18),
         total = titleH + block,
         y0 = Math.round(top0 + Math.max(6, (ah - total) / 2)),
         gl = Math.round(cx - (leftW + colGap + rightW) / 2),
@@ -519,10 +520,10 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       return
     }
     const build = (tier: number) => {
-      const g = tier ? 0.6 : 1,
-        G = (n: number) => Math.round(n * g),
-        t = tsc(phone ? 12 : tier ? 6 : 10),
-        is = tier ? 2 : phone ? 3 : 4,
+      const small = tier > 1,
+        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+        t = tsc(phone ? 12 : small ? 6 : 10),
+        is = small ? 2 : phone ? 3 : 4,
         iw = iconW(is),
         gapI = 12,
         availT = aw - 32 - iw - gapI
@@ -535,15 +536,19 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       const textW = Math.max(...rows.map((r) => Math.max(mw(r[1], l1), mw(r[2], l2)))),
         rowL = Math.round(cx - (iw + gapI + textW) / 2),
         rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1 + 5 + 7 * l2),
-        rowG = G(phone ? 26 : 24),
+        rowG = G(phone ? 34 : 32, phone ? 26 : 24),
         ps = phone ? 2 : 3,
         bw = phone ? Math.round(aw - 32) : 220,
         parts: [number, number, (y: number) => void][] = []
-      parts.push([7 * t.sc, G(phone ? 28 : 30), (y) => title(y, t.sc, t.fs, t.gap)])
-      if (h.challenge) parts.push([14, G(20), challenge])
+      parts.push([
+        7 * t.sc,
+        G(phone ? 48 : 52, phone ? 28 : 30),
+        (y) => title(y, t.sc, t.fs, t.gap),
+      ])
+      if (h.challenge) parts.push([14, G(30, 20), challenge])
       parts.push([
         3 * rowH + 2 * rowG,
-        G(phone ? 40 : 36),
+        G(phone ? 64 : 60, phone ? 40 : 36),
         (y) =>
           rows.forEach((r, i) =>
             drawRow(r, rowL, y + i * (rowH + rowG), rowH, is, l1, l2, iw + gapI),
@@ -551,7 +556,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       ])
       parts.push([
         7 * ps,
-        G(phone ? 20 : 18),
+        G(phone ? 32 : 30, phone ? 20 : 18),
         (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
       ])
       parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
@@ -559,7 +564,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       return { total, parts }
     }
     let plan = build(0)
-    if (plan.total > ah - 8) plan = build(1)
+    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
     let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
     for (const [hh, gap, f] of plan.parts) {
       f(y)
@@ -666,38 +671,46 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       const cw = Math.min(statW(sc), Math.floor((LW - 36) / 2)),
         rh = 9 * (sc >= 3 ? 3 : 2) + 6,
         tsc = titleSc(['BATTLEFIELD CLEARED'], 4, false, 10, LW),
-        total = 7 * tsc + 12 + 14 + 14 + 2 * rh + 10 + 16 + 14 + (d.ai ? 7 * 2 + 10 + 8 : 14),
+        tail = d.ai ? 7 * 2 + 10 + 8 : 14,
+        wideTotal = 7 * tsc + 20 + 14 + 22 + 2 * rh + 16 + 26 + 14 + 20 + tail,
+        roomy = wideTotal <= ah - 24,
+        gT = roomy ? 20 : 12,
+        gN = roomy ? 22 : 14,
+        gR = roomy ? 16 : 10,
+        gS = roomy ? 26 : 16,
+        gC = roomy ? 20 : 12,
+        total = 7 * tsc + gT + 14 + gN + 2 * rh + gR + gS + 14 + gC + tail,
         y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
       let y = y0
       T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
       titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 10, lmid)
-      y += 7 * tsc + 12
+      y += 7 * tsc + gT
       T(d.name, lmid, y, 2, amber, { align: 'c' })
-      y += 14 + 14
+      y += 14 + gN
       const sy = y
       stats.forEach((s, i) =>
         stat(
           s,
           Math.round(lmid - cw - 18 + (i % 2) * (cw + 36)),
-          sy + Math.floor(i / 2) * (rh + 10),
+          sy + Math.floor(i / 2) * (rh + gR),
           cw,
           sc,
           rh,
         ),
       )
-      y += 2 * rh + 10 + 16
+      y += 2 * rh + gR + gS
       nextLine(lmid, y, 2)
-      y += 14 + 12
+      y += 14 + gC
       if (d.ai) countdown(lmid, y, 2, 14, 4)
       else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid, true)
       startBtn(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw)
       return
     }
     const build = (tier: number) => {
-      const g = tier ? 0.6 : 1,
-        G = (n: number) => Math.round(n * g),
-        sc = tier || phone ? 2 : 3,
-        rh = 9 * (sc >= 3 ? 3 : 2) + (phone ? 12 : 18),
+      const small = tier > 1,
+        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+        sc = small || phone ? 2 : 3,
+        rh = 9 * (sc >= 3 ? 3 : 2) + (tier === 0 ? (phone ? 16 : 24) : phone ? 12 : 18),
         rw = Math.min(520, aw - 32),
         bw = phone ? Math.round(aw - 32) : 220,
         ps = phone ? 2 : 3,
@@ -707,18 +720,18 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         tsc = titleSc(['BATTLEFIELD', 'CLEARED'], 8, true, 8, aw - 24)
         parts.push([
           7 * tsc,
-          G(14),
+          G(14, 14),
           (y) => {
             heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)
-            titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14), true, 8, cx)
+            titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14, 14), true, 8, cx)
           },
         ])
-        parts.push([7 * tsc, G(22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
+        parts.push([7 * tsc, G(40, 22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
       } else {
-        tsc = titleSc(['BATTLEFIELD CLEARED'], tier ? 5 : 8, false, 14, aw - 24)
+        tsc = titleSc(['BATTLEFIELD CLEARED'], small ? 5 : 8, false, 14, aw - 24)
         parts.push([
           7 * tsc,
-          G(20),
+          G(36, 20),
           (y) => {
             heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)
             titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
@@ -727,33 +740,33 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       }
       parts.push([
         7 * 3,
-        G(phone ? 28 : 30),
+        G(phone ? 50 : 52, phone ? 28 : 30),
         (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
       ])
       const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
       parts.push([
         4 * rh,
-        G(phone ? 30 : 28),
+        G(phone ? 52 : 50, phone ? 30 : 28),
         (y) => stats.forEach((s, i) => stat(s, Math.round(cx - rw / 2), y + i * rh, rw, rsc, rh)),
       ])
-      parts.push([7 * ps, G(phone ? 26 : 24), (y) => nextLine(cx, y, ps)])
+      parts.push([7 * ps, G(phone ? 44 : 40, phone ? 26 : 24), (y) => nextLine(cx, y, ps)])
       if (d.ai)
         parts.push([
           7 * ps + 10 + 8,
-          G(phone ? 22 : 20),
+          G(phone ? 38 : 36, phone ? 22 : 20),
           (y) => countdown(cx, y, ps, phone ? 16 : 20, 4),
         ])
       else
         parts.push([
           7 * ps,
-          G(phone ? 22 : 20),
+          G(phone ? 38 : 36, phone ? 22 : 20),
           (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps, cx, true),
         ])
       parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
       return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
     }
     let plan = build(0)
-    if (plan.total > ah - 8) plan = build(1)
+    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
     let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
     for (const [hh, gap, f] of plan.parts) {
       f(y)
