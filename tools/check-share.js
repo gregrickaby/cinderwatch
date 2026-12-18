@@ -614,6 +614,49 @@ async function bannerCase(hash, w, h, want, wave, manual) {
     }),
   )
   add(
+    'save then play again',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await toBoard(a, 'entry')
+      await a.ev('window.__holdPost = true')
+      await setLetters(a, 'AAB')
+      await a.tap('lb-save')
+      if (!(await a.state()).sending) return ['the save was not pending']
+      const r = await a.rect('lb-play'),
+        px = Math.round((r.x + r.w / 2) / a.dpr),
+        py = Math.round((r.y + r.h / 2) / a.dpr)
+      await a.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py })
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await a.send('Input.dispatchMouseEvent', {
+          type,
+          x: px,
+          y: py,
+          button: 'left',
+          clickCount: 1,
+        })
+      await a.ev('window.__holdPost = false; window.__release()')
+      await sleep(300)
+      if ((await a.state()).mode !== 'none')
+        f.push('a late save set the mode before the next frame')
+      await a.tick(2)
+      const s = await a.state()
+      if (s.mode !== 'none' || s.over || s.sending)
+        f.push(
+          'a late save opened the modal over the game: ' +
+            JSON.stringify([s.mode, s.over, s.sending]),
+        )
+      if (await a.ev('__cw.UI.hud.some((r) => r.id.startsWith("lb-"))'))
+        f.push('modal rects remain')
+      const before = await a.ev('__cw.UI.keys.size')
+      await a.ev(
+        'window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft", key: "ArrowLeft" }))',
+      )
+      if ((await a.ev('__cw.UI.keys.has("ArrowLeft")')) !== true || before !== 0)
+        f.push('game input did not work after Play again')
+      return f
+    }),
+  )
+  add(
     'late save',
     await run('desk=1&k=1', 1487, 812, async (a) => {
       const f = []

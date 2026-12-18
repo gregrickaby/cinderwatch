@@ -255,7 +255,6 @@ async function leaderboard(file) {
   try {
     const one = await battle('screenshot', process.env.BATTLE || 'seed=4&k=5&ff=90', W, H, 8)
     fails.push(...one.f)
-    jpg([one.file], path.join(MEDIA, 'screenshot.jpg'))
     const lands = [
       ['frost', 'seed=11&biome=frost&level=1&k=5&ff=60'],
       ['fen', 'seed=12&biome=fen&level=2&k=4&ff=60'],
@@ -268,13 +267,20 @@ async function leaderboard(file) {
       fails.push(...q.f)
       quads.push(q.file)
     }
-    if (!fails.length) jpg(quads, path.join(MEDIA, 'biomes.jpg'))
     const go = path.join(tmp, 'game-over.png')
-    fails.push(...(await gameOver(go)))
-    jpg([go], path.join(MEDIA, 'game-over.jpg'))
+    try {
+      fails.push(...(await gameOver(go)))
+    } catch (e) {
+      fails.push('game over: ' + String(e && e.message ? e.message : e))
+    }
     const lb = path.join(tmp, 'leaderboard.png')
     fails.push(...(await leaderboard(lb)))
-    jpg([lb], path.join(MEDIA, 'leaderboard.jpg'))
+    if (!fails.length) {
+      jpg([one.file], path.join(MEDIA, 'screenshot.jpg'))
+      jpg(quads, path.join(MEDIA, 'biomes.jpg'))
+      jpg([go], path.join(MEDIA, 'game-over.jpg'))
+      jpg([lb], path.join(MEDIA, 'leaderboard.jpg'))
+    }
   } catch (e) {
     fails.push(String(e && e.message ? e.message : e))
   }

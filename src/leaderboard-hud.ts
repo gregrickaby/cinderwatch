@@ -166,6 +166,8 @@ export function consumePlayAgain() {
 }
 
 function restart() {
+  entryRun++
+  sending = false
   playAgain = true
   overActive = false
   screenShown = false
@@ -247,16 +249,16 @@ function cancelShare() {
   mode = 'board'
 }
 
-export function handleModalKey(key: string, held = false): boolean {
+export function handleModalKey(key: string, modifier = false): boolean {
   if (mode === 'board') {
     if (overActive) {
       if (key === 'Enter' || key === ' ') {
         sound()
         restart()
-      } else if (!held && shareButtonsUp() && (key === 's' || key === 'S')) {
+      } else if (!modifier && shareButtonsUp() && (key === 's' || key === 'S')) {
         sound()
         shareScore()
-      } else if (!held && shareButtonsUp() && (key === 'i' || key === 'I')) {
+      } else if (!modifier && shareButtonsUp() && (key === 'i' || key === 'I')) {
         sound()
         invite()
       }

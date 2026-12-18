@@ -426,7 +426,7 @@ export const UI = (() => {
       if (modalOpen()) {
         U.keys.clear()
         if (!e.repeat || e.key.startsWith('Arrow'))
-          handleModalKey(e.key, e.repeat || e.ctrlKey || e.metaKey || e.altKey)
+          handleModalKey(e.key, e.ctrlKey || e.metaKey || e.altKey)
         e.preventDefault()
         return
       }
