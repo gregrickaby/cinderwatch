@@ -21,8 +21,21 @@ const bad: [RegExp, string][] = [
   [/<link[^>]*rel=["']stylesheet["']/i, 'external stylesheet'],
 ]
 for (const [re, label] of bad) if (re.test(html)) fail('found ' + label)
-for (const s of ['Lighting the beacon', '__cw', 'WebGLRenderer'])
-  if (!html.includes(s)) fail('missing "' + s + '"')
+// The loading screen: its markup, the label the canvas loader draws, and some board step names it lists.
+const shipped = [
+  '__cw',
+  'WebGLRenderer',
+  'role="status"',
+  '<progress',
+  'LOADING (',
+  'roadbed',
+  'streams',
+  'cliffs',
+]
+for (const s of shipped) if (!html.includes(s)) fail('missing "' + s + '"')
+// The Start sting is inlined once as a data URL.
+const sting = html.split('data:audio/mpeg;base64,').length - 1
+if (sting !== 1) fail('expected 1 inlined snare data URL, found ' + sting)
 for (const f of ['LICENSE', 'node_modules/three/LICENSE'])
   if (
     !html.includes(fs.readFileSync(path.join(path.dirname(import.meta.dirname), f), 'utf8').trim())
