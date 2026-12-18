@@ -1,10 +1,11 @@
 // Share check: the SHARE SCORE and INVITE buttons on the game over screen, the share picker, the fallbacks, and challenge links in the title.
 // Share, clipboard and the native bridge are stubbed in the page, and fetch is stubbed so nothing reaches the live board. Input is real pointer, touch and key events.
-// Usage: URL=http://localhost:5173/ SHOTS=<dir> node tools/check-share.js   (prints one line: ok, or what failed)
-const { spawn } = require('child_process')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+// Usage: URL=http://localhost:5173/ SHOTS=<dir> node tools/check-share.ts   (prints one line: ok, or what failed)
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { type CdpMessage, type CdpRemoteObject, type CdpTarget } from './devtools.ts'
 const URL_BASE = process.env.URL || 'http://localhost:5173/'
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-share-shots')
@@ -12,7 +13,74 @@ const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+interface IdRect extends Rect {
+  id: string
+}
+interface LbState {
+  mode: string
+  blink?: boolean
+  name: string
+  msg: string
+  cursor: number
+  over?: boolean
+  sending: boolean
+  shareMsg: string
+  shareBusy: boolean
+  shareButtons: boolean
+  saved: string
+  rows: { label: string; name: string }[] | null
+}
+interface Shared {
+  via: string
+  active: boolean
+  sync: boolean
+  text: string
+  url: string
+  payload: string
+  type: string
+}
+interface ShareCfg {
+  share: 'ok' | 'abort' | 'fail' | 'hang' | 'none'
+  copy: 'ok' | 'fail' | 'none'
+  native?: boolean
+}
+interface Layout {
+  W: number
+  H: number
+  dpr: number
+  touch: boolean
+  rects: IdRect[]
+}
+type Remote = CdpRemoteObject & { objectId?: string }
+interface Api {
+  ev: (e: string) => Promise<unknown>
+  call: (fn: string, ...args: unknown[]) => Promise<unknown>
+  tick: (n: number, dt?: number) => Promise<unknown>
+  state: () => Promise<LbState>
+  cfg: (c: ShareCfg) => Promise<unknown>
+  shares: () => Promise<Shared[]>
+  rect: (rid: string) => Promise<Rect | null>
+  send: (method: string, params?: Record<string, unknown>) => Promise<CdpMessage>
+  press: (
+    key: string,
+    code: string,
+    vk: number,
+    modifiers?: number,
+    repeat?: boolean,
+  ) => Promise<void>
+  key: (key: string) => Promise<void>
+  dpr: number
+  tapAt: (dx: number, dy: number) => Promise<void>
+  tap: (rid: string) => Promise<void>
+  shot: (name: string) => Promise<void>
+}
 const STUB = `(() => {
   window.__posts = []
   window.__shares = []
@@ -82,7 +150,7 @@ const STUB = `(() => {
   }
   window.__setCfg(window.__cfg)
 })()`
-const KEYS = {
+const KEYS: Record<string, number> = {
   ArrowUp: 38,
   ArrowDown: 40,
   ArrowLeft: 37,
@@ -91,7 +159,7 @@ const KEYS = {
   Escape: 27,
 }
 
-async function run(hash, w, h, body) {
+async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
   const touch = w < 600 || h < 500,
     dpr = touch ? 3 : 1
   const port = 9300 + Math.floor(Math.random() * 500),
@@ -109,45 +177,59 @@ async function run(hash, w, h, body) {
     { stdio: 'ignore' },
   )
   try {
-    let ws = null
+    let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
       await sleep(150)
       try {
-        const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+        const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
         const pg = j.find((t) => t.type === 'page')
         if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
       } catch {}
     }
     if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-    await new Promise((r) => ws.addEventListener('open', r))
+    await new Promise((r) => ws!.addEventListener('open', r))
     let id = 0
-    const errs = []
-    const pend = new Map()
-    ws.addEventListener('message', (ev) => {
-      const m = JSON.parse(ev.data)
+    const errs: string[] = []
+    const pend = new Map<number, (m: CdpMessage) => void>()
+    ws!.addEventListener('message', (ev: MessageEvent) => {
+      const m: CdpMessage = JSON.parse(ev.data)
       if (m.id && pend.has(m.id)) {
-        pend.get(m.id)(m)
+        pend.get(m.id)!(m)
         pend.delete(m.id)
       } else if (m.method === 'Runtime.exceptionThrown')
         errs.push(
-          m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text,
+          m.params!.exceptionDetails!.exception?.description || m.params!.exceptionDetails!.text,
         )
     })
-    const send = (method, params = {}) =>
-      new Promise((r) => {
+    const send = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<CdpMessage>((r) => {
         const i = ++id
         pend.set(i, r)
-        ws.send(JSON.stringify({ id: i, method, params }))
+        ws!.send(JSON.stringify({ id: i, method, params }))
       })
-    const ev = async (e) => {
+    const ev = async (e: string) => {
       const r = await send('Runtime.evaluate', {
         expression: e,
         returnByValue: true,
         awaitPromise: true,
       })
-      if (r.result.exceptionDetails)
-        throw new Error(r.result.exceptionDetails.exception.description.slice(0, 300))
-      return r.result.result.value
+      if (r.result!.exceptionDetails)
+        throw new Error(r.result!.exceptionDetails!.exception!.description!.slice(0, 300))
+      return r.result!.result.value
+    }
+    const call = async (fn: string, ...args: unknown[]) => {
+      const win = (await send('Runtime.evaluate', { expression: 'window' })).result!
+        .result as Remote
+      const r = await send('Runtime.callFunctionOn', {
+        objectId: win.objectId,
+        functionDeclaration: fn,
+        arguments: args.map((value) => ({ value })),
+        returnByValue: true,
+        awaitPromise: true,
+      })
+      if (r.result!.exceptionDetails)
+        throw new Error(r.result!.exceptionDetails!.exception!.description!.slice(0, 300))
+      return r.result!.result.value
     }
     await send('Runtime.enable')
     await send('Page.enable')
@@ -174,22 +256,28 @@ async function run(hash, w, h, body) {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
       } catch {}
     }
-    const api = {
+    const api: Api = {
       ev,
+      call,
       // advance the game n steps and redraw the HUD
-      tick: (n, dt = 1 / 30) =>
-        ev(
-          `(() => { for (let i = 0; i < ${n}; i++) __cw.tick(${dt}, false); __cw.tick(0.0001, true) })()`,
+      tick: (n: number, dt = 1 / 30) =>
+        call(
+          'function (n, dt) { for (let i = 0; i < n; i++) __cw.tick(dt, false); __cw.tick(0.0001, true) }',
+          n,
+          dt,
         ),
-      state: () => ev('__cw.UI.lbState()'),
-      cfg: (c) => ev('__setCfg(' + JSON.stringify(c) + ')'),
-      shares: () => ev('__shares'),
-      rect: (rid) =>
-        ev(
-          `(() => { const r = __cw.UI.hud.find((r) => r.id === ${JSON.stringify(rid)}); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null })()`,
-        ),
+      state: () => ev('__cw.UI.lbState()') as Promise<LbState>,
+      cfg: (c: ShareCfg) => call('function (c) { return __setCfg(c) }', c),
+      shares: () => ev('__shares') as Promise<Shared[]>,
+      rect: async (rid: string) => {
+        const hud = (await ev(
+          '__cw.UI.hud.map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h }))',
+        )) as IdRect[]
+        const r = hud.find((q) => q.id === rid)
+        return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null
+      },
       send,
-      press: async (key, code, vk, modifiers = 0, repeat = false) => {
+      press: async (key: string, code: string, vk: number, modifiers = 0, repeat = false) => {
         await send('Input.dispatchKeyEvent', {
           type: 'rawKeyDown',
           key,
@@ -208,7 +296,7 @@ async function run(hash, w, h, body) {
         await sleep(300)
         await api.tick(1)
       },
-      key: async (key) => {
+      key: async (key: string) => {
         for (const type of ['rawKeyDown', 'keyUp'])
           await send('Input.dispatchKeyEvent', {
             type,
@@ -220,7 +308,7 @@ async function run(hash, w, h, body) {
         await api.tick(1)
       },
       dpr,
-      tapAt: async (dx, dy) => {
+      tapAt: async (dx: number, dy: number) => {
         const x = Math.round(dx / dpr),
           y = Math.round(dy / dpr)
         if (touch) {
@@ -246,7 +334,7 @@ async function run(hash, w, h, body) {
         await sleep(300)
         await api.tick(1)
       },
-      tap: async (rid) => {
+      tap: async (rid: string) => {
         const r = await api.rect(rid)
         if (!r)
           throw new Error(
@@ -254,17 +342,17 @@ async function run(hash, w, h, body) {
               rid +
               ' ' +
               JSON.stringify(await api.state()) +
-              (await api.ev('__cw.UI.hud.map((r) => r.id).join()')),
+              ((await api.ev('__cw.UI.hud.map((r) => r.id).join()')) as string),
           )
         await api.tapAt(Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2))
       },
-      shot: async (name) => {
+      shot: async (name: string) => {
         await api.tick(1)
         for (let i = 0; i < 20 && !(await api.state()).blink; i++) await sleep(50)
         await api.tick(1)
         const r = await send('Page.captureScreenshot', { format: 'png' })
         fs.mkdirSync(SHOTS, { recursive: true })
-        fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64'))
+        fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result!.data, 'base64'))
       },
     }
     await sleep(1500)
@@ -281,42 +369,44 @@ async function run(hash, w, h, body) {
 }
 
 const GAME = 'https://gregrickaby.github.io/cinderwatch/'
-const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-const hasRect = async (a, id) => !!(await a.rect(id))
+const hit = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const hasRect = async (a: Api, id: string) => !!(await a.rect(id))
 
-async function defeat(a, manual) {
-  await a.ev(
-    `(() => { __cw.UI.setManual(${manual}); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
+async function defeat(a: Api, manual: boolean) {
+  await a.call(
+    'function (manual) { __cw.UI.setManual(manual); __cw.G.lives = 0; __cw.tick(1 / 30, false) }',
+    manual,
   )
   return a.ev('__cw.G.phase')
 }
 
-async function toBoard(a, want) {
+async function toBoard(a: Api, want: string) {
   if ((await defeat(a, true)) !== 'defeat') throw new Error('defeat did not start')
   await a.tick(100)
   const s = await a.state()
   if (s.mode !== want) throw new Error('expected mode ' + want + ', got ' + s.mode)
 }
 
-async function setLetters(a, letters) {
+async function setLetters(a: Api, letters: string) {
   for (let i = 0; i < 3; i++) {
     for (let k = 0; k < letters.charCodeAt(i) - 65; k++) await a.key('ArrowUp')
     if (i < 2) await a.key('ArrowRight')
   }
 }
 
-const fresh = async (a, c) => {
+const fresh = async (a: Api, c: ShareCfg) => {
   await a.cfg(c)
   await a.ev('window.__shares.length = 0')
 }
 
-async function layoutCase(a, tag) {
-  const f = []
+async function layoutCase(a: Api, tag: string) {
+  const f: string[] = []
   await toBoard(a, 'board')
-  const r = await a.ev(`(() => ({
+  const r = (await a.ev(`(() => ({
     W: __cw.R.dw, H: __cw.R.dh, dpr: __cw.R.dpr || 1, touch: __cw.UI.touch,
     rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
-  }))()`)
+  }))()`)) as Layout
   const ids = r.rects.map((q) => q.id)
   for (const id of ['lb-share', 'lb-invite', 'lb-play'])
     if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
@@ -328,8 +418,8 @@ async function layoutCase(a, tag) {
   }
   for (let i = 0; i < r.rects.length; i++)
     for (let j = i + 1; j < r.rects.length; j++)
-      if (hit(r.rects[i], r.rects[j]))
-        f.push(r.rects[i].id + ' overlaps ' + r.rects[j].id + ' (' + tag + ')')
+      if (hit(r.rects[i]!, r.rects[j]!))
+        f.push(r.rects[i]!.id + ' overlaps ' + r.rects[j]!.id + ' (' + tag + ')')
   const sh = r.rects.find((q) => q.id === 'lb-share'),
     iv = r.rects.find((q) => q.id === 'lb-invite')
   if (sh && iv && (sh.w !== iv.w || sh.h !== iv.h || sh.y !== iv.y))
@@ -338,26 +428,40 @@ async function layoutCase(a, tag) {
   return f
 }
 
-async function bannerCase(hash, w, h, want, wave, manual) {
+async function bannerCase(
+  hash: string,
+  w: number,
+  h: number,
+  want: string[],
+  wave: number,
+  manual: boolean,
+) {
   return run(hash, w, h, async (a) => {
-    const f = []
-    await a.ev(`(() => {
+    const f: string[] = []
+    await a.call(
+      `function (manual) {
       window.__banners = []
       const U = __cw.UI, o = U.banner
       U.banner = (t, d, b) => { window.__banners.push(t); o(t, d, b) }
-      U.setManual(${manual})
-    })()`)
+      U.setManual(manual)
+    }`,
+      manual,
+    )
     if (wave) {
       const level = Math.floor((wave - 1) / 7),
         k = ((wave - 1) % 7) + 1
-      await a.ev(`(() => {
+      await a.call(
+        `function (level, k) {
         const G = __cw.G
-        G.level = ${level}; G.k = ${k - 1}; G.phase = 'play'; G.spawning = false
+        G.level = level; G.k = k; G.phase = 'play'; G.spawning = false
         G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
-      })()`)
+      }`,
+        level,
+        k - 1,
+      )
     }
     await a.tick(20, 0.5)
-    const seen = (await a.ev('window.__banners')).filter(
+    const seen = ((await a.ev('window.__banners')) as string[]).filter(
       (t) => !/^Wave |^The /.test(t) && !/battlefield/i.test(t),
     )
     if (JSON.stringify(seen.sort()) !== JSON.stringify(want.slice().sort()))
@@ -367,8 +471,8 @@ async function bannerCase(hash, w, h, want, wave, manual) {
 }
 
 ;(async () => {
-  const fails = []
-  const add = (tag, list) => list.forEach((f) => fails.push(f + ' (' + tag + ')'))
+  const fails: string[] = []
+  const add = (tag: string, list: string[]) => list.forEach((f) => fails.push(f + ' (' + tag + ')'))
 
   // Layout matrix: a full 10-row board, nothing overlaps, touch targets are 44 CSS px.
   for (const [tag, w, h, hash] of [
@@ -377,14 +481,14 @@ async function bannerCase(hash, w, h, want, wave, manual) {
     ['390x844', 390, 844, 'desk=0&k=1&full=1'],
     ['360x640', 360, 640, 'desk=0&k=1&full=1'],
     ['844x390', 844, 390, 'desk=0&k=1&full=1'],
-  ])
+  ] as [string, number, number, string][])
     add(tag, await run(hash, w, h, (a) => layoutCase(a, tag)))
 
   // Missed the top 10: the picker opens, shares with the picked initials, never posts, then the second press skips the picker.
   add(
     'missed top 10',
     await run('desk=1&k=1&full=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'board')
       let s = await a.state()
       if (!s.shareButtons) f.push('no share buttons after a player defeat')
@@ -418,13 +522,13 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       const sh = await a.shares()
       if (s.mode !== 'board') f.push('SHARE did not return to the board, mode ' + s.mode)
       if (sh.length !== 1) return f.concat('SHARE made ' + sh.length + ' shares')
-      const m = /^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=BAA-(\d+)$/.exec(sh[0].url)
-      if (!m || +m[1] < 1) f.push('shared url was ' + sh[0].url)
-      if (sh[0].via !== 'share') f.push('shared through ' + sh[0].via)
-      if (!sh[0].active || !sh[0].sync)
+      const m = /^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=BAA-(\d+)$/.exec(sh[0]!.url)
+      if (!m || +m[1]! < 1) f.push('shared url was ' + sh[0]!.url)
+      if (sh[0]!.via !== 'share') f.push('shared through ' + sh[0]!.via)
+      if (!sh[0]!.active || !sh[0]!.sync)
         f.push('no user activation inside navigator.share, or the call was deferred')
-      if (!/^I reached wave \d+ in Cinderwatch\. Beat it\.$/.test(sh[0].text))
-        f.push('share text was ' + sh[0].text)
+      if (!/^I reached wave \d+ in Cinderwatch\. Beat it\.$/.test(sh[0]!.text))
+        f.push('share text was ' + sh[0]!.text)
       if (s.saved !== 'BAA') f.push('initials not remembered: ' + s.saved)
       if ((await a.ev('__posts.length')) !== 0) f.push('the share picker posted a score')
       if (s.rows && s.rows.some((r) => r.name === 'BAA')) f.push('the share picker added a row')
@@ -434,8 +538,9 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       if ((await a.shares()).length !== 2) f.push('second SHARE SCORE did not share at once')
       await a.tap('lb-invite')
       const sh2 = await a.shares()
-      if (sh2.length !== 3 || sh2[2].url !== GAME) f.push('INVITE shared ' + JSON.stringify(sh2[2]))
-      else if (!sh2[2].active || !sh2[2].sync)
+      if (sh2.length !== 3 || sh2[2]!.url !== GAME)
+        f.push('INVITE shared ' + JSON.stringify(sh2[2]))
+      else if (!sh2[2]!.active || !sh2[2]!.sync)
         f.push('INVITE call was deferred or had no user activation')
       if ((await a.ev('__posts.length')) !== 0) f.push('a share posted a score')
       await a.key('Enter')
@@ -449,7 +554,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'saved score',
     await run('desk=1&k=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'entry')
       const s0 = await a.state()
       if (s0.shareButtons || (await hasRect(a, 'lb-share')) || (await hasRect(a, 'lb-invite')))
@@ -467,10 +572,10 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       if ((await a.state()).mode !== 'board') f.push('SHARE SCORE opened the picker after a save')
       if (
         sh.length !== 1 ||
-        !/^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=AAB-\d+$/.test(sh[0].url)
+        !/^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=AAB-\d+$/.test(sh[0]!.url)
       )
         f.push('shared ' + JSON.stringify(sh))
-      else if (!sh[0].active || !sh[0].sync)
+      else if (!sh[0]!.active || !sh[0]!.sync)
         f.push('no user activation inside navigator.share, or the call was deferred')
       await a.shot('share-saved-1487')
       return f
@@ -481,12 +586,12 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'touch',
     await run('desk=0&k=1&full=1', 390, 844, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'board')
       await fresh(a, { share: 'ok', copy: 'ok' })
       await a.tap('lb-invite')
       const sh = await a.shares()
-      if (sh.length !== 1 || sh[0].url !== GAME || !sh[0].active || !sh[0].sync)
+      if (sh.length !== 1 || sh[0]!.url !== GAME || !sh[0]!.active || !sh[0]!.sync)
         f.push('touch INVITE shared ' + JSON.stringify(sh))
       return f
     }),
@@ -496,14 +601,14 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'fallbacks',
     await run('desk=1&k=1&full=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'board')
       const INV = 'Play Cinderwatch with me. ' + GAME
       await fresh(a, { share: 'none', copy: 'ok' })
       await a.tap('lb-invite')
       let sh = await a.shares(),
         s = await a.state()
-      if (sh.length !== 1 || sh[0].via !== 'clip' || sh[0].text !== INV)
+      if (sh.length !== 1 || sh[0]!.via !== 'clip' || sh[0]!.text !== INV)
         f.push('copy fallback shared ' + JSON.stringify(sh))
       if (s.shareMsg !== 'LINK COPIED')
         f.push('message was "' + s.shareMsg + '", wanted LINK COPIED')
@@ -530,7 +635,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       await a.tap('lb-invite')
       sh = await a.shares()
       s = await a.state()
-      if (sh.length !== 1 || sh[0].via !== 'share')
+      if (sh.length !== 1 || sh[0]!.via !== 'share')
         f.push('AbortError path shared ' + JSON.stringify(sh))
       if (s.shareMsg) f.push('AbortError showed "' + s.shareMsg + '"')
 
@@ -538,7 +643,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       await a.tap('lb-invite')
       sh = await a.shares()
       s = await a.state()
-      if (sh.length !== 2 || sh[1].via !== 'clip')
+      if (sh.length !== 2 || sh[1]!.via !== 'clip')
         f.push('rejected share did not copy ' + JSON.stringify(sh))
       if (s.shareMsg !== 'LINK COPIED') f.push('rejected share message was "' + s.shareMsg + '"')
       await sleep(2800)
@@ -548,9 +653,9 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       sh = await a.shares()
       if (
         sh.length !== 1 ||
-        sh[0].via !== 'native' ||
-        sh[0].payload !== INV ||
-        sh[0].type !== 'string'
+        sh[0]!.via !== 'native' ||
+        sh[0]!.payload !== INV ||
+        sh[0]!.type !== 'string'
       )
         f.push('cinderShare got ' + JSON.stringify(sh))
       if ((await a.state()).shareMsg) f.push('native share showed a message')
@@ -569,12 +674,12 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   )
 
   // No buttons after an AI defeat or on a board opened from the title.
-  const S = ['s', 'KeyS', 83],
-    I = ['i', 'KeyI', 73]
+  const S: [string, string, number] = ['s', 'KeyS', 83],
+    I: [string, string, number] = ['i', 'KeyI', 73]
   add(
     'keys',
     await run('desk=1&k=1&full=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'board')
       await fresh(a, { share: 'ok', copy: 'ok' })
       await a.press(...S, 4)
@@ -586,13 +691,13 @@ async function bannerCase(hash, w, h, want, wave, manual) {
         f.push('S or I acted on a repeat or a modifier combination')
       await a.press(...I)
       let sh = await a.shares()
-      if (sh.length !== 1 || sh[0].url !== GAME || !sh[0].active || !sh[0].sync)
+      if (sh.length !== 1 || sh[0]!.url !== GAME || !sh[0]!.active || !sh[0]!.sync)
         f.push('I shared ' + JSON.stringify(sh))
       await a.press(...S)
       if ((await a.state()).mode !== 'share') f.push('S did not open the picker')
       await a.key('Enter')
       sh = await a.shares()
-      if (sh.length !== 2 || !/#vs=AAA-\d+$/.test(sh[1].url) || !sh[1].sync)
+      if (sh.length !== 2 || !/#vs=AAA-\d+$/.test(sh[1]!.url) || !sh[1]!.sync)
         f.push('S then Enter shared ' + JSON.stringify(sh[1]))
       await a.press(...S)
       if ((await a.shares()).length !== 3) f.push('S did not share at once with saved initials')
@@ -602,7 +707,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'keys after ai defeat',
     await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await defeat(a, false)
       await fresh(a, { share: 'ok', copy: 'ok' })
       await a.tick(60)
@@ -616,14 +721,15 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'save then play again',
     await run('desk=1&k=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'entry')
       await a.ev('window.__holdPost = true')
       await setLetters(a, 'AAB')
       await a.tap('lb-save')
       if (!(await a.state()).sending) return ['the save was not pending']
-      const r = await a.rect('lb-play'),
-        px = Math.round((r.x + r.w / 2) / a.dpr),
+      const r = await a.rect('lb-play')
+      if (!r) return ['PLAY AGAIN was missing']
+      const px = Math.round((r.x + r.w / 2) / a.dpr),
         py = Math.round((r.y + r.h / 2) / a.dpr)
       await a.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py })
       for (const type of ['mousePressed', 'mouseReleased'])
@@ -659,7 +765,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'late save',
     await run('desk=1&k=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await toBoard(a, 'entry')
       await a.ev('window.__holdPost = true')
       await setLetters(a, 'AAB')
@@ -686,7 +792,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       if ((await a.state()).mode !== 'share') return f.concat('SHARE SCORE did not open the picker')
       await a.key('Enter')
       const sh = await a.shares()
-      if (sh.length !== 1 || !sh[0].url.endsWith('#vs=AAA-10'))
+      if (sh.length !== 1 || !sh[0]!.url.endsWith('#vs=AAA-10'))
         f.push('shared ' + JSON.stringify(sh.map((x) => x.url)) + ', wanted wave 10 for AAA')
       return f
     }),
@@ -694,7 +800,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'ai defeat',
     await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await defeat(a, false)
       for (let i = 0; i < 20; i++) {
         await a.tick(7)
@@ -708,7 +814,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   add(
     'title board',
     await run('desk=1&k=1', 1487, 812, async (a) => {
-      const f = []
+      const f: string[] = []
       await a.tick(2)
       await a.tap('lb')
       const s = await a.state()
@@ -781,9 +887,9 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       ),
     )
 
-  console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
+  console.log('%s', fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
 })().catch((e) => {
-  console.log('FAIL ' + e.message)
+  console.log('FAIL %s', e instanceof Error ? e.message : String(e))
   process.exit(1)
 })
