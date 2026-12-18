@@ -1,18 +1,19 @@
 // Camera check: on desktop the camera holds still during play; on touch it moves; every pad and the cave fit on screen at common window sizes.
-// Usage: node tools/check-camera.js   (prints one line: ok, or what failed)
-const { spawn } = require('child_process')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+// Usage: node tools/check-camera.ts   (prints one line: ok, or what failed)
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { type CdpMessage, type CdpTarget } from './devtools.ts'
 const FILE = path.resolve(
-  process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'),
+  process.env.FILE || path.join(path.dirname(import.meta.dirname), 'dist', 'index.html'),
 )
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 // Steps 30 s of play and returns how far the camera matrices drifted after a 10 s settle.
 const MOTION = `(() => { const c = __cw, G = c.G, R = c.R; c.UI.setManual(false); let drift = 0, ref = null, mons = 0, boss = false;
   for (let i = 0; i < 900; i++) { c.tick(1 / 30, false); if (i < 300) continue; const m = R.cam.matrixWorld.elements.concat(R.cam.projectionMatrix.elements); if (!ref) ref = m; else for (let j = 0; j < 32; j++) drift = Math.max(drift, Math.abs(m[j] - ref[j])); mons = Math.max(mons, G.mons.filter(x => !x.dead).length); boss = boss || G.mons.some(x => x.def.boss && !x.dead); }
@@ -20,7 +21,17 @@ const MOTION = `(() => { const c = __cw, G = c.G, R = c.R; c.UI.setManual(false)
 const FIT = `(() => { const c = __cw, G = c.G, R = c.R, B = G.B; c.tick(1 / 30, false); const v = new (R.cam.position.constructor)(), bad = [];
   const chk = (n, x, z) => { v.set(x, B.heightAt ? B.heightAt(x, z) : 0, z).project(R.cam); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) bad.push(n + ' ndc ' + v.x.toFixed(2) + ',' + v.y.toFixed(2)); };
   B.pads.forEach((p, i) => chk('pad' + i, p.x, p.z)); chk('cave', B.cave.x, B.cave.z); return { bad, biome: B.bio && B.bio.key, sig: B.pads.map(p => p.x.toFixed(2) + ',' + p.z.toFixed(2)).join(' ') + ' ' + B.cave.x.toFixed(2) + ',' + B.cave.z.toFixed(2) }; })()`
-async function run(size, hash, expr) {
+interface Motion {
+  drift: number
+  mons: number
+  boss: boolean
+}
+interface Fit {
+  bad: string[]
+  biome?: string
+  sig: string
+}
+async function run(size: string, hash: string, expr: string) {
   const port = 9300 + Math.floor(Math.random() * 500),
     prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-cam-'))
   const ch = spawn(
@@ -36,41 +47,41 @@ async function run(size, hash, expr) {
     { stdio: 'ignore' },
   )
   try {
-    let ws = null
+    let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
       await sleep(150)
       try {
-        const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+        const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
         const pg = j.find((t) => t.type === 'page')
         if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
       } catch {}
     }
     if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-    await new Promise((r) => ws.addEventListener('open', r))
+    await new Promise((r) => ws!.addEventListener('open', r))
     let id = 0
-    const pend = new Map()
-    ws.addEventListener('message', (ev) => {
-      const m = JSON.parse(ev.data)
+    const pend = new Map<number, (m: CdpMessage) => void>()
+    ws!.addEventListener('message', (ev: MessageEvent) => {
+      const m: CdpMessage = JSON.parse(ev.data)
       if (m.id && pend.has(m.id)) {
-        pend.get(m.id)(m)
+        pend.get(m.id)!(m)
         pend.delete(m.id)
       }
     })
-    const send = (method, params = {}) =>
-      new Promise((r) => {
+    const send = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<CdpMessage>((r) => {
         const i = ++id
         pend.set(i, r)
-        ws.send(JSON.stringify({ id: i, method, params }))
+        ws!.send(JSON.stringify({ id: i, method, params }))
       })
-    const ev = async (e) => {
+    const ev = async (e: string) => {
       const r = await send('Runtime.evaluate', {
         expression: e,
         returnByValue: true,
         awaitPromise: true,
       })
-      if (r.result.exceptionDetails)
-        throw new Error(r.result.exceptionDetails.exception.description.slice(0, 300))
-      return r.result.result.value
+      if (r.result!.exceptionDetails)
+        throw new Error(r.result!.exceptionDetails!.exception!.description!.slice(0, 300))
+      return r.result!.result.value
     }
     await send('Runtime.enable')
     await send('Page.enable')
@@ -93,21 +104,25 @@ async function run(size, hash, expr) {
   }
 }
 ;(async () => {
-  const fails = []
+  const fails: string[] = []
   for (const k of ['k=6', 'level=2&k=6']) {
-    const a = await run('1440,900', 'desk=1&' + k, MOTION)
+    const a = (await run('1440,900', 'desk=1&' + k, MOTION)) as Motion
     if (a.drift > 1e-4)
       fails.push('desktop camera moved by ' + a.drift.toExponential(2) + ' (' + k + ')')
     if (!a.mons) fails.push('no monsters walked (' + k + ')')
     if (!a.boss) fails.push('no boss during the measured window (' + k + ')')
   }
-  const t = await run('1440,900', 'desk=0&k=6', MOTION)
+  const t = (await run('1440,900', 'desk=0&k=6', MOTION)) as Motion
   if (!(t.drift > 1e-2)) fails.push('touch camera did not move (drift ' + t.drift + ')')
-  const seen = new Set(),
-    biomes = new Set()
+  const seen = new Set<string>(),
+    biomes = new Set<string | undefined>()
   for (const s of ['1440,900', '1920,1080', '1920,1200', '2560,1080'])
     for (let l = 0; l < 10; l++) {
-      const r = await run(s, 'desk=1&seed=' + (l + 1) + '&board=' + l + '&biome=' + (l % 5), FIT)
+      const r = (await run(
+        s,
+        'desk=1&seed=' + (l + 1) + '&board=' + l + '&biome=' + (l % 5),
+        FIT,
+      )) as Fit
       seen.add(r.sig)
       biomes.add(r.biome)
       if (r.bad.length) fails.push(s + ' board ' + l + ': ' + r.bad.join('; '))

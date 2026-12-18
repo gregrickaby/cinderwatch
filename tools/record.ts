@@ -1,8 +1,9 @@
-const { spawn } = require('child_process')
-const fs = require('fs')
-const path = require('path')
-const os = require('os')
-const ROOT = path.dirname(__dirname),
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { type CdpMessage, type CdpTarget } from './devtools.ts'
+const ROOT = path.dirname(import.meta.dirname),
   FFMPEG = process.env.FFMPEG || 'ffmpeg'
 const [mode, seed, arg, out] = process.argv.slice(2)
 const W = +(process.env.W || 1920),
@@ -25,7 +26,7 @@ const chrome = spawn(
   ],
   { stdio: 'ignore' },
 )
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const PAGE = `(() => {
   const cv = document.createElement('canvas'), gl = document.getElementById('gl'), hud = document.getElementById('hud');
   cv.width = gl.width; cv.height = gl.height; const c2 = cv.getContext('2d');
@@ -73,52 +74,53 @@ const PAGE = `(() => {
   return cv.width + 'x' + cv.height;
 })()`
 ;(async () => {
-  let ws = null
+  let ws: WebSocket | null = null
   for (let i = 0; i < 60 && !ws; i++) {
     await sleep(150)
     try {
-      const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+      const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
       const pg = j.find((t) => t.type === 'page')
       if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
     } catch {}
   }
-  await new Promise((r) => ws.addEventListener('open', r))
+  await new Promise((r) => ws!.addEventListener('open', r))
   let id = 0
-  const pend = new Map()
-  let onFrame = null
-  ws.addEventListener('message', (ev) => {
-    const m = JSON.parse(ev.data)
+  const pend = new Map<number, (m: CdpMessage) => void>()
+  let onFrame: ((payload: string) => void) | null = null
+  ws!.addEventListener('message', (ev: MessageEvent) => {
+    const m: CdpMessage = JSON.parse(ev.data)
     if (m.id && pend.has(m.id)) {
-      pend.get(m.id)(m)
+      pend.get(m.id)!(m)
       pend.delete(m.id)
     } else if (m.method === 'Runtime.bindingCalled') {
-      if (onFrame) onFrame(m.params.payload)
+      if (onFrame) onFrame(m.params!.payload!)
     } else if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params.exceptionDetails
+      const d = m.params!.exceptionDetails!
       console.log('[EXCEPTION]', ((d.exception && d.exception.description) || d.text).slice(0, 600))
-    } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
+    } else if (m.method === 'Runtime.consoleAPICalled' && m.params!.type === 'error')
       console.log(
         '[console.error]',
-        m.params.args
-          .map((a) => a.value || a.description)
+        m
+          .params!.args!.map((a) => a.value || a.description)
           .join(' ')
           .slice(0, 400),
       )
   })
-  const send = (method, params = {}) =>
-    new Promise((r) => {
+  const send = (method: string, params: Record<string, unknown> = {}) =>
+    new Promise<CdpMessage>((r) => {
       const i = ++id
       pend.set(i, r)
-      ws.send(JSON.stringify({ id: i, method, params }))
+      ws!.send(JSON.stringify({ id: i, method, params }))
     })
-  const ev = async (expression) => {
+  const ev = async (expression: string) => {
     const r = await send('Runtime.evaluate', {
       expression,
       returnByValue: true,
       awaitPromise: true,
     })
-    if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception.description)
-    return r.result.result.value
+    if (r.result!.exceptionDetails)
+      throw new Error(r.result!.exceptionDetails!.exception!.description!)
+    return r.result!.result.value
   }
   await send('Runtime.enable')
   await send('Page.enable')
@@ -136,7 +138,7 @@ const PAGE = `(() => {
   if (process.env.PRE) await ev(process.env.PRE + '; 1')
   console.log('canvas', await ev(PAGE))
   const quit = async () => {
-    ws.close()
+    ws!.close()
     chrome.kill()
     await sleep(200)
     try {
@@ -145,7 +147,7 @@ const PAGE = `(() => {
     process.exit(0)
   }
   if (mode === 'scan') {
-    const total = Math.round(+arg * 60)
+    const total = Math.round(+arg! * 60)
     for (let f = 0; f < total; f += 600) {
       const l = await ev('__rec.advance(' + Math.min(600, total - f) + ', false)')
       if (l) console.log(l)
@@ -153,8 +155,8 @@ const PAGE = `(() => {
     return quit()
   }
   if (mode === 'stills') {
-    fs.mkdirSync(out, { recursive: true })
-    const frames = arg
+    fs.mkdirSync(out!, { recursive: true })
+    const frames = arg!
       .split(',')
       .map(Number)
       .sort((a, b) => a - b)
@@ -162,7 +164,7 @@ const PAGE = `(() => {
     for (const f of frames) {
       for (let n = f - 1 - cur; n > 0; n -= 600)
         await ev('__rec.advance(' + Math.min(600, n) + ', false, true)')
-      const got = new Promise((r) => {
+      const got = new Promise<string>((r) => {
         onFrame = r
       })
       await ev('__rec.advance(1, true, true)')
@@ -170,7 +172,7 @@ const PAGE = `(() => {
       onFrame = null
       cur = f
       fs.writeFileSync(
-        path.join(out, 'f' + f + '.png'),
+        path.join(out!, 'f' + f + '.png'),
         Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'),
       )
       console.log('still', f)
@@ -178,10 +180,10 @@ const PAGE = `(() => {
     return quit()
   }
   if (mode === 'capture') {
-    const ranges = arg.split(',').map((r) => r.split('-').map(Number)),
-      end = ranges[ranges.length - 1][1],
-      tmp = out.replace(/\.mp4$/, '') + '.video.mp4',
-      wav = out.replace(/\.mp4$/, '') + '.wav'
+    const ranges = arg!.split(',').map((r) => r.split('-').map(Number)),
+      end = ranges[ranges.length - 1]![1]!,
+      tmp = out!.replace(/\.mp4$/, '') + '.video.mp4',
+      wav = out!.replace(/\.mp4$/, '') + '.wav'
     console.log(await ev('__rec.initAudio(' + (end / 60 + 0.4) + ')'))
     const AO = !!process.env.AUDIO_ONLY
     const ff = AO
@@ -213,27 +215,29 @@ const PAGE = `(() => {
           { stdio: ['pipe', 'inherit', 'inherit'] },
         )
     let nOut = 0
-    onFrame = (url) => {
-      ff.stdin.write(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
+    onFrame = (url: string) => {
+      ff!.stdin.write(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
       nOut++
     }
     let cur = 0
     for (const [a, b] of ranges) {
-      for (let n = a - cur; n > 0; n -= 600)
+      for (let n = a! - cur; n > 0; n -= 600)
         await ev('__rec.advance(' + Math.min(600, n) + ', false, true)')
-      for (let f = a; f < b; f += 30) {
-        await ev('__rec.advance(' + Math.min(30, b - f) + ', ' + !AO + ', true)')
+      for (let f = a!; f < b!; f += 30) {
+        await ev('__rec.advance(' + Math.min(30, b! - f) + ', ' + !AO + ', true)')
         process.stdout.write('\rframes ' + nOut + '   ')
       }
-      cur = b
+      cur = b!
     }
     if (!AO) {
       await sleep(300)
-      ff.stdin.end()
-      await new Promise((r) => ff.on('close', r))
+      ff!.stdin.end()
+      await new Promise((r) => ff!.on('close', r))
       console.log('\nvideo frames', nOut)
     }
-    const a = JSON.parse(await ev('__rec.wav(' + JSON.stringify(ranges) + ')'))
+    const a: { peak: number; rms: number; b64: string } = JSON.parse(
+      (await ev('__rec.wav(' + JSON.stringify(ranges) + ')')) as string,
+    )
     fs.writeFileSync(wav, Buffer.from(a.b64, 'base64'))
     console.log('audio peak', a.peak, 'rms', a.rms)
     if (AO || process.env.MASTER_ONLY) return quit()
@@ -266,7 +270,7 @@ const PAGE = `(() => {
           '192k',
           '-movflags',
           '+faststart',
-          out,
+          out!,
         ],
         { stdio: 'inherit' },
       )

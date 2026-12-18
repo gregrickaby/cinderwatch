@@ -1,23 +1,35 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import worker, { BLOCKED } from './index.js'
+import worker, { BLOCKED, type D1Statement, type Env } from './index.ts'
 
-function makeEnv(success = true) {
-  const rows = []
+interface Row {
+  id: number
+  name: string
+  wave: number
+  created_at: number
+}
+
+function makeEnv(success = true): Env & { DB: { rows: Row[] } } {
+  const rows: Row[] = []
   let nextId = 1
   const DB = {
     rows,
-    prepare(sql) {
-      let args = []
+    prepare(sql: string): D1Statement {
+      let args: unknown[] = []
       return {
-        bind(...a) {
+        bind(...a: unknown[]) {
           args = a
           return this
         },
         async run() {
           if (/^\s*INSERT/i.test(sql)) {
-            rows.push({ id: nextId++, name: args[0], wave: args[1], created_at: args[2] })
+            rows.push({
+              id: nextId++,
+              name: args[0] as string,
+              wave: args[1] as number,
+              created_at: args[2] as number,
+            })
           }
           if (/^\s*DELETE/i.test(sql)) {
             const keep = new Set(
@@ -27,7 +39,7 @@ function makeEnv(success = true) {
                 .map((r) => r.id),
             )
             for (let i = rows.length - 1; i >= 0; i--) {
-              if (!keep.has(rows[i].id)) rows.splice(i, 1)
+              if (!keep.has(rows[i]!.id)) rows.splice(i, 1)
             }
           }
           return { success: true }
@@ -48,12 +60,12 @@ function makeEnv(success = true) {
 
 const URL_ = 'https://api.example.com/scores'
 
-function post(env, body, raw = false) {
+function post(env: Env, body: unknown, raw = false) {
   return worker.fetch(
     new Request(URL_, {
       method: 'POST',
       headers: { 'CF-Connecting-IP': '203.0.113.9', 'Content-Type': 'application/json' },
-      body: raw ? body : JSON.stringify(body),
+      body: raw ? (body as string) : JSON.stringify(body),
     }),
     env,
   )
@@ -73,13 +85,13 @@ test('POST uppercases and stores', async () => {
   assert.equal(res.status, 200)
   const body = await res.json()
   assert.deepEqual(body.scores, [{ name: 'ABC', wave: 5 }])
-  assert.deepEqual(Object.keys(env.DB.rows[0]).sort(), ['created_at', 'id', 'name', 'wave'])
+  assert.deepEqual(Object.keys(env.DB.rows[0]!).sort(), ['created_at', 'id', 'name', 'wave'])
 })
 
 test('POST without a JSON content type returns 415 and stores nothing', async () => {
   for (const type of [null, 'text/plain']) {
     const env = makeEnv()
-    const headers = { 'CF-Connecting-IP': '203.0.113.9' }
+    const headers: Record<string, string> = { 'CF-Connecting-IP': '203.0.113.9' }
     if (type) headers['Content-Type'] = type
     const res = await worker.fetch(
       new Request(URL_, {
@@ -171,7 +183,7 @@ test('board is capped, ordered, ties keep insert order', async () => {
   assert.equal(scores.length, 10)
   assert.deepEqual(scores[0], { name: 'LLL', wave: 50 })
   assert.deepEqual(
-    scores.slice(1).map((s) => s.name),
+    scores.slice(1).map((s: { name: string }) => s.name),
     names.slice(0, 9),
   )
 })
@@ -208,6 +220,6 @@ test('blocklist matches src/leaderboard.ts', () => {
   const src = fs.readFileSync(new URL('../src/leaderboard.ts', import.meta.url), 'utf8')
   const match = src.match(/BLOCKED[^=]*=\s*\[([^\]]*)\]/)
   assert.ok(match)
-  const list = [...match[1].matchAll(/'([A-Z]+)'/g)].map((m) => m[1])
+  const list = [...match[1]!.matchAll(/'([A-Z]+)'/g)].map((m) => m[1])
   assert.deepEqual(list, [...BLOCKED])
 })

@@ -1,18 +1,18 @@
 // Checks that the built dist/index.html is one self-contained file that holds the game.
-const fs = require('fs'),
-  path = require('path')
+import fs from 'node:fs'
+import path from 'node:path'
 const FILE = path.resolve(
-  process.env.FILE || path.join(path.dirname(__dirname), 'dist', 'index.html'),
+  process.env.FILE || path.join(path.dirname(import.meta.dirname), 'dist', 'index.html'),
 )
 
-function fail(msg) {
+function fail(msg: string) {
   console.log('FAIL: ' + msg)
   process.exit(1)
 }
 
 if (!fs.existsSync(FILE)) fail(FILE + ' does not exist (run npm run build)')
 const html = fs.readFileSync(FILE, 'utf8')
-const bad = [
+const bad: [RegExp, string][] = [
   [/<script[^>]*\ssrc\s*=/i, '<script src=...>'],
   [/type\s*=\s*["']module["'][^>]*\ssrc\s*=/i, 'type="module" src=...'],
   [/modulepreload/i, 'modulepreload'],
@@ -24,6 +24,8 @@ for (const [re, label] of bad) if (re.test(html)) fail('found ' + label)
 for (const s of ['Lighting the beacon', '__cw', 'WebGLRenderer'])
   if (!html.includes(s)) fail('missing "' + s + '"')
 for (const f of ['LICENSE', 'node_modules/three/LICENSE'])
-  if (!html.includes(fs.readFileSync(path.join(path.dirname(__dirname), f), 'utf8').trim()))
+  if (
+    !html.includes(fs.readFileSync(path.join(path.dirname(import.meta.dirname), f), 'utf8').trim())
+  )
     fail('missing the text of ' + f)
 console.log('ok')

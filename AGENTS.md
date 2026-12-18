@@ -8,24 +8,24 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 - Logic with unit tests is split from drawing code: `waves`, `economy`, `combat`, `layout`, `util`, `leaderboard`, `leaderboard-rows` and `initials`. Add a new logic file to the coverage list in `vitest.config.ts`.
 - `worker/` is the leaderboard API, a Cloudflare Worker with a D1 database. No workflow deploys it. Its blocklist must match the one in `src/leaderboard.ts`.
 - `android/` and `ios/` are thin web view apps around `dist/index.html`. The Android app has no internet permission, so it can't reach the leaderboard.
-- `tools/*.js` are CommonJS (`tools/package.json`). [docs/tools.md](docs/tools.md) covers their usage and the `#key=value` URL flags (`HASH` in `src/util.ts`).
+- `tools/*.ts` are strict TypeScript ES modules that plain `node` runs by stripping the types, so imports need the `.ts` extension. [docs/tools.md](docs/tools.md) covers their usage and the `#key=value` URL flags (`HASH` in `src/util.ts`).
 - `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`).
 
 ## Checks
 
 - Fast: `npm run check` runs the typecheck, oxlint, `npm test` and the oxfmt check; lefthook runs it before each push. `npm run format` fixes formatting. `npm test` runs Vitest, with 95% coverage required on the logic files, and the Worker's tests.
-- Browser: each `tools/check-*.js` script prints `ok` or what failed. They load `dist/index.html`, so run `npm run build` first. `check-leaderboard.js` runs against `npm run dev` instead.
-- Regression gate, for a change that should not alter gameplay: `V=1 B=1 node tools/balance.js 1-8 40` must match `docs/balance/pre-vite-1-8.txt` byte for byte. Runs are deterministic.
-- Balance: `V=1 B=1 node tools/balance.js <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.js docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
+- Browser: each `tools/check-*.ts` script prints `ok` or what failed. They load `dist/index.html`, so run `npm run build` first. `check-leaderboard.ts` runs against `npm run dev` instead.
+- Regression gate, for a change that should not alter gameplay: `V=1 B=1 node tools/balance.ts 1-8 40` must match `docs/balance/pre-vite-1-8.txt` byte for byte. Runs are deterministic.
+- Balance: `V=1 B=1 node tools/balance.ts <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.ts docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the baseline) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
-- CI runs `npm run check`, the build and `node tools/check-dist.js` on each PR. Pages runs `npm run check` again before it deploys.
+- CI runs `npm run check`, the build and `node tools/check-dist.ts` on each PR. Pages runs `npm run check` again before it deploys.
 - Only CI builds the Android and iOS apps. Never build them locally.
 - A Pages run that fails in `deploy-pages` with 'try again later' is GitHub's side. Start a fresh run with `gh workflow run Pages --ref main`; a failed-only rerun fails on a duplicate artifact.
 
 ## Game rules
 
-- Balance changes come with a before and after `tools/balance.js` run, saved in `docs/balance/`.
+- Balance changes come with a before and after `tools/balance.ts` run, saved in `docs/balance/`.
 - `docs/decisions.md` lists what the user decided or rejected, with the date and their words. Read it before proposing anything.
 - `docs/techniques.md` lists each approach tried and its result. Read it before balance, camera or rendering work, and add a row in the same commit.
 - A decision future work must respect gets an ADR, `docs/adr/NNNN-slug.md`, from `docs/adr/template.md`.
