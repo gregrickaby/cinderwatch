@@ -2,7 +2,7 @@ export const NAME_LENGTH = 3
 export const WAVE_CAP = 500
 export const BLOCKED: readonly string[] = ['ASS', 'CUM', 'FAG', 'SEX', 'TIT']
 export const TOP_N = 10
-export const LEADERBOARD_URL = ''
+export const LEADERBOARD_URL = 'https://cinderwatch-scores.wiregrass-websites-llc.workers.dev'
 
 export interface Entry {
   name: string

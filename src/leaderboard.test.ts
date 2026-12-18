@@ -195,8 +195,8 @@ describe('fetchBoard', () => {
     expect(fetchFn).not.toHaveBeenCalled()
   })
 
-  it('has an empty default leaderboard url', () => {
-    expect(LEADERBOARD_URL).toBe('')
+  it('points at the deployed leaderboard worker', () => {
+    expect(LEADERBOARD_URL).toBe('https://cinderwatch-scores.wiregrass-websites-llc.workers.dev')
   })
 
   it('returns the parsed board on 200', async () => {
