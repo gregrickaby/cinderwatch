@@ -47,7 +47,11 @@ async function group(
 ): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     const r = await slot(() => tryGroup(name, hash, opts, body))
-    if (r.reloaded && attempt < 1) continue
+    if (r.reloaded && attempt < 1) {
+      console.error(name + ': page reloaded, running the group again')
+      continue
+    }
+    if (r.reloaded) r.mine.push(name + ': page reloaded twice')
     fails.push(...r.mine)
     return
   }
@@ -296,6 +300,79 @@ async function started(a: Api, how: string) {
   a.ck(n === 1, how + ': start sting played ' + n + ' times')
 }
 
+// Paused, a cleared screen under AI command neither counts down nor starts; a key held when it appears stops panning.
+async function pausedGroup() {
+  await group('cleared-paused', 'screens=1', {}, async (a) => {
+    await a.key('Enter')
+    await sleep(1500)
+    await a.ev(
+      `__cw.UI.setManual(false); __cw.UI.keys.add('ArrowRight'); __cw.setPhase('clear'); 1`,
+    )
+    await sleep(4200)
+    a.ck((await a.ev<string>('__cw.screen.kind')) === 'cleared', 'cleared screen not up at 4 s')
+    a.ck((await a.ev<number>('__cw.UI.keys.size')) === 0, 'a held key stayed down under the screen')
+    await a.ev('__cw.G.paused = true; 1')
+    await sleep(300)
+    const t0 = await a.ev<number>('__cw.screen.t')
+    await sleep(11000)
+    const t1 = await a.ev<number>('__cw.screen.t')
+    a.ck(Math.abs(t1 - t0) < 0.1, 'paused countdown ran ' + (t1 - t0).toFixed(1) + ' s')
+    a.ck((await a.ev<string>('__cw.G.phase')) === 'clear', 'paused cleared screen continued')
+    await a.ev('__cw.G.paused = false; 1')
+    await sleep(2000)
+    const t2 = await a.ev<number>('__cw.screen.t')
+    a.ck(
+      t2 - t1 > 1.2 && t2 - t1 < 4,
+      'countdown after unpause moved ' + (t2 - t1).toFixed(1) + ' s',
+    )
+    a.ck((await a.ev<string>('__cw.screen.kind')) === 'cleared', 'screen gone after unpause')
+  })
+}
+
+// Without WebGL 2 the loader draws the failure message with the pixel font and sets the live region.
+async function noWebglGroup() {
+  let thrown = 0
+  const page = await launchChrome({
+    flags: ['--headless=new', '--disable-3d-apis', '--window-size=390,844'],
+    onEvent: (m) => {
+      if (m.method === 'Runtime.exceptionThrown') thrown++
+    },
+  })
+  try {
+    const send = page.send
+    const ev = async <T>(e: string) => {
+      const r = await send('Runtime.evaluate', { expression: e, returnByValue: true })
+      return r.result!.result?.value as T
+    }
+    await send('Runtime.enable')
+    await send('Page.enable')
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 3,
+      mobile: true,
+    })
+    await send('Page.navigate', { url: srv!.url + '#seed=4' })
+    let text = ''
+    for (let i = 0; i < 60 && !text.includes('could not start'); i++) {
+      await sleep(250)
+      text =
+        (await ev<string>(`document.querySelector('#load [role=status]')?.textContent || ''`)) ?? ''
+    }
+    const bad = (m: string) => fails.push('no-webgl: ' + m)
+    if (!text.includes('could not start')) return bad('live region has no message (' + text + ')')
+    const info = await ev<{ red: number; right: number; w: number } | null>(
+      `(() => { const c = document.querySelector('#load canvas'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 120 && d[i + 3]) red++; return { red, right: c.getBoundingClientRect().right, w: innerWidth } })()`,
+    )
+    if (!info) return bad('no loader canvas')
+    if (info.red < 100) bad('message not drawn on the canvas (' + info.red + ' red px)')
+    if (info.right > info.w) bad('message canvas is wider than the screen')
+    if (thrown) bad(thrown + ' unhandled exception(s)')
+  } finally {
+    await page.close()
+  }
+}
+
 async function clearedGroup(name: string, ai: boolean, press: boolean) {
   await group(name, 'screens=1', {}, async (a) => {
     await a.key('Enter')
@@ -438,6 +515,8 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
     clearedGroup('cleared-player', false, false),
     clearedGroup('cleared-ai', true, false),
     clearedGroup('cleared-start', true, true),
+    pausedGroup(),
+    noWebglGroup(),
   ])
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1

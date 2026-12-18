@@ -40,3 +40,19 @@ export function buildLabel(names: string[], current: number, measure: Measure, b
   }
   return fitText('LOADING (' + list[0] + ')', measure, budget)
 }
+
+// Greedy word wrap to a measured width; a word wider than the budget is shortened with "...".
+export function wrapText(s: string, measure: Measure, budget: number): string[] {
+  const lines: string[] = []
+  let cur = ''
+  for (const w of s.split(/\s+/).filter(Boolean)) {
+    const next = cur ? cur + ' ' + w : w
+    if (measure(next) <= budget) cur = next
+    else {
+      if (cur) lines.push(cur)
+      cur = fitText(w, measure, budget)
+    }
+  }
+  if (cur) lines.push(cur)
+  return lines
+}

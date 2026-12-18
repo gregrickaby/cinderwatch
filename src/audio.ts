@@ -2,6 +2,8 @@ import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
 import {
   CRACKLE_DENSITY,
   SONG_LEVEL,
+  RESUME_LEN,
+  screenAction,
   FADE_LEN,
   HORIZON,
   SONGS,
@@ -1373,8 +1375,15 @@ export const AU = (function () {
   function screenMusic(kind: MusicKind | null) {
     if (!ctx || !api.ready) return
     const now = ctx.currentTime
-    if (kind) {
-      if (sc && !sc.fading && sc.kind === kind) return
+    const act = screenAction(sc, kind)
+    if (act === 'resume' && sc) {
+      sc.fading = false
+      for (const g of [sc.bus, sc.rev]) {
+        g.gain.cancelScheduledValues(now)
+        g.gain.setValueAtTime(g.gain.value, now)
+        g.gain.linearRampToValueAtTime(1, now + RESUME_LEN)
+      }
+    } else if (act === 'start' && kind) {
       endScreen()
       const lvl = gn(nMute, SONG_LEVEL[kind])
       sc = {
@@ -1390,7 +1399,7 @@ export const AU = (function () {
         hiss: [],
       }
       sc.hiss = scHiss(sc.bus, now + 0.15)
-    } else if (sc && !sc.fading) {
+    } else if (act === 'fade' && sc) {
       sc.fading = true
       sc.fadeAt = now
       for (const g of [sc.bus, sc.rev]) {

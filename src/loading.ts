@@ -1,5 +1,5 @@
 import { PX } from './pixelfont'
-import { buildLabel, clampPct, pctText, progressAfter } from './loading-progress'
+import { buildLabel, clampPct, pctText, progressAfter, wrapText } from './loading-progress'
 
 export interface LoadStep {
   name: string
@@ -11,7 +11,8 @@ const BAR = '#ff8a3c',
   DIM = '#a79e8a',
   EDGE = '#5d4c35',
   PANEL = '#0b0d14',
-  EMPTY = '#1a1d28'
+  EMPTY = '#1a1d28',
+  RED = '#e5553c'
 
 // The loading screen: a pixel-font bar and label drawn on a small canvas inside #load.
 // Progress advances only when a step finishes, so the bar tracks real work.
@@ -23,7 +24,11 @@ export function createLoader(steps: LoadStep[]) {
   const names = steps.map((s) => s.name.toUpperCase()),
     weights = steps.map((s) => s.weight)
   const state = { pct: 0, label: 'LOADING' }
-  window.__load = state
+  let failed: string[] | null = null
+  Object.defineProperty(window, '__load', {
+    configurable: true,
+    get: () => ({ pct: state.pct, label: state.label }),
+  })
   if (live) live.textContent = 'Loading'
 
   function layout() {
@@ -34,7 +39,8 @@ export function createLoader(steps: LoadStep[]) {
   }
   function draw() {
     if (!cv) return
-    const { dpr, s, W, H } = layout()
+    const { dpr, s, W } = layout(),
+      H = failed ? 26 + failed.length * 10 : layout().H
     cv.style.width = (W * s) / dpr + 'px'
     cv.style.height = (H * s) / dpr + 'px'
     cv.width = W * s
@@ -45,6 +51,10 @@ export function createLoader(steps: LoadStep[]) {
     const px = (str: string, x: number, y: number, col: string, a?: string) =>
       PX.text(c, str, x, y, 1, col, { align: a || 'l', shadow: '#000000' })
     px('CINDERWATCH', W / 2, 0, AMBER, 'c')
+    if (failed) {
+      failed.forEach((line, i) => px(line, W / 2, 22 + i * 10, RED, 'c'))
+      return
+    }
     px(state.label, W / 2, 20, DIM, 'c')
     const bx = 0,
       by = 33,
@@ -85,6 +95,12 @@ export function createLoader(steps: LoadStep[]) {
       }
       draw()
       if (live) live.textContent = 'Ready'
+    },
+    fail(message: string) {
+      failed = wrapText(message.toUpperCase(), PX.measure, layout().W)
+      if (prog) prog.setAttribute('aria-label', 'Failed')
+      if (live) live.textContent = message
+      draw()
     },
   }
 }

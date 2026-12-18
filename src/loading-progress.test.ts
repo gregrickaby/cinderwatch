@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLabel, clampPct, fitText, progressAfter, pctText } from './loading-progress'
+import { buildLabel, clampPct, fitText, progressAfter, pctText, wrapText } from './loading-progress'
 
 const m = (s: string) => s.length * 6
 
@@ -72,5 +72,21 @@ describe('buildLabel', () => {
   it('says plain LOADING when done or empty', () => {
     expect(buildLabel(names, 4, m, 1000)).toBe('LOADING')
     expect(buildLabel([], 0, m, 1000)).toBe('LOADING')
+  })
+})
+
+describe('wrapText', () => {
+  const m = (s: string) => s.length
+  it('wraps words greedily to the budget', () => {
+    expect(wrapText('ONE TWO THREE FOUR', m, 9)).toEqual(['ONE TWO', 'THREE', 'FOUR'])
+  })
+  it('keeps short text on one line', () => {
+    expect(wrapText('HELLO WORLD', m, 40)).toEqual(['HELLO WORLD'])
+  })
+  it('shortens a word wider than the budget', () => {
+    expect(wrapText('A SUPERCALIFRAGILISTIC B', m, 8).every((l) => l.length <= 8)).toBe(true)
+  })
+  it('returns no lines for empty text', () => {
+    expect(wrapText('   ', m, 8)).toEqual([])
   })
 })

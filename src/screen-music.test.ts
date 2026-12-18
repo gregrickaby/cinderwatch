@@ -15,6 +15,7 @@ import {
   newCrackle,
   stepLen,
   stingPending,
+  screenAction,
   type CrackleEvent,
 } from './screen-music'
 
@@ -216,5 +217,22 @@ describe('crackleEvents', () => {
   })
   it('is denser in the cleared song', () => {
     expect(run('cleared', 300).length).toBeGreaterThan(run('start', 300).length * 1.3)
+  })
+})
+
+describe('screenAction', () => {
+  it('builds a song when none plays or the kind changes', () => {
+    expect(screenAction(null, 'start')).toBe('start')
+    expect(screenAction({ kind: 'start', fading: false }, 'cleared')).toBe('start')
+    expect(screenAction({ kind: 'start', fading: true }, 'cleared')).toBe('start')
+  })
+  it('leaves the same playing song alone and ramps a fading one back up', () => {
+    expect(screenAction({ kind: 'start', fading: false }, 'start')).toBe('none')
+    expect(screenAction({ kind: 'start', fading: true }, 'start')).toBe('resume')
+  })
+  it('fades once when nothing is wanted', () => {
+    expect(screenAction({ kind: 'start', fading: false }, null)).toBe('fade')
+    expect(screenAction({ kind: 'start', fading: true }, null)).toBe('none')
+    expect(screenAction(null, null)).toBe('none')
   })
 })

@@ -345,6 +345,7 @@ function step(rdt: number) {
 }
 
 let _screenDone = false,
+  _screenWas = false,
   _readyT = 0,
   _last = 0,
   _acc = 0,
@@ -360,7 +361,10 @@ function frame(now: number) {
     rdt = Math.min(0.05, Math.max(0.001, raw))
   _last = now
   R.frameDt = rdt
-  tickScreen(SCREEN, rdt, !UI.playerActive())
+  const up = screenUp(SCREEN)
+  if (up && !_screenWas) UI.keys.clear()
+  _screenWas = up
+  if (!G.paused && !document.hidden) tickScreen(SCREEN, rdt, !UI.playerActive())
   if (SCREEN.done !== _screenDone) {
     _screenDone = SCREEN.done
     if (_screenDone) AU.sting()
@@ -662,11 +666,10 @@ const finishBoot = () => {
   requestAnimationFrame(frame)
 }
 function loadFailed(e: unknown) {
-  const ld = document.getElementById('load')
-  if (ld)
-    ld.innerHTML =
-      'Cinderwatch could not start.<br><small>It needs a browser with WebGL 2 turned on.</small>'
-  throw e
+  console.error(e)
+  try {
+    createLoader([]).fail('Cinderwatch could not start. It needs a browser with WebGL 2 turned on.')
+  } catch {}
 }
 function start() {
   try {

@@ -215,3 +215,19 @@ export function crackleEvents(
   }
   return out
 }
+
+export const RESUME_LEN = 0.3
+
+export type ScreenAction = 'none' | 'start' | 'fade' | 'resume'
+
+// What the audio layer does for the song asked for now: a new song is built only when the kind changes; the same song during its fade ramps back up.
+export function screenAction(
+  cur: { kind: MusicKind; fading: boolean } | null,
+  want: MusicKind | null,
+): ScreenAction {
+  if (want) {
+    if (!cur || cur.kind !== want) return 'start'
+    return cur.fading ? 'resume' : 'none'
+  }
+  return cur && !cur.fading ? 'fade' : 'none'
+}
