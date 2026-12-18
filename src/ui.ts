@@ -425,7 +425,8 @@ export const UI = (() => {
     window.addEventListener('keydown', (e) => {
       if (modalOpen()) {
         U.keys.clear()
-        if (!e.repeat || e.key.startsWith('Arrow')) handleModalKey(e.key)
+        if (!e.repeat || e.key.startsWith('Arrow'))
+          handleModalKey(e.key, e.repeat || e.ctrlKey || e.metaKey || e.altKey)
         e.preventDefault()
         return
       }

@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
@@ -44,6 +45,7 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int NIGHT = 0xFF020308;
     private static final int MAX_SHARE = 500;
+    private static final long SHARE_GAP_MS = 1000;
 
     /** Closes an open build or tower menu and reports whether there was one. */
     private static final String CLOSE_MENU_JS =
@@ -51,6 +53,7 @@ public class MainActivity extends Activity {
             + "if(u&&(u.menu||u.armed)){u.closeMenu();return true;}return false;})()";
 
     private FrameLayout root;
+    private long lastShare = -SHARE_GAP_MS;
     private WebView web;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -148,6 +151,9 @@ public class MainActivity extends Activity {
 
     private void share(String text) {
         if (isFinishing() || isDestroyed()) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastShare < SHARE_GAP_MS) return;
+        lastShare = now;
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_TEXT, text);

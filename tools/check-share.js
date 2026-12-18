@@ -18,7 +18,30 @@ const STUB = `(() => {
   window.__shares = []
   window.__clip = []
   window.__cfg = { share: 'ok', copy: 'ok' }
-  const note = (via, a) => window.__shares.push(Object.assign({ via, active: navigator.userActivation.isActive }, a))
+  window.__inEvent = false
+  const wrapped = new WeakMap()
+  const INPUT = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup']
+  const addL = EventTarget.prototype.addEventListener
+  const removeL = EventTarget.prototype.removeEventListener
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (typeof fn !== 'function' || !INPUT.includes(type)) return addL.call(this, type, fn, opts)
+    if (!wrapped.has(fn))
+      wrapped.set(fn, function (e) {
+        const was = window.__inEvent
+        window.__inEvent = true
+        try {
+          return fn.call(this, e)
+        } finally {
+          window.__inEvent = was
+        }
+      })
+    return addL.call(this, type, wrapped.get(fn), opts)
+  }
+  EventTarget.prototype.removeEventListener = function (type, fn, opts) {
+    return removeL.call(this, type, wrapped.get(fn) || fn, opts)
+  }
+  const note = (via, a) =>
+    window.__shares.push(Object.assign({ via, active: navigator.userActivation.isActive, sync: window.__inEvent }, a))
   const real = window.fetch.bind(window)
   const full = location.hash.includes('full=1')
   const board = full
@@ -29,6 +52,7 @@ const STUB = `(() => {
     if (o && o.method === 'POST') {
       const b = JSON.parse(o.body)
       window.__posts.push(b)
+      if (window.__holdPost) await new Promise((r) => (window.__release = r))
       return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
     }
     return new Response(JSON.stringify({ scores: board }), { status: 200 })
@@ -164,6 +188,26 @@ async function run(hash, w, h, body) {
         ev(
           `(() => { const r = __cw.UI.hud.find((r) => r.id === ${JSON.stringify(rid)}); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null })()`,
         ),
+      send,
+      press: async (key, code, vk, modifiers = 0, repeat = false) => {
+        await send('Input.dispatchKeyEvent', {
+          type: 'rawKeyDown',
+          key,
+          code,
+          windowsVirtualKeyCode: vk,
+          modifiers,
+          autoRepeat: repeat,
+        })
+        await send('Input.dispatchKeyEvent', {
+          type: 'keyUp',
+          key,
+          code,
+          windowsVirtualKeyCode: vk,
+          modifiers,
+        })
+        await sleep(300)
+        await api.tick(1)
+      },
       key: async (key) => {
         for (const type of ['rawKeyDown', 'keyUp'])
           await send('Input.dispatchKeyEvent', {
@@ -377,7 +421,8 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       const m = /^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=BAA-(\d+)$/.exec(sh[0].url)
       if (!m || +m[1] < 1) f.push('shared url was ' + sh[0].url)
       if (sh[0].via !== 'share') f.push('shared through ' + sh[0].via)
-      if (!sh[0].active) f.push('no user activation inside navigator.share')
+      if (!sh[0].active || !sh[0].sync)
+        f.push('no user activation inside navigator.share, or the call was deferred')
       if (!/^I reached wave \d+ in Cinderwatch\. Beat it\.$/.test(sh[0].text))
         f.push('share text was ' + sh[0].text)
       if (s.saved !== 'BAA') f.push('initials not remembered: ' + s.saved)
@@ -390,7 +435,8 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       await a.tap('lb-invite')
       const sh2 = await a.shares()
       if (sh2.length !== 3 || sh2[2].url !== GAME) f.push('INVITE shared ' + JSON.stringify(sh2[2]))
-      else if (!sh2[2].active) f.push('no user activation on INVITE')
+      else if (!sh2[2].active || !sh2[2].sync)
+        f.push('INVITE call was deferred or had no user activation')
       if ((await a.ev('__posts.length')) !== 0) f.push('a share posted a score')
       await a.key('Enter')
       await a.tick(2)
@@ -424,7 +470,8 @@ async function bannerCase(hash, w, h, want, wave, manual) {
         !/^https:\/\/gregrickaby\.github\.io\/cinderwatch\/#vs=AAB-\d+$/.test(sh[0].url)
       )
         f.push('shared ' + JSON.stringify(sh))
-      else if (!sh[0].active) f.push('no user activation inside navigator.share')
+      else if (!sh[0].active || !sh[0].sync)
+        f.push('no user activation inside navigator.share, or the call was deferred')
       await a.shot('share-saved-1487')
       return f
     }),
@@ -439,7 +486,7 @@ async function bannerCase(hash, w, h, want, wave, manual) {
       await fresh(a, { share: 'ok', copy: 'ok' })
       await a.tap('lb-invite')
       const sh = await a.shares()
-      if (sh.length !== 1 || sh[0].url !== GAME || !sh[0].active)
+      if (sh.length !== 1 || sh[0].url !== GAME || !sh[0].active || !sh[0].sync)
         f.push('touch INVITE shared ' + JSON.stringify(sh))
       return f
     }),
@@ -522,6 +569,85 @@ async function bannerCase(hash, w, h, want, wave, manual) {
   )
 
   // No buttons after an AI defeat or on a board opened from the title.
+  const S = ['s', 'KeyS', 83],
+    I = ['i', 'KeyI', 73]
+  add(
+    'keys',
+    await run('desk=1&k=1&full=1', 1487, 812, async (a) => {
+      const f = []
+      await toBoard(a, 'board')
+      await fresh(a, { share: 'ok', copy: 'ok' })
+      await a.press(...S, 4)
+      await a.press(...S, 2)
+      await a.press(...S, 1)
+      await a.press(...S, 0, true)
+      await a.press(...I, 0, true)
+      if ((await a.state()).mode !== 'board' || (await a.shares()).length)
+        f.push('S or I acted on a repeat or a modifier combination')
+      await a.press(...I)
+      let sh = await a.shares()
+      if (sh.length !== 1 || sh[0].url !== GAME || !sh[0].active || !sh[0].sync)
+        f.push('I shared ' + JSON.stringify(sh))
+      await a.press(...S)
+      if ((await a.state()).mode !== 'share') f.push('S did not open the picker')
+      await a.key('Enter')
+      sh = await a.shares()
+      if (sh.length !== 2 || !/#vs=AAA-\d+$/.test(sh[1].url) || !sh[1].sync)
+        f.push('S then Enter shared ' + JSON.stringify(sh[1]))
+      await a.press(...S)
+      if ((await a.shares()).length !== 3) f.push('S did not share at once with saved initials')
+      return f
+    }),
+  )
+  add(
+    'keys after ai defeat',
+    await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {
+      const f = []
+      await defeat(a, false)
+      await fresh(a, { share: 'ok', copy: 'ok' })
+      await a.tick(60)
+      await a.press(...S)
+      await a.press(...I)
+      if ((await a.shares()).length || (await a.state()).mode === 'share')
+        f.push('S or I acted after an AI defeat')
+      return f
+    }),
+  )
+  add(
+    'late save',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await toBoard(a, 'entry')
+      await a.ev('window.__holdPost = true')
+      await setLetters(a, 'AAB')
+      await a.tap('lb-save')
+      if (!(await a.state()).sending) return ['the save was not pending']
+      await a.tap('lb-play')
+      await a.tick(400)
+      await a.ev(
+        `(() => { const G = __cw.G; G.level = 1; G.k = 3; G.lives = 0; __cw.tick(1 / 30, false) })()`,
+      )
+      await a.tick(100)
+      let s = await a.state()
+      if (s.mode !== 'entry')
+        return f.concat('second defeat did not open the entry, mode ' + s.mode)
+      await a.ev('window.__holdPost = false; window.__release()')
+      await sleep(300)
+      await a.tick(1)
+      s = await a.state()
+      if (s.mode !== 'entry' || s.saved || s.sending)
+        f.push('a late save changed the new run: ' + JSON.stringify([s.mode, s.saved, s.sending]))
+      await a.tap('lb-skip')
+      await fresh(a, { share: 'ok', copy: 'ok' })
+      await a.tap('lb-share')
+      if ((await a.state()).mode !== 'share') return f.concat('SHARE SCORE did not open the picker')
+      await a.key('Enter')
+      const sh = await a.shares()
+      if (sh.length !== 1 || !sh[0].url.endsWith('#vs=AAA-10'))
+        f.push('shared ' + JSON.stringify(sh.map((x) => x.url)) + ', wanted wave 10 for AAA')
+      return f
+    }),
+  )
   add(
     'ai defeat',
     await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {

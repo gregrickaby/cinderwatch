@@ -119,6 +119,7 @@ export function beginOver(wave: number, label: string) {
   mine = null
   qualified = false
   savedName = null
+  sending = false
   shareMsg = ''
   shareMsgUntil = 0
   shareBusy = false
@@ -180,14 +181,17 @@ async function save() {
   }
   sending = true
   msg = ''
-  const res = await postScore(checked.name, formWave)
+  const run = entryRun,
+    wave = formWave
+  const res = await postScore(checked.name, wave)
+  if (run !== entryRun) return
   sending = false
   if (!res.ok) {
     msg = res.reason
     return
   }
   board = res.board
-  mine = { name: checked.name, wave: formWave }
+  mine = { name: checked.name, wave }
   savedName = checked.name
   mode = 'board'
 }
@@ -243,12 +247,18 @@ function cancelShare() {
   mode = 'board'
 }
 
-export function handleModalKey(key: string): boolean {
+export function handleModalKey(key: string, held = false): boolean {
   if (mode === 'board') {
     if (overActive) {
       if (key === 'Enter' || key === ' ') {
         sound()
         restart()
+      } else if (!held && shareButtonsUp() && (key === 's' || key === 'S')) {
+        sound()
+        shareScore()
+      } else if (!held && shareButtonsUp() && (key === 'i' || key === 'I')) {
+        sound()
+        invite()
       }
     } else if (key === 'Escape' || key === 'Enter' || key === ' ') {
       sound()

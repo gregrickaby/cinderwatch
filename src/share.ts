@@ -25,9 +25,7 @@ export function sendShare(text: string, url: string): Promise<ShareResult> {
     try {
       window.cinderShare.postMessage(payload)
       return Promise.resolve('native')
-    } catch {
-      return Promise.resolve('failed')
-    }
+    } catch {}
   }
   if (typeof navigator.share === 'function') {
     let sheet: Promise<void>

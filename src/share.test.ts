@@ -19,16 +19,27 @@ describe('sendShare', () => {
     expect(postMessage).toHaveBeenCalledWith('Hi https://x.test/')
     expect(share).not.toHaveBeenCalled()
   })
-  it('reports a throwing native bridge as failed', async () => {
-    setup(
-      {},
-      {
-        postMessage: () => {
-          throw new Error('no')
-        },
+  it('falls back to navigator.share when the native bridge throws', async () => {
+    const share = vi.fn<(d: { text: string; url: string }) => Promise<void>>().mockResolvedValue()
+    const bridge = {
+      postMessage: () => {
+        throw new Error('no')
       },
-    )
-    expect(await sendShare('Hi', 'u')).toBe('failed')
+    }
+    setup({ share }, bridge)
+    expect(await sendShare('Hi', 'u')).toBe('shared')
+    expect(share).toHaveBeenCalledWith({ text: 'Hi', url: 'u' })
+  })
+  it('falls back to the clipboard when the native bridge throws and share is missing', async () => {
+    const writeText = vi.fn<(t: string) => Promise<void>>().mockResolvedValue()
+    const bridge = {
+      postMessage: () => {
+        throw new Error('no')
+      },
+    }
+    setup({ clipboard: { writeText } }, bridge)
+    expect(await sendShare('Hi', 'u')).toBe('copied')
+    expect(writeText).toHaveBeenCalledWith('Hi u')
   })
   it('calls navigator.share synchronously with text and url', async () => {
     const share = vi.fn<(d: { text: string; url: string }) => Promise<void>>().mockResolvedValue()
