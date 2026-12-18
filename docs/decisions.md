@@ -58,3 +58,8 @@
 - 2026-12-18 [USER] Apps: "Native share sheet". Android and iOS open the system share sheet.
 - 2026-12-18 [USER] Players who missed the top 10: "Ask on share". Share score opens the 3-letter picker first; those initials go in the link only and are never posted.
 - 2026-12-18 [USER] Checks on a dev server: "1". Browser checks and the balance gate start their own Vite dev server; the build stays CI-only.
+- 2026-12-18 [USER] Start screen: "Every page load (Recommended)". The start screen shows on every page load and no wave starts until Start is pressed.
+- 2026-12-18 [USER] AI clears a battlefield: "Show it, then auto-start (Recommended)". The cleared screen shows, then the next battlefield starts after a 10-second countdown. A player in command always waits for Start.
+- 2026-12-18 [USER] Cleared screen totals: "Monsters slain (Recommended),Lives lost (Recommended),Gold earned (Recommended),Time".
+- 2026-12-18 [USER] Start and cleared screen look: "A, but add flame before and after the title? Fire and brimstone is kinda our thing". Attract Mode style with a flame on each side of the CINDERWATCH title.
+- 2026-12-18 [USER] Start does not take command (rule from the issue plan): pressing Start leaves whoever was in command in command.

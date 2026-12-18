@@ -6,6 +6,8 @@ Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev ser
 
 `npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the Chrome launcher's tests; `npm test` and `npm run check` don't.
 
+`check-screens.ts` covers the start and cleared screens: nothing starts until Start, other input is ignored, Start works by click, `Enter`, `Space` and touch without taking command, and the cleared screen waits for a player in command and counts down 10 seconds for the AI.
+
 Each `tools/check-*.ts` script also runs alone and prints `ok` or what failed. `FILE=<built page>` makes `camera`, `costs`, `input`, `level-label`, `progress`, `render` and `upgrade-cue` check that file instead of the dev server. `check-leaderboard.ts` and `check-share.ts` ignore `FILE`. `check-dist.ts` is the only script that needs a build: it reads `dist/index.html` without Chrome.
 
 ## Play and screenshot
@@ -14,10 +16,10 @@ Each `tools/check-*.ts` script also runs alone and prints `ok` or what failed. `
 node tools/cdp.ts "seed=4&ff=30" wait:2000 shot:battle eval:"__cw.G.lives"
 ```
 
-`cdp.ts` runs the game in real time and accepts `wait`, `shot`, `eval`, `click`, `move` and `key` steps. Screenshots go to `tools/shots/`. `PAGE=<full address>` loads that page instead and starts no server. With `MOBILE=1` (and `DPR=3` for a phone's pixel density) it emulates a touch screen of the given size and also accepts `tap`, `drag`, `pinch`, `rotate` and `safe` steps:
+`cdp.ts` runs the game in real time. Its pages show the start screen and the cleared screen, and hold the first wave until Start, unless the flags have `screens=0`, `manual` or `ff`. It accepts `wait`, `shot`, `eval`, `click`, `move` and `key` steps. Screenshots go to `tools/shots/`. `PAGE=<full address>` loads that page instead and starts no server. With `MOBILE=1` (and `DPR=3` for a phone's pixel density) it emulates a touch screen of the given size and also accepts `tap`, `drag`, `pinch`, `rotate` and `safe` steps:
 
 ```bash
-MOBILE=1 DPR=3 node tools/cdp.ts "seed=4" 390,844 wait:2000 tap:195,500 shot:phone rotate:844,390 shot:phone-wide
+MOBILE=1 DPR=3 node tools/cdp.ts "seed=4&screens=0" 390,844 wait:2000 tap:195,500 shot:phone rotate:844,390 shot:phone-wide
 ```
 
 ## README screenshots
@@ -60,16 +62,17 @@ With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` kee
 
 Add them after `#`, as in `http://localhost:5173/#seed=4&fps=1` from `npm run dev`.
 
-| Flag               | Effect                                                                         |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `seed=N`           | Fix the battlefield and the run (starts in Ashen Pass)                         |
-| `biome=NAME`       | Start in `ashen`, `frost`, `fen`, `ember` or `dunes`                           |
-| `level=N`, `k=N`   | Start at a later battlefield or wave; `k=6` starts with the boss wave next     |
-| `ff=S`             | Fast-forward S seconds before the first frame                                  |
-| `fps=1`            | Show frame rate and draw calls                                                 |
-| `nodof=1`          | Turn off the tilt-shift blur                                                   |
-| `noscale=1`        | Turn off automatic resolution scaling                                          |
-| `noopt=1`          | Refresh every shadow map every frame and blur every pixel, for comparing speed |
-| `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera  |
-| `manual=1`         | Do not start the loop (used by `record.ts`)                                    |
-| `vs=ABC-12`        | Show a challenge: initials and a wave from 1 to 500. Bad values are ignored    |
+| Flag                     | Effect                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `seed=N`                 | Fix the battlefield and the run (starts in Ashen Pass)                                |
+| `biome=NAME`             | Start in `ashen`, `frost`, `fen`, `ember` or `dunes`                                  |
+| `level=N`, `k=N`         | Start at a later battlefield or wave; `k=6` starts with the boss wave next            |
+| `ff=S`                   | Fast-forward S seconds before the first frame                                         |
+| `fps=1`                  | Show frame rate and draw calls                                                        |
+| `nodof=1`                | Turn off the tilt-shift blur                                                          |
+| `noscale=1`              | Turn off automatic resolution scaling                                                 |
+| `noopt=1`                | Refresh every shadow map every frame and blur every pixel, for comparing speed        |
+| `desk=1`, `desk=0`       | Force the desktop look and steady camera, or the touch look and follow camera         |
+| `manual=1`               | Do not start the loop (used by `record.ts`)                                           |
+| `screens=1`, `screens=0` | Force the start and cleared screens on or off. Default: on, off with `manual` or `ff` |
+| `vs=ABC-12`              | Show a challenge: initials and a wave from 1 to 500. Bad values are ignored           |

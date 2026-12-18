@@ -2,7 +2,7 @@
 
 A 3D tower defense that plays itself until you take over.
 
-An AI commander starts defending the keep's beacon as soon as the page loads. Click a pad to take command. Every model, texture and sound is generated in code, and the whole game is one HTML file.
+A start screen comes first. Press Start and an AI commander defends the keep's beacon for you. Click or tap a round stone pad to take over at any time. Every model, texture and sound is generated in code, and the whole game is one HTML file.
 
 **[Play it in your browser](https://gregrickaby.github.io/cinderwatch/)** or [watch 20 seconds of gameplay](https://gregrickaby.github.io/cinderwatch/media/gameplay-20s.mp4).
 
@@ -12,7 +12,7 @@ An AI commander starts defending the keep's beacon as soon as the page loads. Cl
 
 - There are four towers: archer tower, bombard, storm spire and guard post. Each has four levels, and you pick one of two paths at the fourth.
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
-- Every seventh wave is a boss. After it the battlefield crumbles, and a new one with a different road rises in the next of five lands.
+- Every seventh wave is a boss. After it a cleared screen shows the battlefield's monsters slain, lives lost, gold earned and time. Press Start and the battlefield crumbles, and a new one with a different road rises in the next of five lands. If the AI is in command, the next one starts by itself after 10 seconds.
 - The game has no end. Reach the top 10 and you can put three letters on the shared leaderboard. It stores only those letters and the wave you reached.
 - After a defeat, Share score sends a link with your initials and wave, and Invite sends a plain link to the game. Where the browser has no share sheet, the link is copied. Anyone who opens a challenge link sees the wave to beat, and the game says so when they pass it.
 
@@ -24,17 +24,18 @@ An AI commander starts defending the keep's beacon as soon as the page loads. Cl
 
 ## Controls
 
-| Action                                 | Mouse and keyboard                               | Touch                        |
-| -------------------------------------- | ------------------------------------------------ | ---------------------------- |
-| Build                                  | Click an empty pad, or `1` to `4`                | Tap an empty pad             |
-| Upgrade or sell                        | Click a tower, or `U` to upgrade and `X` to sell | Tap a tower                  |
-| Call the next wave early               | `Space`                                          | Tap the wave plate           |
-| Take command, or hand it back          | `C`, or click the commander plate                | Tap the commander plate      |
-| Move the view                          | Drag, arrow keys or `W` `A` `S` `D`              | Drag                         |
-| Zoom                                   | Wheel, `+` and `-`, or double-click              | Pinch, or double-tap         |
-| Reset the view                         | `F` or `0`                                       | Follow the fight             |
-| Pause, speed, mute                     | `P`, `Tab`, `M`                                  | The buttons along the bottom |
-| Share score, invite (game over screen) | `S`, `I`                                         | The buttons on the screen    |
+| Action                                 | Mouse and keyboard                                   | Touch                        |
+| -------------------------------------- | ---------------------------------------------------- | ---------------------------- |
+| Build                                  | Click an empty pad, or `1` to `4`                    | Tap an empty pad             |
+| Upgrade or sell                        | Click a tower, or `U` to upgrade and `X` to sell     | Tap a tower                  |
+| Start (start and cleared screens)      | Click the button, `Enter` or `Space`, or gamepad `A` | Tap the button               |
+| Call the next wave early               | `Space`                                              | Tap the wave plate           |
+| Take command, or hand it back          | `C`, or click the commander plate                    | Tap the commander plate      |
+| Move the view                          | Drag, arrow keys or `W` `A` `S` `D`                  | Drag                         |
+| Zoom                                   | Wheel, `+` and `-`, or double-click                  | Pinch, or double-tap         |
+| Reset the view                         | `F` or `0`                                           | Follow the fight             |
+| Pause, speed, mute                     | `P`, `Tab`, `M`                                      | The buttons along the bottom |
+| Share score, invite (game over screen) | `S`, `I`                                             | The buttons on the screen    |
 
 With a gamepad, the stick or D-pad selects a pad, A confirms, B closes, X upgrades and Y calls the next wave. This has not been tested on real hardware.
 
