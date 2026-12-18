@@ -59,7 +59,7 @@ const KEYS: Record<string, number> = { ArrowUp: 38, ArrowRight: 39, Enter: 13 }
 const W = 1920,
   H = 1080
 
-async function page(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
+async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
   const errs: string[] = []
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
@@ -201,7 +201,7 @@ const jpg = (inputs: string[], out: string, extra: string[] = []) => {
 
 async function battle(name: string, hash: string, w: number, h: number, min: number) {
   const file = path.join(tmp, name + '.png')
-  const f = await page(hash, w, h, async (a) => {
+  const f = await run(hash, w, h, async (a) => {
     const s = await a.fight(min)
     if (s[0] !== 'play' || s[1] < min) return ['no fight for ' + name + ' ' + JSON.stringify(s)]
     // drop the first-sighting tips, let banners fade and keep the fight going
@@ -225,7 +225,7 @@ async function battle(name: string, hash: string, w: number, h: number, min: num
 }
 
 async function gameOver(file: string) {
-  return page('seed=3&biome=ember&level=3&k=6&ff=75', W, H, async (a) => {
+  return run('seed=3&biome=ember&level=3&k=6&ff=75', W, H, async (a) => {
     const s0 = await a.fight(5)
     if (s0[0] !== 'play') return ['game over scene is not in play ' + JSON.stringify(s0)]
     await a.ev('(() => { __cw.UI.setManual(true); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()')
@@ -250,7 +250,7 @@ async function gameOver(file: string) {
 }
 
 async function leaderboard(file: string) {
-  return page('seed=3&biome=frost&level=1&k=3&ff=60', W, H, async (a) => {
+  return run('seed=3&biome=frost&level=1&k=3&ff=60', W, H, async (a) => {
     await sleep(1000)
     // the HUD button shows only in the first seconds of a run, so go back to them
     await a.ev('__cw.UI.titleT = 1')
