@@ -40,7 +40,17 @@ import {
 import { PX } from './pixelfont'
 import { UI } from './ui'
 import { loadBoard } from './leaderboard-hud'
-import { SCREEN, SCREEN_CFG, TOTALS, screensOn, showScreen, takeDone, tickScreen } from './screens'
+import type { MusicKind } from './screen-music'
+import {
+  SCREEN,
+  SCREEN_CFG,
+  TOTALS,
+  screenUp,
+  screensOn,
+  showScreen,
+  takeDone,
+  tickScreen,
+} from './screens'
 import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
@@ -189,7 +199,7 @@ function step(rdt: number) {
     updateWaves(dt)
     aiThink(dt)
     for (const t of G.towers) if (t.alive) t.update(dt)
-    updateUnits(dt)
+    if (!screenUp(SCREEN)) updateUnits(dt)
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i]!.dead) swapRemove(G.mons, i)
     updateProjectiles(dt)
     for (const m of G.mons) drawMonster(m, G.t)
@@ -332,7 +342,8 @@ function step(rdt: number) {
   }
 }
 
-let _last = 0,
+let _readyT = 0,
+  _last = 0,
   _acc = 0,
   _frames = 0,
   _slow = 0,
@@ -347,6 +358,11 @@ function frame(now: number) {
   _last = now
   R.frameDt = rdt
   tickScreen(SCREEN, rdt, !UI.playerActive())
+  _readyT = AU.ready ? _readyT + rdt : 0
+  AU.screenMusic(
+    SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
+  )
+  AU.screenUpdate()
   if (SCREEN.kind === 'start') takeDone(SCREEN)
   if (G.paused) {
     updateCamera(rdt)
@@ -528,6 +544,9 @@ function boot() {
     UI,
     screen: SCREEN,
     totals: TOTALS,
+    get audio() {
+      return AU.screenState()
+    },
     LT,
     FX,
     AI,

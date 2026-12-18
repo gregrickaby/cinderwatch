@@ -21,6 +21,7 @@ export default defineConfig({
         'src/challenge.ts',
         'src/share.ts',
         'src/screens.ts',
+        'src/screen-music.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

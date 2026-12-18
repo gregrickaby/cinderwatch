@@ -1,4 +1,13 @@
 import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
+import {
+  FADE_LEN,
+  HORIZON,
+  SONGS,
+  due,
+  fadeGain,
+  type MusicKind,
+  type ScreenEvent,
+} from './screen-music'
 export const AU = (function () {
   const api = {
     ready: false,
@@ -9,6 +18,9 @@ export const AU = (function () {
     play: play,
     setAmbience: setAmbience,
     update: update,
+    screenMusic: screenMusic,
+    screenUpdate: screenUpdate,
+    screenState: screenState,
   }
 
   let ctx: AudioContext = null!,
@@ -19,6 +31,7 @@ export const AU = (function () {
     nAmb: GainNode = null!,
     nMusic: GainNode = null!,
     nRevIn: GainNode = null!
+  let revTo: AudioNode | null = null
   let bufWhite: AudioBuffer = null!,
     bufPink: AudioBuffer = null!,
     bufBrown: AudioBuffer = null!
@@ -196,7 +209,7 @@ export const AU = (function () {
     out.connect(tail)
     let wet: GainNode | null = null
     if (send > 0) {
-      wet = gn(nRevIn, send)
+      wet = gn(revTo || nRevIn, send)
       tail.connect(wet)
     }
     return { out: out, tail: tail, wet: wet, last: null, lastT: 0 } as AuVoice
@@ -1168,8 +1181,8 @@ export const AU = (function () {
     ad(n.gain, t, vel * 0.03, 0.002, 0.03)
     finishVoice(v)
   }
-  function timp(t: number, vel: number) {
-    const v = voice(rr(-0.15, 0.15), 1, 0.6, nMusic)
+  function timp(t: number, vel: number, bus: AudioNode = nMusic) {
+    const v = voice(rr(-0.15, 0.15), 1, 0.6, bus)
     V = v
     const g = gn(v.out),
       o = osc('sine', 73.4, t, 1.3, g)
@@ -1217,6 +1230,158 @@ export const AU = (function () {
         mus.timpN++
         mus.timpAt = t + 2.4
       }
+    }
+  }
+
+  interface ScreenSong {
+    kind: MusicKind
+    lvl: GainNode
+    bus: GainNode
+    rev: GainNode
+    t0: number
+    next: number
+    fadeAt: number
+    fading: boolean
+  }
+  let sc: ScreenSong | null = null
+  function scDrone(bus: AudioNode, t: number, m: number, dur: number) {
+    const v = voice(0, 1, 0.5, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 180, 0.7),
+      f = mtof(m)
+    lp.frequency.setValueAtTime(180, t)
+    lp.frequency.linearRampToValueAtTime(620, t + dur * 0.5)
+    lp.frequency.linearRampToValueAtTime(200, t + dur)
+    for (const c of [-9, 0, 8]) osc('sawtooth', f, t, dur + 1.6, gn(lp, 0.09)).detune.value = c
+    osc('square', f, t, dur + 1.6, gn(lp, 0.05))
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1, t + 1.5)
+    env.gain.setValueAtTime(1, t + Math.max(1.5, dur - 0.2))
+    env.gain.setTargetAtTime(0.0001, t + dur, 0.5)
+    finishVoice(v)
+  }
+  function scPad(bus: AudioNode, t: number, m: number, dur: number) {
+    const v = voice(rr(-0.35, 0.35), 1, 0.7, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 700, 0.5),
+      f = mtof(m)
+    for (const c of [-7, 7]) osc('sawtooth', f, t, dur + 1.6, gn(lp, 0.05)).detune.value = c
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1, t + 2)
+    env.gain.setValueAtTime(1, t + Math.max(2, dur - 0.2))
+    env.gain.setTargetAtTime(0.0001, t + dur, 0.6)
+    finishVoice(v)
+  }
+  function scBell(bus: AudioNode, t: number, m: number, dur: number, vel: number) {
+    const v = voice(rr(-0.4, 0.4), 1, 1, bus)
+    V = v
+    const f = mtof(m),
+      P = [
+        [1, 0.12, 1],
+        [2.76, 0.07, 0.7],
+        [5.4, 0.04, 0.45],
+        [8.93, 0.02, 0.25],
+      ]
+    for (const p of P) {
+      const g = gn(v.out),
+        d = (dur + 2.2) * p[2]!
+      osc('sine', f * p[0]!, t, d + 0.1, g)
+      ad(g.gain, t, vel * p[1]!, 0.004, d)
+    }
+    const g2 = gn(v.out)
+    osc('sine', f * 1.005, t, dur + 2.3, g2)
+    ad(g2.gain, t, vel * 0.08, 0.006, dur + 2.2)
+    finishVoice(v)
+  }
+  function scHorn(bus: AudioNode, t: number, m: number, dur: number, vel: number) {
+    const v = voice(0, 1, 0.6, bus)
+    V = v
+    hornNote(v.out, t, mtof(m), dur, 0.22 * vel, 0.9)
+    finishVoice(v)
+  }
+  function scRumble(bus: AudioNode, t: number, dur: number) {
+    const v = voice(0, 1, 0.4, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 90, 0.8)
+    lp.frequency.setValueAtTime(80, t)
+    lp.frequency.linearRampToValueAtTime(260, t + dur * 0.6)
+    lp.frequency.linearRampToValueAtTime(90, t + dur)
+    noi(t, dur, lp, bufBrown)
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1.6, t + dur * 0.6)
+    env.gain.linearRampToValueAtTime(0.0001, t + dur)
+    finishVoice(v)
+  }
+  function playScreen(e: ScreenEvent, bus: AudioNode) {
+    if (e.voice === 'drone') scDrone(bus, e.time, e.note, e.dur)
+    else if (e.voice === 'pad') scPad(bus, e.time, e.note, e.dur)
+    else if (e.voice === 'bell') scBell(bus, e.time, e.note, e.dur, e.vel)
+    else if (e.voice === 'horn') scHorn(bus, e.time, e.note, e.dur, e.vel)
+    else if (e.voice === 'rumble') scRumble(bus, e.time, e.dur)
+    else timp(e.time, 0.35 * e.vel, bus)
+  }
+  function endScreen() {
+    if (!sc) return
+    try {
+      sc.lvl.disconnect()
+      sc.rev.disconnect()
+    } catch {}
+    sc = null
+  }
+  function screenMusic(kind: MusicKind | null) {
+    if (!ctx || !api.ready) return
+    const now = ctx.currentTime
+    if (kind) {
+      if (sc && !sc.fading && sc.kind === kind) return
+      endScreen()
+      const lvl = gn(nMute, 0.25)
+      sc = {
+        kind,
+        lvl,
+        bus: gn(lvl, 1),
+        rev: gn(nRevIn, 1),
+        t0: now + 0.15,
+        next: 0,
+        fadeAt: 0,
+        fading: false,
+      }
+    } else if (sc && !sc.fading) {
+      sc.fading = true
+      sc.fadeAt = now
+      for (const g of [sc.bus, sc.rev]) {
+        g.gain.cancelScheduledValues(now)
+        g.gain.setValueAtTime(g.gain.value, now)
+        g.gain.linearRampToValueAtTime(0, now + FADE_LEN)
+      }
+    }
+  }
+  function screenUpdate() {
+    if (!ctx || !sc) return
+    sync()
+    const now = ctx.currentTime
+    if (sc.fading) {
+      if (now >= sc.fadeAt + FADE_LEN + 0.1) endScreen()
+      return
+    }
+    if (!api.ready) return
+    const r = due(SONGS[sc.kind], sc.t0, sc.next, now, HORIZON)
+    sc.next = r.next
+    revTo = sc.rev
+    try {
+      for (const e of r.events) playScreen(e, sc.bus)
+    } finally {
+      revTo = null
+    }
+  }
+  function screenState() {
+    return {
+      ready: api.ready,
+      screen: sc && !sc.fading ? sc.kind : null,
+      gain: sc ? (sc.fading ? fadeGain(ctx.currentTime, sc.fadeAt, FADE_LEN) : 1) : 0,
+      steps: sc ? sc.next : 0,
     }
   }
 

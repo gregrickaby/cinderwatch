@@ -428,13 +428,16 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     for (let t = 1; t <= last && !p.ok; t++) p = build(t)
     p.draw()
   }
-  const flames = (w: number, fy: number, fs: number, gap: number, mid = cx) => {
-    icon('flame', mid - w / 2 - gap - 8 * fs, fy, fs)
-    icon('flame', mid + w / 2 + gap, fy, fs)
+  const FLAME_FRAMES = ['flame', 'flame2', 'flame', 'flame3']
+  const flames = (w: number, fy: number, fs: number, gap: number, mid = cx, anim = false) => {
+    const f = Math.floor(performance.now() / 125),
+      pick = (i: number) => (anim ? FLAME_FRAMES[(f + i) % 4]! : 'flame')
+    icon(pick(0), mid - w / 2 - gap - 8 * fs, fy, fs)
+    icon(pick(1), mid + w / 2 + gap, fy, fs)
   }
-  const beacon = (str: string, y: number, sc: number, mid = cx) => {
+  const beacon = (str: string, y: number, sc: number, mid = cx, anim = false) => {
     T(str, mid, y, sc, ember, { align: 'c', shadow: EMBER_D })
-    flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid)
+    flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
   }
   const dots = (x0: number, x1: number, ty: number, sc: number, col: string) => {
     for (let dx = x0; dx < x1; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, col)
@@ -461,7 +464,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       ] as [string, string, string, string][],
       title = (y: number, sc: number, fs: number, gap: number) => {
         T('CINDERWATCH', cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
-        flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap)
+        flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
       },
       challenge = (y: number) => {
         if (h.challenge) T(h.challenge, cx, y, fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
@@ -511,7 +514,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       rows.forEach((r, i) =>
         drawRow(r, gl, y0 + titleH + i * (rowH + rowG), rowH, is, l1, 0, iw + gapI),
       )
-      if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx)
+      if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx, true)
       startBtn(Math.round(rcx - 100), by0 + 28, 200)
       return
     }
@@ -549,7 +552,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       parts.push([
         7 * ps,
         G(phone ? 20 : 18),
-        (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps),
+        (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
       ])
       parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
       const total = parts.reduce((n, p) => n + p[0] + p[1], 0)
@@ -632,7 +635,27 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         bar(mid, y + 7 * sc + 10, bw, gap, 8)
       },
       startBtn = (x: number, y: number, w: number) =>
-        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN))
+        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN)),
+      fsFor = (sc: number, stack: boolean) =>
+        Math.max(2, Math.round(stack ? sc * 0.9 : (7 * sc) / 9)),
+      titleSc = (strs: string[], cap: number, stack: boolean, gap: number, avail: number) => {
+        const wide = Math.max(...strs.map((x) => mw(x, 1)))
+        let sc = cap
+        while (sc > 2 && wide * sc + 2 * (8 * fsFor(sc, stack) + gap) > avail) sc--
+        return sc
+      },
+      titleFlames = (
+        str: string,
+        y: number,
+        sc: number,
+        block: number,
+        stack: boolean,
+        gap: number,
+        mid: number,
+      ) => {
+        const fs = fsFor(sc, stack)
+        flames(mw(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
+      }
     if (land) {
       const bw = 170,
         LW = aw - 32 - bw - 28,
@@ -642,11 +665,12 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       while (sc > 1 && 2 * statW(sc) + 36 > LW) sc--
       const cw = Math.min(statW(sc), Math.floor((LW - 36) / 2)),
         rh = 9 * (sc >= 3 ? 3 : 2) + 6,
-        tsc = fit('BATTLEFIELD CLEARED', 4, aw - 24),
+        tsc = titleSc(['BATTLEFIELD CLEARED'], 4, false, 10, LW),
         total = 7 * tsc + 12 + 14 + 14 + 2 * rh + 10 + 16 + 14 + (d.ai ? 7 * 2 + 10 + 8 : 14),
         y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
       let y = y0
       T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
+      titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 10, lmid)
       y += 7 * tsc + 12
       T(d.name, lmid, y, 2, amber, { align: 'c' })
       y += 14 + 14
@@ -665,7 +689,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       nextLine(lmid, y, 2)
       y += 14 + 12
       if (d.ai) countdown(lmid, y, 2, 14, 4)
-      else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid)
+      else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid, true)
       startBtn(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw)
       return
     }
@@ -680,12 +704,26 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         parts: [number, number, (y: number) => void][] = []
       let tsc = 0
       if (phone) {
-        tsc = Math.min(fit('BATTLEFIELD', 8, aw - 24), fit('CLEARED', 8, aw - 24))
-        parts.push([7 * tsc, G(14), (y) => heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)])
+        tsc = titleSc(['BATTLEFIELD', 'CLEARED'], 8, true, 8, aw - 24)
+        parts.push([
+          7 * tsc,
+          G(14),
+          (y) => {
+            heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)
+            titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14), true, 8, cx)
+          },
+        ])
         parts.push([7 * tsc, G(22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
       } else {
-        tsc = fit('BATTLEFIELD CLEARED', tier ? 5 : 8, aw - 24)
-        parts.push([7 * tsc, G(20), (y) => heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)])
+        tsc = titleSc(['BATTLEFIELD CLEARED'], tier ? 5 : 8, false, 14, aw - 24)
+        parts.push([
+          7 * tsc,
+          G(20),
+          (y) => {
+            heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)
+            titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
+          },
+        ])
       }
       parts.push([
         7 * 3,
@@ -709,7 +747,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
         parts.push([
           7 * ps,
           G(phone ? 22 : 20),
-          (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps),
+          (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps, cx, true),
         ])
       parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
       return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }

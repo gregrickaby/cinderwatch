@@ -8,6 +8,8 @@ Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev ser
 
 `check-screens.ts` covers the start and cleared screens: nothing starts until Start, other input is ignored, Start works by click, `Enter`, `Space` and touch without taking command, and the cleared screen waits for a player in command and counts down 10 seconds for the AI.
 
+The start and cleared screens play generated music. A browser keeps the page silent until the first click, tap or key press, so the start music begins then, and only if that first gesture is not Start. `__cw.audio` reads `{ready, screen, gain, steps}`: the screen playing, the fade gain (1 playing, falling to 0 over 1.2 s after Start) and the steps scheduled.
+
 Each `tools/check-*.ts` script also runs alone and prints `ok` or what failed. `FILE=<built page>` makes `camera`, `costs`, `input`, `level-label`, `progress`, `render` and `upgrade-cue` check that file instead of the dev server. `check-leaderboard.ts` and `check-share.ts` ignore `FILE`. `check-dist.ts` is the only script that needs a build: it reads `dist/index.html` without Chrome.
 
 ## Play and screenshot

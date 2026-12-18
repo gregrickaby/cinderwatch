@@ -63,3 +63,4 @@
 - 2026-12-18 [USER] Cleared screen totals: "Monsters slain (Recommended),Lives lost (Recommended),Gold earned (Recommended),Time".
 - 2026-12-18 [USER] Start and cleared screen look: "A, but add flame before and after the title? Fire and brimstone is kinda our thing". Attract Mode style with a flame on each side of the CINDERWATCH title.
 - 2026-12-18 [USER] Start does not take command (rule from the issue plan): pressing Start leaves whoever was in command in command.
+- 2026-12-18 [USER] Gold plating for the screens: "the flames should be animated. We also need music for both the start and cleared screens (which fades out when the level starts) just like an arcade. The music should be dark, and follow our fire and brimstone theming. WebAudio API()".
