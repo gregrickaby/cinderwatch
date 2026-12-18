@@ -31,6 +31,7 @@ From `~/.claude/templates/game-agents.md`, where they fit an upstream codebase w
 
 - Mobile and touch paths must behave exactly as before unless the slice says otherwise.
 - The AI commander must still play a full run headless.
+- New UI is drawn on the HUD canvas with the `PX` font and `plate()`, never DOM with system fonts. QA puts a screenshot of it next to an existing HUD plate before passing its look.
 
 ## Commits
 
