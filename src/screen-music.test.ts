@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { FADE_LEN, HORIZON, SONGS, due, fadeGain, stepLen } from './screen-music'
+import {
+  FADE_LEN,
+  HORIZON,
+  SONGS,
+  STING_BOOM_AT,
+  STING_HITS,
+  STING_LEN,
+  STING_SWELL,
+  due,
+  fadeGain,
+  stepLen,
+  stingPending,
+} from './screen-music'
 
 describe('stepLen', () => {
   it('is an eighth note', () => {
@@ -85,5 +97,25 @@ describe('fadeGain', () => {
   it('cuts at once with no length', () => {
     expect(fadeGain(5.1, 5, 0)).toBe(0)
     expect(fadeGain(4.9, 5, 0)).toBe(1)
+  })
+})
+
+describe('sting', () => {
+  it('is three drum hits about 0.35 s apart, the last the biggest', () => {
+    expect(STING_HITS.length).toBe(3)
+    for (let i = 1; i < STING_HITS.length; i++) {
+      expect(STING_HITS[i]!.at - STING_HITS[i - 1]!.at).toBeCloseTo(0.35)
+      expect(STING_HITS[i]!.vel).toBeGreaterThan(STING_HITS[i - 1]!.vel)
+    }
+  })
+  it('fits in two seconds with the boom on the last hit', () => {
+    expect(STING_BOOM_AT).toBe(STING_HITS[2]!.at)
+    expect(STING_SWELL.at + STING_SWELL.len).toBeLessThanOrEqual(STING_LEN)
+    expect(STING_LEN).toBeLessThanOrEqual(2)
+  })
+  it('waits for the context for one second at most', () => {
+    expect(stingPending(-1, 0)).toBe(false)
+    expect(stingPending(5, 5.5)).toBe(true)
+    expect(stingPending(5, 6.5)).toBe(false)
   })
 })

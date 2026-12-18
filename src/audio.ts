@@ -5,6 +5,10 @@ import {
   SONGS,
   due,
   fadeGain,
+  STING_BOOM_AT,
+  STING_HITS,
+  STING_SWELL,
+  stingPending,
   type MusicKind,
   type ScreenEvent,
 } from './screen-music'
@@ -21,6 +25,7 @@ export const AU = (function () {
     screenMusic: screenMusic,
     screenUpdate: screenUpdate,
     screenState: screenState,
+    sting: sting,
   }
 
   let ctx: AudioContext = null!,
@@ -1358,7 +1363,49 @@ export const AU = (function () {
       }
     }
   }
+  let stingAsked = -1,
+    stingCount = 0
+  function playSting(t: number) {
+    for (const h of STING_HITS) timp(t + h.at, 0.9 * h.vel, nSfx)
+    const bn = gn(nSfx),
+      bo = osc('sine', 48, t + STING_BOOM_AT, 1.6, bn)
+    sw(bo.frequency, t + STING_BOOM_AT, 62, 38, 1.2)
+    ad(bn.gain, t + STING_BOOM_AT, 0.9, 0.01, 1.5)
+    const nz = gn(nSfx),
+      nf = flt(nz, 'lowpass', 220)
+    noi(t + STING_BOOM_AT, 0.25, nf)
+    ad(nz.gain, t + STING_BOOM_AT, 0.5, 0.004, 0.2)
+    const s = STING_SWELL,
+      v = voice(0, 1, 0.7, nSfx)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 260, 0.7),
+      f = mtof(s.note)
+    lp.frequency.setValueAtTime(200, t + s.at)
+    lp.frequency.linearRampToValueAtTime(520, t + s.at + s.len * 0.7)
+    for (const c of [-14, 0, 13])
+      osc('sawtooth', f, t + s.at, s.len + 0.4, gn(lp, 0.12)).detune.value = c
+    osc('sawtooth', f * 1.5, t + s.at, s.len + 0.4, gn(lp, 0.04)).detune.value = 9
+    env.gain.setValueAtTime(0.0001, t + s.at)
+    env.gain.linearRampToValueAtTime(s.peak, t + s.at + s.len * 0.75)
+    env.gain.linearRampToValueAtTime(0.0001, t + s.at + s.len)
+    finishVoice(v)
+    stingCount++
+  }
+  function sting() {
+    stingAsked = performance.now() / 1000
+    stingUpdate()
+  }
+  function stingUpdate() {
+    if (stingAsked < 0) return
+    if (ctx) sync()
+    if (ctx && api.ready) {
+      stingAsked = -1
+      playSting(ctx.currentTime + 0.05)
+    } else if (!stingPending(stingAsked, performance.now() / 1000)) stingAsked = -1
+  }
   function screenUpdate() {
+    stingUpdate()
     if (!ctx || !sc) return
     sync()
     const now = ctx.currentTime
@@ -1382,6 +1429,7 @@ export const AU = (function () {
       screen: sc && !sc.fading ? sc.kind : null,
       gain: sc ? (sc.fading ? fadeGain(ctx.currentTime, sc.fadeAt, FADE_LEN) : 1) : 0,
       steps: sc ? sc.next : 0,
+      sting: stingCount,
     }
   }
 

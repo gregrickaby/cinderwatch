@@ -343,7 +343,8 @@ function step(rdt: number) {
   }
 }
 
-let _readyT = 0,
+let _screenDone = false,
+  _readyT = 0,
   _last = 0,
   _acc = 0,
   _frames = 0,
@@ -359,6 +360,10 @@ function frame(now: number) {
   _last = now
   R.frameDt = rdt
   tickScreen(SCREEN, rdt, !UI.playerActive())
+  if (SCREEN.done !== _screenDone) {
+    _screenDone = SCREEN.done
+    if (_screenDone) AU.sting()
+  }
   _readyT = AU.ready ? _readyT + rdt : 0
   AU.screenMusic(
     SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,

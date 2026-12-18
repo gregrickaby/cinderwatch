@@ -134,3 +134,22 @@ export function due(
   }
   return { events, next: n }
 }
+
+export interface StingHit {
+  at: number
+  vel: number
+}
+
+export const STING_HITS: StingHit[] = [
+  { at: 0, vel: 0.55 },
+  { at: 0.35, vel: 0.75 },
+  { at: 0.7, vel: 1.15 },
+]
+export const STING_SWELL = { at: 0.2, len: 1.5, note: 38, peak: 0.3 }
+export const STING_BOOM_AT = 0.7
+export const STING_LEN = 2
+export const STING_WAIT = 1
+
+export function stingPending(asked: number, now: number): boolean {
+  return asked >= 0 && now - asked <= STING_WAIT
+}

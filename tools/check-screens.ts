@@ -142,6 +142,8 @@ async function started(a: Api, how: string) {
   a.ck(s.kind === 'none', how + ': screen still up')
   a.ck(s.k === 1, how + ': first wave did not start (k ' + s.k + ')')
   a.ck(!s.manual, how + ': Start took command')
+  const n = await a.ev<number>('__cw.audio.sting')
+  a.ck(n === 1, how + ': start sting played ' + n + ' times')
 }
 
 async function clearedGroup(name: string, ai: boolean, press: boolean) {
@@ -153,12 +155,15 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
     )
     const t0 = Date.now()
     const phase = () => a.ev<string>('__cw.G.phase')
+    const sting = () => a.ev<number>('__cw.audio.sting')
     if (press) {
       await sleep(4200)
       a.ck((await a.ev<string>('__cw.screen.kind')) === 'cleared', 'cleared screen not up at 4 s')
       await a.key('Enter')
+      await a.key('Enter', true)
       await sleep(600)
       a.ck((await phase()) !== 'clear', 'Start at 3 s did not continue')
+      a.ck((await sting()) === 2, 'cleared Start sting played ' + ((await sting()) - 1) + ' times')
       await sleep(3000)
       const n = await a.ev<number>(`__ph.filter((p) => p === 'crumble').length`)
       a.ck(n === 1, 'continued ' + n + ' times')
@@ -168,6 +173,7 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
       await sleep(15000)
       a.ck((await phase()) === 'clear', 'player in command continued without Start')
       a.ck((await a.ev<string>('__cw.screen.kind')) === 'cleared', 'screen gone while waiting')
+      a.ck((await sting()) === 1, 'sting played with no Start on the cleared screen')
       return
     }
     let left = 0
@@ -178,6 +184,11 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
       }
       await sleep(100)
     }
+    await sleep(600)
+    a.ck(
+      (await sting()) === 2,
+      'countdown end sting count ' + ((await sting()) - 1) + ' on cleared',
+    )
     a.ck(left > 12, 'AI continued too early (' + left.toFixed(1) + ' s)')
     a.ck(left > 0 && left < 20, 'AI did not continue by itself')
     a.ck(
