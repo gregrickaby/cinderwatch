@@ -260,7 +260,8 @@ export function setPhase(p: Phase) {
   }
   if (p === 'defeat') {
     UI.banner('The beacon is out', 4.2, true)
-    if (UI.playerActive()) beginOver(waveNumber(), progressLabel())
+    if (UI.playerActive())
+      beginOver(waveNumber(), 'Battlefield ' + (G.level + 1) + ' · ' + G.B.bio.name)
     UI.closeMenu()
     sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2)
     fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, 0.8)

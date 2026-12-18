@@ -40,6 +40,8 @@ const KEYS = {
 }
 
 async function run(hash, w, h, body) {
+  const touch = w < 600,
+    dpr = touch ? 3 : 1
   const port = 9300 + Math.floor(Math.random() * 500),
     prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lb-'))
   const ch = spawn(
@@ -96,11 +98,20 @@ async function run(hash, w, h, body) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: w,
       height: h,
-      deviceScaleFactor: 1,
-      mobile: false,
+      deviceScaleFactor: dpr,
+      mobile: touch,
     })
+    if (touch) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+      await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
+    }
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
-    await send('Page.navigate', { url: URL_BASE + '#seed=1&manual=1&noscale=1&' + hash })
+    await send('Page.navigate', {
+      url:
+        URL_BASE +
+        '#seed=1&manual=1&noscale=1&' +
+        (touch ? hash.replace('desk=1', 'desk=0') : hash),
+    })
     for (let i = 0; i < 120; i++) {
       await sleep(250)
       try {
@@ -130,33 +141,49 @@ async function run(hash, w, h, body) {
         await sleep(30)
         await api.tick(1)
       },
-      tapAt: async (x, y) => {
-        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
-        await send('Input.dispatchMouseEvent', {
-          type: 'mousePressed',
-          x,
-          y,
-          button: 'left',
-          clickCount: 1,
-        })
-        await send('Input.dispatchMouseEvent', {
-          type: 'mouseReleased',
-          x,
-          y,
-          button: 'left',
-          clickCount: 1,
-        })
+      dpr,
+      tapAt: async (dx, dy) => {
+        const x = Math.round(dx / dpr),
+          y = Math.round(dy / dpr)
+        if (touch) {
+          await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+          await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        } else {
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+          await send('Input.dispatchMouseEvent', {
+            type: 'mousePressed',
+            x,
+            y,
+            button: 'left',
+            clickCount: 1,
+          })
+          await send('Input.dispatchMouseEvent', {
+            type: 'mouseReleased',
+            x,
+            y,
+            button: 'left',
+            clickCount: 1,
+          })
+        }
         await sleep(300)
         await api.tick(1)
       },
       tap: async (rid) => {
         const r = await api.rect(rid)
-        if (!r) throw new Error('no HUD rect ' + rid)
+        if (!r)
+          throw new Error(
+            'no HUD rect ' +
+              rid +
+              ' ' +
+              JSON.stringify(await api.state()) +
+              (await api.ev('__cw.UI.hud.map((r) => r.id).join()')),
+          )
         await api.tapAt(Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2))
       },
       shot: async (name) => {
         await api.tick(1)
-        await sleep(150)
+        for (let i = 0; i < 20 && !(await api.state()).blink; i++) await sleep(50)
+        await api.tick(1)
         const r = await send('Page.captureScreenshot', { format: 'png' })
         fs.mkdirSync(SHOTS, { recursive: true })
         fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64'))
@@ -200,6 +227,31 @@ async function layoutCase(a, shotName) {
   return fails
 }
 
+// Game over screen: no gameplay HUD is drawn, and on touch every arrow and letter is a 44 CSS px target that overlaps no other.
+async function overScreenChecks(a) {
+  const f = [],
+    r = await a.ev(`(() => {
+      const U = __cw.UI
+      return { plates: U.plates.length, lb: !!U.lbRect, ids: U.hud.map((r) => r.id), touch: U.touch,
+        hits: U.hud.filter((r) => /^lb-(up|down|letter)/.test(r.id)).map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h })) }
+    })()`)
+  if (r.plates) f.push('gameplay plates were drawn during game over')
+  if (r.lb) f.push('the Leaderboard button was drawn during game over')
+  const bad = r.ids.filter((id) => !id.startsWith('lb-'))
+  if (bad.length) f.push('gameplay HUD rects during game over: ' + bad.join(','))
+  if (a.dpr > 1) {
+    if (!r.touch) f.push('touch emulation did not set U.touch')
+    const min = 44 * a.dpr
+    for (const x of r.hits)
+      if (x.w < min - 1 || x.h < min - 1)
+        f.push(x.id + ' hit rect is ' + x.w + 'x' + x.h + ', under 44 CSS px')
+    for (let i = 0; i < r.hits.length; i++)
+      for (let j = i + 1; j < r.hits.length; j++)
+        if (hit(r.hits[i], r.hits[j])) f.push(r.hits[i].id + ' overlaps ' + r.hits[j].id)
+  }
+  return f
+}
+
 async function defeat(a, manual) {
   await a.ev(
     `(() => { __cw.UI.setManual(${manual}); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
@@ -237,13 +289,19 @@ async function defeat(a, manual) {
         await a.tick(30)
         s = await a.state()
         if (s.mode !== 'entry') return f.concat('entry did not open after the fade, mode ' + s.mode)
+        f.push(...(await overScreenChecks(a)))
         await a.tick(300)
         if ((await a.ev('__cw.G.phase')) !== 'defeat')
           f.push('defeat restarted on its own after 10 s')
         const towers = await a.ev('__cw.G.towers.length')
-        const pad = await a.ev(
-          '(() => { const p = __cw.UI.proj(__cw.G.B.pads[0].x, __cw.G.B.pads[0].y, __cw.G.B.pads[0].z); return { x: Math.round(p.x), y: Math.round(p.y) } })()',
-        )
+        const pad = await a.ev(`(() => {
+          const U = __cw.UI, r = U.hud.filter((r) => r.id !== 'lb-backdrop')
+          const x0 = Math.min(...r.map((q) => q.x)) - 80, x1 = Math.max(...r.map((q) => q.x + q.w)) + 80
+          const y0 = Math.min(...r.map((q) => q.y)) - 120, y1 = Math.max(...r.map((q) => q.y + q.h)) + 120
+          const pts = __cw.G.B.pads.map((p) => U.proj(p.x, p.y, p.z)).filter((p) => p.x > 0 && p.y > 0 && p.x < __cw.R.dw && p.y < __cw.R.dh)
+          const free = pts.find((p) => p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1)
+          return free ? { x: Math.round(free.x), y: Math.round(free.y) } : { x: 6, y: __cw.R.dh - 6 }
+        })()`)
         await a.tapAt(pad.x, pad.y)
         if (
           (await a.ev('!!__cw.UI.menu || !!__cw.UI.armed')) ||
@@ -328,6 +386,7 @@ async function defeat(a, manual) {
         const s = await a.state()
         if (s.mode !== 'board' || !s.over) return ['expected the game over board, got ' + s.mode]
         if (!s.rows || s.rows.length !== 10) f.push('board rows missing')
+        f.push(...(await overScreenChecks(a)))
         await a.shot(name)
         await a.tick(300)
         if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')

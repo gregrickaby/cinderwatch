@@ -18,6 +18,7 @@ import {
   handleModalKey,
   lbState,
   modalOpen,
+  overScreenUp,
   type HudDraw,
 } from './leaderboard-hud'
 import type {
@@ -1050,12 +1051,29 @@ export const UI = (() => {
       H,
       safe: R.safe,
       touch: tch,
+      dpr: R.dpr || 1,
       colr: COLR,
       plate,
       text,
       tw,
       over,
       click: () => sfx('uiClick', CAM.x, CAM.z, 0.8),
+    }
+    if (overScreenUp()) {
+      c.clearRect(0, 0, W, H)
+      U.btns.length = 0
+      U.hud.length = 0
+      U.plates.length = 0
+      U.lbRect = null
+      U.waveRect = null
+      U.cmdRect = null
+      U.followRect = null
+      U.menuRect = null
+      U.hotBtn = null
+      const rects = drawModal(hd) || []
+      U.hud.push(...rects)
+      U.hudHot = rects.some((r) => r.hot && r.id !== 'lb-backdrop')
+      return
     }
     const titleOn = U.titleT < 7 && !U.menu,
       lbSz = titleOn && boardLoaded() ? buttonSize(hd) : null

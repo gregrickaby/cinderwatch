@@ -19,6 +19,7 @@ export interface HudDraw {
   H: number
   safe: number[]
   touch: boolean
+  dpr: number
   colr: Record<string, string>
   plate: (x: number, y: number, w: number, h: number, o?: PlateOpts) => void
   text: (str: string, x: number, y: number, col?: string, o?: PxOpts) => void
@@ -52,6 +53,14 @@ export function boardLoaded() {
   return board !== null
 }
 
+export function overScreenUp() {
+  return overActive && screenShown
+}
+
+let sound: () => void = () => {}
+
+const blinkOn = () => Math.floor(performance.now() / 250) % 2 === 0
+
 export function modalOpen() {
   return mode !== 'none' || overActive
 }
@@ -65,6 +74,7 @@ export function lbState() {
     cursor: initials.cursor,
     msg,
     sending,
+    blink: blinkOn(),
     rows: board ? rowsFor(board) : null,
   }
 }
@@ -167,8 +177,14 @@ function skip() {
 export function handleModalKey(key: string): boolean {
   if (mode === 'board') {
     if (overActive) {
-      if (key === 'Enter' || key === ' ') restart()
-    } else if (key === 'Escape' || key === 'Enter' || key === ' ') closeModal()
+      if (key === 'Enter' || key === ' ') {
+        sound()
+        restart()
+      }
+    } else if (key === 'Escape' || key === 'Enter' || key === ' ') {
+      sound()
+      closeModal()
+    }
     return true
   }
   if (mode !== 'entry') return true
@@ -178,6 +194,8 @@ export function handleModalKey(key: string): boolean {
   else if (key === 'ArrowRight') initials = moveCursor(initials, 1)
   else if (key === 'Enter') void save()
   else if (key === 'Escape') skip()
+  else return true
+  sound()
   return true
 }
 
@@ -194,13 +212,22 @@ export function drawBoardButton(h: HudDraw, x: number, y: number): UiRect {
   return { id: 'lb', x, y, w, h: bh, hot, fn: openBoard, hud: true }
 }
 
-function arrow(h: HudDraw, cx: number, y: number, up: boolean, col: string) {
-  const s = h.s
+function arrow(
+  h: HudDraw,
+  cx: number,
+  y: number,
+  w: number,
+  rows: number,
+  up: boolean,
+  col: string,
+) {
+  const s = h.s,
+    step = 2 * s
   h.c.fillStyle = col
-  for (let i = 0; i < 4; i++) {
-    const w = (2 * i + 1) * s,
-      row = up ? i : 3 - i
-    h.c.fillRect(Math.round(cx - w / 2), y + row * s, w, s)
+  for (let i = 0; i < rows; i++) {
+    const rw = Math.max(2 * s, Math.round((w * (i + 1)) / rows)),
+      row = up ? i : rows - 1 - i
+    h.c.fillRect(Math.round(cx - rw / 2), y + row * step, rw, step)
   }
 }
 
@@ -212,6 +239,7 @@ interface Block {
 
 export function drawModal(h: HudDraw): UiRect[] | null {
   if (mode === 'none' && !overActive) return null
+  sound = h.click
   const { c, s, W, H } = h,
     colr = h.colr as Record<string, string>,
     amber = colr.amber!,
@@ -285,18 +313,22 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   if (overActive) {
     big('GAME OVER', 4 * s, ember)
     gap(3)
-    line(result, tx)
-    line('Wave ' + formWave, amber)
+    line(result, dim)
+    gap(2)
+    big('Wave ' + formWave, 3 * s, amber)
     gap(4)
   }
   if (mode === 'entry') {
     big('You made the top 10', 2 * s, '#ffd9a8')
     gap(3)
-    const bs = 3 * s,
-      cw = 5 * bs + 8 * s,
-      ch = PX.CAP * bs + 6 * s,
-      cgap = 3 * s,
-      az = 7 * s,
+    const minHit = h.touch ? Math.ceil(44 * h.dpr) : 0,
+      bs = 3 * s,
+      cw = Math.max(5 * bs + 8 * s, minHit),
+      ch = Math.max(PX.CAP * bs + 6 * s, minHit),
+      cgap = h.touch ? 0 : 3 * s,
+      aw = cw - 2 * s,
+      arows = Math.max(2, Math.floor(aw / (4 * s))),
+      az = Math.max((arows * 2 + 5) * s, minHit),
       rowW = NAME_LENGTH * cw + (NAME_LENGTH - 1) * cgap
     blocks.push({
       w: rowW,
@@ -307,7 +339,8 @@ export function drawModal(h: HudDraw): UiRect[] | null {
           const x = x0 + i * (cw + cgap),
             mid = x + cw / 2,
             on = i === initials.cursor,
-            col = on ? amber : dim
+            col = on ? amber : dim,
+            lit = on ? (blinkOn() ? amber : dim) : tx
           const step = (d: number) => () => {
             initials = cycleLetter(selectLetter(initials, i), d)
             h.click()
@@ -318,7 +351,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
             initials = selectLetter(initials, i)
             h.click()
           })
-          arrow(h, mid, y + Math.round((az - 4 * s) / 2), true, hu ? ember : col)
+          arrow(h, mid, y + Math.round((az - arows * 2 * s) / 2), aw, arows, true, hu ? ember : col)
           h.plate(x, y + az, cw, ch, on ? { bd: bdHi, bg: bg2 } : hl ? { bd: '#8a6a3a' } : {})
           const letter = String.fromCharCode(65 + initials.letters[i]!)
           PX.text(
@@ -327,9 +360,17 @@ export function drawModal(h: HudDraw): UiRect[] | null {
             Math.round(mid - (PX.measure(letter) * bs) / 2),
             y + az + Math.round((ch - PX.CAP * bs) / 2),
             bs,
-            on ? amber : tx,
+            lit,
           )
-          arrow(h, mid, y + az + ch + Math.round((az - 4 * s) / 2), false, hd ? ember : col)
+          arrow(
+            h,
+            mid,
+            y + az + ch + Math.round((az - arows * 2 * s) / 2),
+            aw,
+            arows,
+            false,
+            hd ? ember : col,
+          )
         }
       },
     })
@@ -375,7 +416,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
           const x0 = Math.round(cx - rowW / 2)
           let hit = false
           for (const r of rows) {
-            const you = !hit && !!mine && r.name === mine.name && r.wave === mine.wave
+            const you = !hit && !!mine && r.name === mine.name && r.wave === mine.wave && blinkOn()
             if (you) hit = true
             h.text(String(r.rank), x0 + rankW - h.tw(String(r.rank)), y, you ? amber : dim)
             h.text(r.name, x0 + rankW + colGap, y, you ? amber : tx)
