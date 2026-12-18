@@ -18,6 +18,7 @@ export default defineConfig({
         'src/leaderboard.ts',
         'src/leaderboard-rows.ts',
         'src/initials.ts',
+        'src/challenge.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

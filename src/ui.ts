@@ -4,7 +4,15 @@ import { R, resizeRenderer } from './post'
 import { fxTimed } from './fx'
 import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './towers'
 import { MON } from './monsters'
-import { buildTower, callWaveEarly, progressLabel, sellTower, upgradeTower } from './game'
+import {
+  buildTower,
+  callWaveEarly,
+  CHALLENGE,
+  progressLabel,
+  sellTower,
+  upgradeTower,
+} from './game'
+import { challengeText } from './challenge'
 import { PX } from './pixelfont'
 import { AU } from './audio'
 import { CAM } from './cam-state'
@@ -108,6 +116,7 @@ export const UI = (() => {
   const _pv = new THREE.Vector3(),
     _o = new THREE.Vector3(),
     _d = new THREE.Vector3()
+  let challengeShown = false
   function proj(x: number, y: number, z: number) {
     _pv.set(x, y, z).project(R.cam)
     return { x: (_pv.x * 0.5 + 0.5) * R.dw, y: (1 - (_pv.y * 0.5 + 0.5)) * R.dh }
@@ -885,6 +894,10 @@ export const UI = (() => {
     U.goldBump = Math.max(0, U.goldBump - dt * 5)
     U.deny = Math.max(0, U.deny - dt * 3)
     U.titleT += dt
+    if (!challengeShown && U.titleT >= 7 && CHALLENGE && !U.msg) {
+      challengeShown = true
+      U.banner(challengeText(CHALLENGE), 5, false)
+    }
     U.slainBump = Math.max(0, U.slainBump - dt * 4)
     if (G.slain !== U.lastSlain) {
       U.lastSlain = G.slain

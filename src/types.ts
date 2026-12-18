@@ -8,6 +8,11 @@ export type RGB = [number, number, number]
 export type Vec3 = [number, number, number]
 export type Rng = ReturnType<typeof makeRng>
 
+export interface Challenge {
+  name: string
+  wave: number
+}
+
 export interface GeoData {
   pos: ArrayLike<number>
   nrm: ArrayLike<number>
