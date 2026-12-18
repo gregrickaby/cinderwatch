@@ -39,7 +39,7 @@ import {
 } from './game'
 import { PX } from './pixelfont'
 import { UI } from './ui'
-import { mountBoardUi } from './leaderboard-view'
+import { loadBoard } from './leaderboard-hud'
 import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
@@ -427,7 +427,7 @@ function boot() {
   initWeather()
   initKits()
   UI.init()
-  mountBoardUi()
+  loadBoard()
   KIT.marker = new PartBatch(
     (S) => {
       const gold = mulC(COL.gold, 0.85),

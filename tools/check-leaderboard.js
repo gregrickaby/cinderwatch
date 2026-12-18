@@ -1,56 +1,51 @@
-// Leaderboard UI check: a player's defeat opens the name form and an AI defeat does not, bad names are refused with a message, Skip opens the Leaderboard panel with the names as text. It never saves a score.
-// Usage: URL=http://localhost:5173/ node tools/check-leaderboard.js   (prints one line: ok, or what failed)
+// Leaderboard check: layout of the Leaderboard button on three screens, then the name entry and board panel drawn on the HUD canvas.
+// A player's defeat opens the initials entry after the banner and holds defeat until Save or Skip, an AI defeat never does, a blocked name is refused with nothing posted, taps never reach the game underneath, and Save posts {name, wave}. fetch is stubbed in the page, so nothing reaches the live board.
+// Usage: URL=http://localhost:5173/ SHOTS=<dir> node tools/check-leaderboard.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const URL_BASE = process.env.URL || 'http://localhost:5173/'
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const BODY = `(async () => {
-  const c = __cw, G = c.G, out = {}
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-  await wait(1500)
-  const ai = location.hash.includes('ai=1')
-  c.UI.setManual(!ai)
-  G.lives = 0
-  c.tick(1 / 30, false)
-  out.phase = G.phase
-  const form = document.querySelector('dialog[aria-label="Save your score"]')
-  for (let i = 0; i < 30 && !(form && form.open); i++) await wait(100)
-  out.formOpen = !!form && form.open
-  if (!form || ai) return out
-  const input = form.querySelector('input')
-  const button = (label) => [...form.querySelectorAll('button')].find((b) => b.textContent === label)
-  const msg = form.querySelector('p[role="status"]')
-  const tryName = async (v) => {
-    input.value = v
-    button('Save').click()
-    await wait(300)
-    return msg.textContent
+const STUB = `(() => {
+  window.__posts = []
+  const real = window.fetch.bind(window)
+  const full = location.hash.includes('full=1')
+  const board = full
+    ? Array.from({ length: 10 }, (_, i) => ({ name: 'AB' + String.fromCharCode(65 + i), wave: 400 - i * 10 }))
+    : [{ name: 'ASH', wave: 12 }, { name: 'EMB', wave: 9 }, { name: 'CIN', wave: 5 }]
+  window.fetch = async (u, o) => {
+    if (!String(u).endsWith('/scores')) return real(u, o)
+    if (o && o.method === 'POST') {
+      const b = JSON.parse(o.body)
+      window.__posts.push(b)
+      return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
+    }
+    return new Response(JSON.stringify({ scores: board }), { status: 200 })
   }
-  out.msgBad = await tryName('ab')
-  out.msgBlocked = await tryName('ass')
-  out.msgHtml = await tryName('<i>')
-  out.formStillOpen = form.open
-  button('Skip').click()
-  await wait(200)
-  const panel = document.querySelector('dialog[aria-label="Leaderboard"]')
-  out.panelOpen = !!panel && panel.open
-  out.panelText = panel ? panel.textContent : ''
-  return out
 })()`
-async function run(hash, size) {
+const KEYS = {
+  ArrowUp: 38,
+  ArrowDown: 40,
+  ArrowLeft: 37,
+  ArrowRight: 39,
+  Enter: 13,
+  Escape: 27,
+}
+
+async function run(hash, w, h, body) {
   const port = 9300 + Math.floor(Math.random() * 500),
     prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lb-'))
   const ch = spawn(
     CHROME,
     GL.concat([
-      '--window-size=' + size,
+      '--window-size=' + w + ',' + h,
       '--force-device-scale-factor=1',
       '--remote-debugging-port=' + port,
       '--user-data-dir=' + prof,
@@ -98,6 +93,13 @@ async function run(hash, size) {
     }
     await send('Runtime.enable')
     await send('Page.enable')
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: w,
+      height: h,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
     await send('Page.navigate', { url: URL_BASE + '#seed=1&manual=1&noscale=1&' + hash })
     for (let i = 0; i < 120; i++) {
       await sleep(250)
@@ -105,7 +107,63 @@ async function run(hash, size) {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
       } catch {}
     }
-    const out = await ev(BODY)
+    const api = {
+      ev,
+      // advance the game n steps and redraw the HUD
+      tick: (n, dt = 1 / 30) =>
+        ev(
+          `(() => { for (let i = 0; i < ${n}; i++) __cw.tick(${dt}, false); __cw.tick(0.0001, true) })()`,
+        ),
+      state: () => ev('__cw.UI.lbState()'),
+      rect: (rid) =>
+        ev(
+          `(() => { const r = __cw.UI.hud.find((r) => r.id === ${JSON.stringify(rid)}); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null })()`,
+        ),
+      key: async (key) => {
+        for (const type of ['rawKeyDown', 'keyUp'])
+          await send('Input.dispatchKeyEvent', {
+            type,
+            key,
+            code: key,
+            windowsVirtualKeyCode: KEYS[key],
+          })
+        await sleep(30)
+        await api.tick(1)
+      },
+      tapAt: async (x, y) => {
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+        await send('Input.dispatchMouseEvent', {
+          type: 'mousePressed',
+          x,
+          y,
+          button: 'left',
+          clickCount: 1,
+        })
+        await send('Input.dispatchMouseEvent', {
+          type: 'mouseReleased',
+          x,
+          y,
+          button: 'left',
+          clickCount: 1,
+        })
+        await sleep(300)
+        await api.tick(1)
+      },
+      tap: async (rid) => {
+        const r = await api.rect(rid)
+        if (!r) throw new Error('no HUD rect ' + rid)
+        await api.tapAt(Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2))
+      },
+      shot: async (name) => {
+        await api.tick(1)
+        await sleep(150)
+        const r = await send('Page.captureScreenshot', { format: 'png' })
+        fs.mkdirSync(SHOTS, { recursive: true })
+        fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64'))
+      },
+    }
+    await sleep(1500)
+    const out = await body(api)
     ws.close()
     return out
   } finally {
@@ -116,30 +174,204 @@ async function run(hash, size) {
     } catch {}
   }
 }
+
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+async function layoutCase(a, shotName) {
+  let r = null
+  for (let i = 0; i < 40 && !(r && r.lb); i++) {
+    await a.tick(1)
+    await sleep(100)
+    r = await a.ev(`(() => {
+      const U = __cw.UI
+      return { lb: U.lbRect ? { x: U.lbRect.x, y: U.lbRect.y, w: U.lbRect.w, h: U.lbRect.h } : null,
+        others: U.plates.concat(U.hud).filter((p) => p.id !== 'lb').map((p) => ({ id: p.id, x: p.x, y: p.y, w: p.w, h: p.h })),
+        cmd: U.cmdRect && { x: U.cmdRect.x, y: U.cmdRect.y, w: U.cmdRect.w, h: U.cmdRect.h },
+        W: __cw.R.dw, H: __cw.R.dh }
+    })()`)
+  }
+  const fails = []
+  if (!r || !r.lb) return ['Leaderboard button never appeared']
+  if (r.lb.y < r.cmd.y + r.cmd.h) fails.push('button is not below the commander plate')
+  if (r.lb.x < 0 || r.lb.x + r.lb.w > r.W || r.lb.y + r.lb.h > r.H)
+    fails.push('button is off screen')
+  for (const o of r.others) if (hit(r.lb, o)) fails.push('button overlaps ' + o.id)
+  if (shotName) await a.shot(shotName)
+  return fails
+}
+
+async function defeat(a, manual) {
+  await a.ev(
+    `(() => { __cw.UI.setManual(${manual}); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
+  )
+  return a.ev('__cw.G.phase')
+}
+
 ;(async () => {
   const fails = []
-  for (const [hash, size] of [
-    ['desk=1&k=1', '1440,900'],
-    ['desk=0&k=1', '390,844'],
-    ['desk=1&k=1&ai=1', '1440,900'],
-  ]) {
-    const r = await run(hash, size),
-      tag = ' (' + hash + ')'
-    if (hash.includes('ai=1')) {
-      if (r.formOpen) fails.push('name form opened on an AI defeat' + tag)
-      continue
-    }
-    if (r.phase !== 'defeat') fails.push('defeat did not start, phase was ' + r.phase + tag)
-    if (!r.formOpen) fails.push('name form did not open on defeat' + tag)
-    if (r.msgBad !== 'Use 3 letters, A to Z.') fails.push('"ab" message was: ' + r.msgBad + tag)
-    if (r.msgBlocked !== 'That name is not allowed.')
-      fails.push('"ass" message was: ' + r.msgBlocked + tag)
-    if (r.msgHtml !== 'Use 3 letters, A to Z.') fails.push('"<i>" message was: ' + r.msgHtml + tag)
-    if (r.formStillOpen === false) fails.push('form closed on a bad name' + tag)
-    if (!r.panelOpen) fails.push('Skip did not open the Leaderboard panel' + tag)
-    if (r.panelOpen && !/Leaderboard/.test(r.panelText))
-      fails.push('panel text lacks "Leaderboard"' + tag)
-  }
+  const add = (tag, list) => list.forEach((f) => fails.push(f + ' (' + tag + ')'))
+
+  for (const [tag, hash, w, h, shot] of [
+    ['1487 desk=1', 'desk=1&k=1', 1487, 812, 'title-1487'],
+    ['1487 desk=0', 'desk=0&k=1', 1487, 812, null],
+    ['390 desk=0', 'desk=0&k=1', 390, 844, 'title-390'],
+  ])
+    add(tag, await run(hash, w, h, (a) => layoutCase(a, shot)))
+
+  // Player defeat: death beat, fade, then the game over screen with the initials entry. Defeat holds until Play again.
+  for (const [tag, w, h, name] of [
+    ['player defeat 1487', 1487, 812, 'over-entry-1487'],
+    ['player defeat 390', 390, 844, 'over-entry-390'],
+  ])
+    add(
+      tag,
+      await run('desk=1&k=1', w, h, async (a) => {
+        const f = []
+        if ((await defeat(a, true)) !== 'defeat') return ['defeat did not start']
+        await a.tick(45)
+        let s = await a.state()
+        if (s.mode !== 'none') f.push('the screen opened during the death beat')
+        await a.tick(30)
+        s = await a.state()
+        if (s.mode !== 'none') f.push('the screen opened before the fade finished')
+        await a.tick(30)
+        s = await a.state()
+        if (s.mode !== 'entry') return f.concat('entry did not open after the fade, mode ' + s.mode)
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat')
+          f.push('defeat restarted on its own after 10 s')
+        const towers = await a.ev('__cw.G.towers.length')
+        const pad = await a.ev(
+          '(() => { const p = __cw.UI.proj(__cw.G.B.pads[0].x, __cw.G.B.pads[0].y, __cw.G.B.pads[0].z); return { x: Math.round(p.x), y: Math.round(p.y) } })()',
+        )
+        await a.tapAt(pad.x, pad.y)
+        if (
+          (await a.ev('!!__cw.UI.menu || !!__cw.UI.armed')) ||
+          (await a.ev('__cw.G.towers.length')) !== towers
+        )
+          f.push('a tap reached the game under the screen')
+        for (let i = 0; i < 3; i++) {
+          for (let k = 0; k < 10; k++) await a.key('ArrowUp')
+          if (i < 2) await a.key('ArrowRight')
+        }
+        s = await a.state()
+        if (s.name !== 'KKK') f.push('keys gave ' + s.name + ', wanted KKK')
+        await a.key('Enter')
+        await sleep(300)
+        await a.tick(1)
+        s = await a.state()
+        if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+        if (s.mode !== 'entry') f.push('entry closed on a blocked name')
+        if ((await a.ev('__posts.length')) !== 0) f.push('a blocked name was posted')
+        await a.shot(name)
+        for (let i = 0; i < 3; i++) await a.key('ArrowLeft')
+        if ((await a.state()).cursor !== 0) f.push('Left did not stop at the first letter')
+        await a.tap('lb-letter2')
+        if ((await a.state()).cursor !== 2) f.push('tapping a letter did not select it')
+        await a.tap('lb-up2')
+        if ((await a.state()).name !== 'KKL') f.push('up arrow tap gave ' + (await a.state()).name)
+        await a.tap('lb-down2')
+        await a.tap('lb-down2')
+        if ((await a.state()).name !== 'KKJ')
+          f.push('down arrow taps gave ' + (await a.state()).name)
+        await a.tap('lb-save')
+        await sleep(300)
+        await a.tick(1)
+        s = await a.state()
+        const posts = await a.ev('__posts')
+        if (posts.length !== 1 || posts[0].name !== 'KKJ' || !(posts[0].wave >= 1))
+          f.push('Save posted ' + JSON.stringify(posts))
+        if (s.mode !== 'board') f.push('Save did not open the board, mode ' + s.mode)
+        if (!s.rows || !s.rows.some((r) => r.name === 'KKJ')) f.push('board lacks the saved row')
+        await a.shot(name.replace('entry', 'saved'))
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')
+        await a.tap('lb-play')
+        await a.tick(2)
+        if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Play again did not restart the run')
+        if ((await a.state()).mode !== 'none') f.push('the screen stayed open after Play again')
+        return f
+      }),
+    )
+
+  // Skip shows the board; Enter plays again.
+  add(
+    'skip',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await defeat(a, true)
+      await a.tick(100)
+      if ((await a.state()).mode !== 'entry') return ['entry did not open']
+      await a.tap('lb-skip')
+      if ((await a.state()).mode !== 'board') f.push('Skip did not open the board')
+      if ((await a.ev('__posts.length')) !== 0) f.push('Skip posted a score')
+      await a.tick(300)
+      if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted after Skip')
+      await a.key('Enter')
+      await a.tick(2)
+      if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Enter did not play again')
+      return f
+    }),
+  )
+
+  // A run that misses the top 10 goes straight to the board.
+  for (const [tag, w, h, name] of [
+    ['no top 10, 1487', 1487, 812, 'over-board-1487'],
+    ['no top 10, 390', 390, 844, 'over-board-390'],
+  ])
+    add(
+      tag,
+      await run('desk=1&k=1&full=1', w, h, async (a) => {
+        const f = []
+        await defeat(a, true)
+        await a.tick(100)
+        const s = await a.state()
+        if (s.mode !== 'board' || !s.over) return ['expected the game over board, got ' + s.mode]
+        if (!s.rows || s.rows.length !== 10) f.push('board rows missing')
+        await a.shot(name)
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')
+        await a.tap('lb-play')
+        await a.tick(2)
+        if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Play again did not restart the run')
+        return f
+      }),
+    )
+
+  // The title board panel opens from the button and closes with Escape.
+  add(
+    'title board',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await a.tick(1)
+      await a.tick(1)
+      await a.tap('lb')
+      if ((await a.state()).mode !== 'board') return ['the button did not open the board']
+      await a.shot('title-board-1487')
+      await a.key('Escape')
+      if ((await a.state()).mode !== 'none') f.push('Escape did not close the board')
+      return f
+    }),
+  )
+
+  // AI defeat: no screen, restarts on its own at 4.4 s.
+  add(
+    'ai defeat',
+    await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {
+      const f = []
+      await defeat(a, false)
+      let opened = false
+      for (let i = 0; i < 20; i++) {
+        await a.tick(7)
+        const s = await a.state()
+        if (s.mode !== 'none' || s.over) opened = true
+      }
+      if (opened) f.push('the game over screen opened on an AI defeat')
+      if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('AI defeat did not restart on its own')
+      return f
+    }),
+  )
+
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
 })().catch((e) => {
