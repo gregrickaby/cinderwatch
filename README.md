@@ -176,6 +176,10 @@ URL flags, for example `dist/index.html#seed=4&fps=1`:
 | `desk=1`, `desk=0` | Force the desktop look and steady camera, or the touch look and follow camera  |
 | `manual=1`         | Do not start the loop (used by `record.js`)                                    |
 
+## Credits
+
+This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo).
+
 ## License
 
 [MIT](LICENSE). The build includes [three.js](https://threejs.org) r187, also MIT, installed from npm.
