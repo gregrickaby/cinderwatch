@@ -2,6 +2,7 @@ export const NAME_LENGTH = 3
 export const WAVE_CAP = 500
 export const BLOCKED: readonly string[] = ['ASS', 'CUM', 'FAG', 'SEX', 'TIT']
 export const TOP_N = 10
+export const LEADERBOARD_URL = ''
 
 export interface Entry {
   name: string
@@ -31,4 +32,67 @@ export function makesTopTen(board: readonly Entry[], wave: number): boolean {
 
 export function insertEntry(board: readonly Entry[], entry: Entry): Entry[] {
   return [...board, entry].sort((a, b) => b.wave - a.wave).slice(0, TOP_N)
+}
+
+export type PostResult = { ok: true; board: Entry[] } | { ok: false; reason: string }
+
+export function parseScores(json: unknown): Entry[] | null {
+  if (typeof json !== 'object' || json === null) return null
+  const scores = (json as { scores?: unknown }).scores
+  if (!Array.isArray(scores)) return null
+  const entries: Entry[] = []
+  for (const row of scores) {
+    if (typeof row !== 'object' || row === null) continue
+    const name = (row as { name?: unknown }).name
+    const wave = (row as { wave?: unknown }).wave
+    if (typeof name !== 'string') continue
+    const checked = validateName(name)
+    if (!checked.ok) continue
+    if (!validWave(wave)) continue
+    entries.push({ name: checked.name, wave })
+    if (entries.length === TOP_N) break
+  }
+  return entries
+}
+
+export async function fetchBoard(
+  fetchFn: typeof fetch = fetch,
+  base: string = LEADERBOARD_URL,
+): Promise<Entry[] | null> {
+  if (!base) return null
+  try {
+    const res = await fetchFn(`${base}/scores`)
+    if (!res.ok) return null
+    return parseScores(await res.json())
+  } catch {
+    return null
+  }
+}
+
+export async function postScore(
+  name: string,
+  wave: number,
+  fetchFn: typeof fetch = fetch,
+  base: string = LEADERBOARD_URL,
+): Promise<PostResult> {
+  const checked = validateName(name)
+  if (!checked.ok) return { ok: false, reason: checked.reason }
+  if (!validWave(wave)) return { ok: false, reason: 'Wave must be 1 to 500.' }
+  if (!base) return { ok: false, reason: 'The board is offline.' }
+  try {
+    const res = await fetchFn(`${base}/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: checked.name, wave }),
+    })
+    if (res.status === 429) {
+      return { ok: false, reason: 'Too many tries. Wait a minute.' }
+    }
+    if (res.status !== 200) return { ok: false, reason: 'The board is offline.' }
+    const board = parseScores(await res.json())
+    if (!board) return { ok: false, reason: 'The board is offline.' }
+    return { ok: true, board }
+  } catch {
+    return { ok: false, reason: 'The board is offline.' }
+  }
 }

@@ -1,16 +1,22 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   BLOCKED,
+  LEADERBOARD_URL,
   TOP_N,
   WAVE_CAP,
+  fetchBoard,
   insertEntry,
   makesTopTen,
+  parseScores,
+  postScore,
   validWave,
   validateName,
   type Entry,
 } from './leaderboard'
 
 const nameError = 'Use 3 letters, A to Z.'
+const offline = 'The board is offline.'
+const base = 'https://board.test'
 
 describe('validateName', () => {
   it('rejects angle brackets', () => {
@@ -154,5 +160,151 @@ describe('insertEntry', () => {
     const next = insertEntry(board, { name: 'CCC', wave: 20 })
     expect(board).toEqual(snapshot)
     expect(next).not.toBe(board)
+  })
+})
+
+describe('parseScores', () => {
+  it('returns null for null, an object without scores, and non-array scores', () => {
+    expect(parseScores(null)).toBeNull()
+    expect(parseScores({})).toBeNull()
+    expect(parseScores({ scores: 'x' })).toBeNull()
+  })
+
+  it('drops bad rows and keeps a lowercase name as uppercase', () => {
+    const parsed = parseScores({
+      scores: [{ name: '<b>', wave: 5 }, { name: 'BBB', wave: 0 }, null, { name: 'abc', wave: 3 }],
+    })
+    expect(parsed).toEqual([{ name: 'ABC', wave: 3 }])
+  })
+
+  it('keeps at most 10 entries in order', () => {
+    const scores = Array.from({ length: 12 }, (_, i) => ({
+      name: 'AAA',
+      wave: 12 - i,
+    }))
+    const parsed = parseScores({ scores })
+    expect(parsed).toHaveLength(TOP_N)
+    expect(parsed?.map((e) => e.wave)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+  })
+})
+
+describe('fetchBoard', () => {
+  it('returns null without fetch when the base is empty', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    expect(await fetchBoard(fetchFn, '')).toBeNull()
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('has an empty default leaderboard url', () => {
+    expect(LEADERBOARD_URL).toBe('')
+  })
+
+  it('returns the parsed board on 200', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(
+      new Response(JSON.stringify({ scores: [{ name: 'abc', wave: 3 }] }), {
+        status: 200,
+      }),
+    )
+    expect(await fetchBoard(fetchFn, base)).toEqual([{ name: 'ABC', wave: 3 }])
+    expect(fetchFn).toHaveBeenCalledWith(`${base}/scores`)
+  })
+
+  it('returns null on a 500', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(new Response('{"error":"x"}', { status: 500 }))
+    expect(await fetchBoard(fetchFn, base)).toBeNull()
+  })
+
+  it('returns null when fetch rejects', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockRejectedValue(new Error('offline'))
+    expect(await fetchBoard(fetchFn, base)).toBeNull()
+  })
+
+  it('returns null on bad json', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(new Response('not json', { status: 200 }))
+    expect(await fetchBoard(fetchFn, base)).toBeNull()
+  })
+})
+
+describe('postScore', () => {
+  it('rejects a bad name with the name reason and no fetch', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    expect(await postScore('<b>', 5, fetchFn, base)).toEqual({
+      ok: false,
+      reason: nameError,
+    })
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('rejects wave 0 with no fetch', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    expect(await postScore('ABC', 0, fetchFn, base)).toMatchObject({ ok: false })
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('returns offline without fetch when the base is empty', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    expect(await postScore('ABC', 5, fetchFn, '')).toEqual({
+      ok: false,
+      reason: offline,
+    })
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('sends an uppercase POST body and returns the board', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(
+      new Response(JSON.stringify({ scores: [{ name: 'ABC', wave: 5 }] }), {
+        status: 200,
+      }),
+    )
+    expect(await postScore('abc', 5, fetchFn, base)).toEqual({
+      ok: true,
+      board: [{ name: 'ABC', wave: 5 }],
+    })
+    expect(fetchFn).toHaveBeenCalledWith(`${base}/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"name":"ABC","wave":5}',
+    })
+  })
+
+  it('returns the rate limit reason on 429', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(new Response('{"error":"slow"}', { status: 429 }))
+    expect(await postScore('ABC', 5, fetchFn, base)).toEqual({
+      ok: false,
+      reason: 'Too many tries. Wait a minute.',
+    })
+  })
+
+  it('returns offline on a 500', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(new Response('{"error":"x"}', { status: 500 }))
+    expect(await postScore('ABC', 5, fetchFn, base)).toEqual({
+      ok: false,
+      reason: offline,
+    })
+  })
+
+  it('returns offline when fetch rejects', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockRejectedValue(new Error('offline'))
+    expect(await postScore('ABC', 5, fetchFn, base)).toEqual({
+      ok: false,
+      reason: offline,
+    })
+  })
+
+  it('returns offline on a 200 with a bad board', async () => {
+    const fetchFn = vi.fn<typeof fetch>()
+    fetchFn.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }))
+    expect(await postScore('ABC', 5, fetchFn, base)).toEqual({
+      ok: false,
+      reason: offline,
+    })
   })
 })
