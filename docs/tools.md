@@ -4,7 +4,7 @@ Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev ser
 
 ## Checks
 
-`npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port.
+`npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the Chrome launcher's tests; `npm test` and `npm run check` don't.
 
 Each `tools/check-*.ts` script also runs alone and prints `ok` or what failed. `FILE=<built page>` makes `camera`, `costs`, `input`, `level-label`, `progress`, `render` and `upgrade-cue` check that file instead of the dev server. `check-leaderboard.ts` and `check-share.ts` ignore `FILE`. `check-dist.ts` is the only script that needs a build: it reads `dist/index.html` without Chrome.
 
