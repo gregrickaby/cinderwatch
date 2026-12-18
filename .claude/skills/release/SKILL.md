@@ -25,7 +25,7 @@ A release has two halves with the version PR's merge between them. Switch to `ma
 
 5. **Publish.**
    - Take the merge commit of the `chore/v<version>` PR and wait for its CI and Pages runs to pass.
-   - Run `git log --no-merges` from the last release to that commit. If it has a player-facing change that the notes don't cover, update the notes and ask again.
+   - Run `git log --no-merges` from the last release to that commit. If it has a player-facing change that the notes don't cover, update the notes, ask again, and write the approved notes into the version PR's body with `gh pr edit <number> --body-file <file>`.
    - Save the PR body to a file, then run `gh release create v<version> --target <merge commit> --title v<version> --notes-file <file>`.
 6. **Check the downloads.** Publishing starts the Android and iOS workflows. Wait for both, then confirm that the release has `cinderwatch-release.apk` and `cinderwatch-unsigned.ipa`. Rerun a failed build with `gh run rerun <id> --failed`.
 7. Report the release link and the two downloads.
