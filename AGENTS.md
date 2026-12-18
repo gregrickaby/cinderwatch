@@ -1,6 +1,6 @@
-# Cinderwatch (fork)
+# Cinderwatch
 
-Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gregrickaby/cinderwatch (public). It does not track upstream.
+Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `origin` is gregrickaby/cinderwatch (public). It does not track upstream.
 
 ## Layout
 
@@ -15,6 +15,7 @@ Greg's version of Cinderwatch, forked from kevintngo/cinderwatch. `origin` is gr
 - Balance: `V=1 B=1 node tools/balance.js <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against PR #3 with `node tools/score-balance.js docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the PR #3 reference) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
+- CI also runs `node tools/check-dist.js` after the build. Pages runs `npm run check` before it deploys.
 - CI builds the Pages site and the Android and iOS apps. Never run those builds locally.
 - A Pages run that fails in `deploy-pages` with 'try again later' is GitHub's side. Start a fresh run with `gh workflow run Pages --ref main`; a failed-only rerun fails on a duplicate artifact.
 
@@ -24,10 +25,13 @@ From `~/.claude/templates/game-agents.md`, where they fit an upstream codebase w
 
 - Balance changes come with a before and after `tools/balance.js` run, saved in `docs/balance/`.
 - `docs/decisions.md` lists what the user decided or rejected, with the date and their words. Read it before proposing anything.
+- A decision future work must respect gets an ADR, `docs/adr/NNNN-slug.md`, from `docs/adr/template.md`.
 - The user judges fun and feel by playing; reports never do.
 - Desktop-only behavior goes behind `isDesktop()`. Mobile behavior stays unchanged unless the user asks.
 
 ## Review
+
+Local reviews and the GitHub review both follow [docs/review.md](docs/review.md). The review (`.github/workflows/claude-code-review.yml`) runs when a PR opens, gets a push, reopens or leaves draft. It is skipped for Dependabot, forks, drafts and docs-only PRs. Its check fails when no review was posted, as on a PR that edits that workflow. `.github/workflows/claude.yml` answers `@claude` in issues and PR comments. Both use the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 - Mobile and touch paths must behave exactly as before unless the slice says otherwise.
 - The AI commander must still play a full run headless.

@@ -31,7 +31,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.kevintngo.cinderwatch"
+        applicationId = "io.github.gregrickaby.cinderwatch"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
