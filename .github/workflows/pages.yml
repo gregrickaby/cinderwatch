@@ -11,6 +11,7 @@ on:
         'package-lock.json',
         '.nvmrc',
         'vite.config.ts',
+        'LICENSE',
         'media/**',
         '.github/workflows/pages.yml',
       ]

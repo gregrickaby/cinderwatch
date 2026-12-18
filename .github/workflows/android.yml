@@ -11,6 +11,7 @@ on:
         'package-lock.json',
         '.nvmrc',
         'vite.config.ts',
+        'LICENSE',
         'android/**',
         '.github/workflows/android.yml',
       ]
@@ -23,6 +24,7 @@ on:
         'package-lock.json',
         '.nvmrc',
         'vite.config.ts',
+        'LICENSE',
         'android/**',
         '.github/workflows/android.yml',
       ]
