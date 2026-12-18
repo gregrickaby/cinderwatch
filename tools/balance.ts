@@ -1,11 +1,12 @@
 // Balance harness: lets the AI commander play headless, without rendering, for each seed until its first defeat or a time cap,
 // then reports how far it got, how each battlefield went (regular waves, the boss, unspent gold) and how much damage each tower level and path deals.
-// Usage: node tools/balance.js [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
-const { spawn } = require('child_process')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
-const ROOT = path.dirname(__dirname)
+// Usage: node tools/balance.ts [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { type CdpMessage, type CdpTarget } from './devtools.ts'
+const ROOT = path.dirname(import.meta.dirname)
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2)
 const FILE = path.resolve(process.env.FILE || path.join(ROOT, 'dist', 'index.html')),
   LCAP = +(process.env.LCAP || 9)
@@ -14,10 +15,10 @@ const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const [s0, s1] = seedArg.split('-').map(Number),
-  seeds = []
-for (let s = s0; s <= (s1 || s0); s++) seeds.push(s)
+  seeds: number[] = []
+for (let s = s0!; s <= (s1 || s0!); s++) seeds.push(s)
 
 // Runs inside the page: steps the game and keeps the statistics.
 const PAGE = `(() => { const c = __cw, G = c.G, W = c.WPL, hi = () => { const a = G.towers.filter(t => t.alive); return [a.filter(t => t.lvl >= 2).length, a.length]; }; c.UI.setManual(false); window.__bal = { log: [], lastK: -1, lastL: -1, max: 0, livesAtWave: G.lives, eff: {}, boards: [], bd: null, prevPh: '',
@@ -51,7 +52,51 @@ const PAGE = `(() => { const c = __cw, G = c.G, W = c.WPL, hi = () => { const a 
     this.prevPh = G.phase;
   } }; return 1; })()`
 
-async function runSeed(seed) {
+interface LogLine {
+  w: number
+  lost: number
+  lives: number
+  press: number
+  gold: number
+  tw: string
+}
+interface Board {
+  L: number
+  a: number
+  b: number
+  leak: boolean
+  lives: number
+  preBoss: number
+  mid: number
+  midN: number
+  h5: number[] | null
+  hB: number[] | null
+}
+interface Out {
+  log: LogLine[]
+  max: number
+  eff: Record<string, number[]>
+  boards: Board[]
+  t: number
+}
+interface RunResult extends Out {
+  seed: number
+  res: string
+  errs: string[]
+  WPL: number
+}
+interface ByL {
+  n: number
+  a: number
+  b: number
+  leak: number
+  mid: number
+  pre: number
+  h5: number[]
+  hB: number[]
+}
+
+async function runSeed(seed: number): Promise<RunResult> {
   const port = 9500 + Math.floor(Math.random() * 400),
     prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-bal-'))
   const ch = spawn(
@@ -65,44 +110,45 @@ async function runSeed(seed) {
     ]),
     { stdio: 'ignore' },
   )
-  let ws = null
+  let ws: WebSocket | null = null
   for (let i = 0; i < 80 && !ws; i++) {
     await sleep(150)
     try {
-      const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+      const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
       const pg = j.find((t) => t.type === 'page')
       if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
     } catch {}
   }
   if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-  await new Promise((r) => ws.addEventListener('open', r))
+  await new Promise((r) => ws!.addEventListener('open', r))
   let id = 0
-  const pend = new Map(),
-    errs = []
-  ws.addEventListener('message', (ev) => {
-    const m = JSON.parse(ev.data)
+  const pend = new Map<number, (m: CdpMessage) => void>(),
+    errs: string[] = []
+  ws!.addEventListener('message', (ev: MessageEvent) => {
+    const m: CdpMessage = JSON.parse(ev.data)
     if (m.id && pend.has(m.id)) {
-      pend.get(m.id)(m)
+      pend.get(m.id)!(m)
       pend.delete(m.id)
     } else if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params.exceptionDetails
+      const d = m.params!.exceptionDetails!
       errs.push(((d.exception && d.exception.description) || d.text).slice(0, 500))
     }
   })
-  const send = (method, params = {}) =>
-    new Promise((r) => {
+  const send = (method: string, params: Record<string, unknown> = {}) =>
+    new Promise<CdpMessage>((r) => {
       const i = ++id
       pend.set(i, r)
-      ws.send(JSON.stringify({ id: i, method, params }))
+      ws!.send(JSON.stringify({ id: i, method, params }))
     })
-  const ev = async (e) => {
+  const ev = async (e: string) => {
     const r = await send('Runtime.evaluate', {
       expression: e,
       returnByValue: true,
       awaitPromise: true,
     })
-    if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception.description)
-    return r.result.result.value
+    if (r.result!.exceptionDetails)
+      throw new Error(r.result!.exceptionDetails!.exception.description)
+    return r.result!.result.value
   }
   await send('Runtime.enable')
   await send('Page.enable')
@@ -116,7 +162,7 @@ async function runSeed(seed) {
     } catch {}
   }
   await ev(PAGE)
-  const WPL = await ev('__cw.WPL'),
+  const WPL = (await ev('__cw.WPL')) as number,
     cap = +maxMin * 60 * 30
   let res = 'cap'
   for (let t = 0; t < cap; t += 1800)
@@ -124,10 +170,10 @@ async function runSeed(seed) {
       res = 'defeat'
       break
     }
-  const out = await ev(
+  const out = (await ev(
     '({ max: __bal.max, log: __bal.log, t: __cw.G.t, eff: __bal.eff, boards: __bal.boards })',
-  )
-  ws.close()
+  )) as Out
+  ws!.close()
   ch.kill()
   await sleep(200)
   try {
@@ -137,7 +183,7 @@ async function runSeed(seed) {
 }
 
 ;(async () => {
-  const all = []
+  const all: RunResult[] = []
   for (const s of seeds) {
     const r = await runSeed(s)
     all.push(r)
@@ -156,26 +202,26 @@ async function runSeed(seed) {
           `  w${l.w} lost ${l.lost} lives ${l.lives} press ${l.press} gold ${l.gold} [${l.tw}]`,
         )
   }
-  const E = {}
+  const E: Record<string, number[]> = {}
   for (const r of all)
     for (const k in r.eff) {
       const e = (E[k] = E[k] || [0, 0, 0])
-      for (let i = 0; i < 3; i++) e[i] += r.eff[k][i]
+      for (let i = 0; i < 3; i++) e[i]! += r.eff[k]![i]!
     }
   console.log('\ndamage per second while at that level:')
   for (const k of Object.keys(E).sort())
     console.log(
       '  ' +
         k.padEnd(10) +
-        (E[k][0] / E[k][1]).toFixed(1).padStart(7) +
+        (E[k]![0]! / E[k]![1]!).toFixed(1).padStart(7) +
         '   ' +
-        E[k][2] +
+        E[k]![2] +
         ' towers, ' +
-        (E[k][1] / 60).toFixed(0) +
+        (E[k]![1]! / 60).toFixed(0) +
         ' tower-minutes',
     )
-  const byL = {},
-    pc = (a) => (a[1] ? Math.round((100 * a[0]) / a[1]) + '%' : '-')
+  const byL: Record<number, ByL> = {},
+    pc = (a: number[]) => (a[1] ? Math.round((100 * a[0]!) / a[1]!) + '%' : '-')
   for (const r of all)
     for (const b of r.boards) {
       const k = Math.min(b.L, LCAP),
@@ -195,19 +241,19 @@ async function runSeed(seed) {
       e.leak += b.leak ? 1 : 0
       e.mid += b.mid / Math.max(1, b.midN)
       e.pre += b.preBoss
-      for (const q of ['h5', 'hB'])
+      for (const q of ['h5', 'hB'] as const)
         if (b[q]) {
-          e[q][0] += b[q][0]
-          e[q][1] += b[q][1]
+          e[q][0]! += b[q][0]!
+          e[q][1]! += b[q][1]!
         }
     }
   console.log(`\nper battlefield (L${LCAP} includes later ones; averages per battlefield):`)
-  const W = all[0].WPL
+  const W = all[0]!.WPL
   console.log(
     `        boards  lives lost w1-${W - 1}  lives lost boss wave  boss got through  gold at waves 2-${W - 1}  gold before boss  L3+ at wave 5  L3+ at boss`,
   )
   for (const k in byL) {
-    const e = byL[k]
+    const e = byL[k]!
     console.log(
       `  L${String(k).padEnd(4)}${String(e.n).padStart(6)}${(e.a / e.n).toFixed(1).padStart(17)}${(e.b / e.n).toFixed(1).padStart(22)}${(e.leak + '/' + e.n).padStart(18)}${String(Math.round(e.mid / e.n)).padStart(19)}${String(Math.round(e.pre / e.n)).padStart(18)}${pc(e.h5).padStart(16)}${pc(e.hB).padStart(14)}`,
     )

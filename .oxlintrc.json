@@ -21,9 +21,8 @@
   },
   "overrides": [
     {
-      "files": ["tools/**/*.js"],
+      "files": ["tools/**/*.ts"],
       "env": { "node": true },
-      "globals": { "require": "readonly", "module": "writable", "__dirname": "readonly" },
       "rules": { "no-console": "off" }
     }
   ]
