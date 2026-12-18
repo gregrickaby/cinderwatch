@@ -760,6 +760,15 @@ async function bannerCase(
       )
       if ((await a.ev('__cw.UI.keys.has("ArrowLeft")')) !== true || before !== 0)
         f.push('game input did not work after Play again')
+      await a.tick(400)
+      await a.ev(
+        '(() => { const G = __cw.G; G.level = 1; G.k = 3; G.lives = 0; __cw.tick(1 / 30, false) })()',
+      )
+      await a.tick(100)
+      const again = await a.state()
+      if (!again.over) return f.concat('the second game over did not open, mode ' + again.mode)
+      if (!again.rows || !again.rows.some((r) => r.name === 'AAB'))
+        f.push('the saved score is missing from the board after Play again')
       return f
     }),
   )
@@ -854,6 +863,66 @@ async function bannerCase(
       if (s.mode !== 'board') return ['the button did not open the board']
       if (s.shareButtons || (await hasRect(a, 'lb-share')) || (await hasRect(a, 'lb-invite')))
         f.push('share buttons showed on the title board')
+      return f
+    }),
+  )
+
+  add(
+    'boss banner before the win',
+    await run('desk=1&k=1&vs=ZQX-13', 1487, 812, async (a) => {
+      const f: string[] = []
+      await a.call('function () { __cw.UI.setManual(true) }')
+      await a.call(
+        `function () {
+        const G = __cw.G
+        G.level = 1; G.k = 6; G.phase = 'play'; G.spawning = false
+        G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
+      }`,
+      )
+      const seen = (await a.call(
+        `function () {
+        const out = []
+        for (let i = 0; i < 80; i++) {
+          __cw.tick(0.1, false)
+          const m = __cw.UI.msg && __cw.UI.msg.text
+          if (m && out[out.length - 1] !== m) out.push(m)
+        }
+        return out
+      }`,
+      )) as string[]
+      const boss = seen.findIndex((t) => t.startsWith('Wave 7/7 · ')),
+        win = seen.indexOf('You beat ZQX! Past wave 13.')
+      if (boss < 0) f.push('the boss banner was never shown: ' + JSON.stringify(seen))
+      else if (win < 0) f.push('the win banner was never shown: ' + JSON.stringify(seen))
+      else if (boss > win) f.push('the win banner came before the boss banner')
+      return f
+    }),
+  )
+  add(
+    'no win banner over a defeat',
+    await run('desk=1&k=1&vs=ZQX-13', 1487, 812, async (a) => {
+      const f: string[] = []
+      await a.call('function () { __cw.UI.setManual(true) }')
+      await a.call(
+        `function () {
+        const G = __cw.G
+        G.level = 1; G.k = 6; G.phase = 'play'; G.spawning = false
+        G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
+      }`,
+      )
+      await a.call('function () { __cw.tick(0.1, false); __cw.G.lives = 0; __cw.tick(0.1, false) }')
+      const seen = (await a.call(
+        `function () {
+        const out = []
+        for (let i = 0; i < 80; i++) {
+          __cw.tick(0.1, false)
+          const m = __cw.UI.msg && __cw.UI.msg.text
+          if (m && out[out.length - 1] !== m) out.push(m)
+        }
+        return out
+      }`,
+      )) as string[]
+      if (seen.some((t) => t.startsWith('You beat'))) f.push('the win banner showed after defeat')
       return f
     }),
   )

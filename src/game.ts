@@ -28,6 +28,7 @@ export { WPL, progressLabel }
 
 export const CHALLENGE = parseChallenge(HASH.vs)
 let beatenShown = false
+let beatenPending = false
 
 function startWave() {
   G.k = (G.k % WPL) + 1
@@ -52,12 +53,17 @@ function startWave() {
     G.bossWave ? 3.6 : 2.2,
     G.bossWave,
   )
-  if (!beatenShown && beatsChallenge(CHALLENGE, waveNumber(), UI.playerActive())) {
-    beatenShown = true
-    UI.banner(beatenText(CHALLENGE!), 4, false)
-  }
+  beatenPending = !beatenShown && beatsChallenge(CHALLENGE, waveNumber(), UI.playerActive())
 }
 export function updateWaves(dt: number) {
+  if (beatenPending) {
+    if (G.phase !== 'play' || !UI.playerActive()) beatenPending = false
+    else if (!UI.msg) {
+      beatenPending = false
+      beatenShown = true
+      UI.banner(beatenText(CHALLENGE!), 4, false)
+    }
+  }
   if (G.phase !== 'play') return
   if (G.spawning) {
     G.waveT += dt

@@ -56,6 +56,8 @@ let savedName: string | null = null
 let shareMsg = ''
 let shareMsgUntil = 0
 let shareBusy = false
+let saveSeq = 0
+let boardSeq = 0
 
 export function boardLoaded() {
   return board !== null
@@ -184,15 +186,19 @@ async function save() {
   sending = true
   msg = ''
   const run = entryRun,
-    wave = formWave
+    wave = formWave,
+    seq = ++saveSeq
   const res = await postScore(checked.name, wave)
+  if (res.ok && seq > boardSeq) {
+    board = res.board
+    boardSeq = seq
+  }
   if (run !== entryRun) return
   sending = false
   if (!res.ok) {
     if (mode === 'entry') msg = res.reason
     return
   }
-  board = res.board
   mine = { name: checked.name, wave }
   savedName = checked.name
   if (mode === 'entry') mode = 'board'
