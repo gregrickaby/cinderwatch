@@ -6,6 +6,8 @@ A start screen comes first. Press Start and an AI commander defends the keep's b
 
 **[Play it in your browser](https://gregrickaby.github.io/cinderwatch/)** or [watch 20 seconds of gameplay](https://gregrickaby.github.io/cinderwatch/media/gameplay-20s.mp4).
 
+This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch). See [what's changed since the original](https://github.com/gregrickaby/cinderwatch/releases/tag/v1.0.0), or [all releases](https://github.com/gregrickaby/cinderwatch/releases) for what came after.
+
 ![Archer and bombard towers fight a Bone Giant on Ashen Pass, with the beacon tower burning at the top right](media/screenshot.jpg)
 
 ## The game
