@@ -43,3 +43,4 @@
 - 2026-12-17 [USER] Leaderboard storage: "Cloudflare Worker + D1". One shared top 10 for all players.
 - 2026-12-18 [USER] Leaderboard rows: "prune". The Worker keeps only the top 10 rows.
 - 2026-12-18 [USER] Blocklist: "please create a reasonable blocklist". 33 three-letter words, the same list in the client and the Worker.
+- 2026-12-18 [USER] Leaderboard label: "It should read 'Leaderboard' not top ten. Think classic arcade game".

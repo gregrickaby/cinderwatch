@@ -43,7 +43,7 @@ function syncTopButton() {
 
 export function showBoardPanel(entries: Entry[] | null = board) {
   panelCard.replaceChildren()
-  panelCard.append(el('h1', css.title, 'Top 10'))
+  panelCard.append(el('h1', css.title, 'Leaderboard'))
   const status = statusFor(entries)
   if (status !== 'ok') {
     panelCard.append(
@@ -115,7 +115,7 @@ export function setTitleVisible(on: boolean) {
 export function mountBoardUi() {
   const root = el('div', css.root)
   topBtn = el('div', css.top)
-  topBtn.append(button('Top 10', css.btn, () => showBoardPanel(board)))
+  topBtn.append(button('Leaderboard', css.btn, () => showBoardPanel(board)))
   topBtn.hidden = true
 
   formCard = el('dialog', css.card)
@@ -147,7 +147,7 @@ export function mountBoardUi() {
   )
 
   panelCard = el('dialog', css.card)
-  panelCard.setAttribute('aria-label', 'Top 10')
+  panelCard.setAttribute('aria-label', 'Leaderboard')
 
   root.append(topBtn, formCard, panelCard)
 

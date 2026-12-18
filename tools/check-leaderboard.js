@@ -1,4 +1,4 @@
-// Leaderboard UI check: a player's defeat opens the name form and an AI defeat does not, bad names are refused with a message, Skip opens the Top 10 panel with the names as text. It never saves a score.
+// Leaderboard UI check: a player's defeat opens the name form and an AI defeat does not, bad names are refused with a message, Skip opens the Leaderboard panel with the names as text. It never saves a score.
 // Usage: URL=http://localhost:5173/ node tools/check-leaderboard.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process')
 const fs = require('fs')
@@ -39,7 +39,7 @@ const BODY = `(async () => {
   out.formStillOpen = form.open
   button('Skip').click()
   await wait(200)
-  const panel = document.querySelector('dialog[aria-label="Top 10"]')
+  const panel = document.querySelector('dialog[aria-label="Leaderboard"]')
   out.panelOpen = !!panel && panel.open
   out.panelText = panel ? panel.textContent : ''
   return out
@@ -136,8 +136,9 @@ async function run(hash, size) {
       fails.push('"ass" message was: ' + r.msgBlocked + tag)
     if (r.msgHtml !== 'Use 3 letters, A to Z.') fails.push('"<i>" message was: ' + r.msgHtml + tag)
     if (r.formStillOpen === false) fails.push('form closed on a bad name' + tag)
-    if (!r.panelOpen) fails.push('Skip did not open the Top 10 panel' + tag)
-    if (r.panelOpen && !/Top 10/.test(r.panelText)) fails.push('panel text lacks "Top 10"' + tag)
+    if (!r.panelOpen) fails.push('Skip did not open the Leaderboard panel' + tag)
+    if (r.panelOpen && !/Leaderboard/.test(r.panelText))
+      fails.push('panel text lacks "Leaderboard"' + tag)
   }
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
