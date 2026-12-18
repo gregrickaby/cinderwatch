@@ -386,7 +386,6 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       if (!sel || blinkOn())
         T(String.fromCharCode(65 + initials.letters[i]!), lx, yL, ls, sel ? amber : tx, {
           align: 'c',
-          shadow: sel ? EMBER_D : '#000',
         })
       const lw = 5 * ls
       fill(lx - lw / 2, yUn + (sel ? 0 : 3), lw, sel ? 6 : 3, sel ? amber : colr.bd!)
