@@ -1,13 +1,13 @@
 // Render check: desktop renders one game pixel per CSS pixel, touch keeps the old chunky size. Pass --shots to also save tools/shots/desk{1,0}.png.
 // Usage: node tools/check-render.ts [--shots]   (prints one line: ok, or what failed)
+// It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const FILE = path.resolve(
-  process.env.FILE || path.join(path.dirname(import.meta.dirname), 'dist', 'index.html'),
-)
+import { servePage, trackChrome, type Served } from './serve.ts'
+let srv: Served | undefined
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
@@ -38,6 +38,7 @@ async function run(size: string, dpr: number, hash: string, expr: string, shot?:
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   try {
     let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
@@ -77,7 +78,7 @@ async function run(size: string, dpr: number, hash: string, expr: string, shot?:
     }
     await send('Runtime.enable')
     await send('Page.enable')
-    await send('Page.navigate', { url: 'file://' + FILE + '#seed=1&manual=1&noscale=1&' + hash })
+    await send('Page.navigate', { url: srv!.url + '#seed=1&manual=1&noscale=1&' + hash })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
       try {
@@ -103,6 +104,7 @@ async function run(size: string, dpr: number, hash: string, expr: string, shot?:
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
   }
 }
 const INFO = `({ iw: __cw.R.iw, ih: __cw.R.ih, dw: __cw.R.dw, dh: __cw.R.dh, q: __cw.R.quality, dpr: __cw.R.dpr, ms: __cw.bench ? __cw.bench(30) : -1 })`
@@ -120,6 +122,7 @@ const oldSize = (dw: number, dh: number, q: number, dpr: number): [number, numbe
   return [iw, ih]
 }
 ;(async () => {
+  srv = await servePage({ file: true })
   const fails: string[] = [],
     note: string[] = [],
     shots = process.argv.includes('--shots')
@@ -152,7 +155,10 @@ const oldSize = (dw: number, dh: number, q: number, dpr: number): [number, numbe
   if (process.env.VERBOSE || shots) console.error(note.join('\n'))
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
-})().catch((e) => {
-  console.log('FAIL ' + e.message)
-  process.exit(1)
-})
+})()
+  .then(() => srv?.close())
+  .catch(async (e) => {
+    console.log('FAIL ' + e.message)
+    await srv?.close()
+    process.exit(1)
+  })

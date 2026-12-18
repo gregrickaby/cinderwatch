@@ -1,13 +1,15 @@
 // Screenshots for the README: battle, the four lands, the game over screen and the leaderboard, written to media/.
 // The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API. Input is real pointer and key events.
-// Usage: URL=http://localhost:5173/ node tools/shots.ts   (prints one line: ok, or what failed)
+// Usage: node tools/shots.ts   (prints one line: ok, or what failed)
+// It starts its own Vite dev server. URL=<address> uses a page that is already served.
 // Needs Chrome (set CHROME) and ImageMagick's magick (set MAGICK) to join and encode the images.
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpRemoteObject, type CdpTarget } from './devtools.ts'
-const URL_BASE = process.env.URL || 'http://localhost:5173/'
+import { servePage, trackChrome, type Served } from './serve.ts'
+let srv: Served | undefined
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const MAGICK = process.env.MAGICK || 'magick'
 const MEDIA = path.join(path.dirname(import.meta.dirname), 'media')
@@ -72,6 +74,7 @@ async function page(hash: string, w: number, h: number, body: (api: Api) => Prom
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   try {
     let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
@@ -136,7 +139,7 @@ async function page(hash: string, w: number, h: number, body: (api: Api) => Prom
       mobile: false,
     })
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
-    await send('Page.navigate', { url: URL_BASE + '#manual=1&noscale=1&desk=1&' + hash })
+    await send('Page.navigate', { url: srv!.url + '#manual=1&noscale=1&desk=1&' + hash })
     for (let i = 0; i < 120; i++) {
       await sleep(250)
       try {
@@ -209,6 +212,7 @@ async function page(hash: string, w: number, h: number, body: (api: Api) => Prom
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
   }
 }
 
@@ -301,6 +305,7 @@ async function leaderboard(file: string) {
 }
 
 ;(async () => {
+  srv = await servePage()
   const fails: string[] = []
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
   try {
@@ -337,5 +342,6 @@ async function leaderboard(file: string) {
   }
   console.log('%s', fails.length ? fails.join('\n') : 'ok')
   console.error('previews: %s', tmp)
+  await srv.close()
   process.exit(fails.length ? 1 : 0)
 })()

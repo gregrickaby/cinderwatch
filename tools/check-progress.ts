@@ -1,13 +1,13 @@
 // Progress check: the top panel stacks the board name over "Battlefield N · Wave K/7", the HUD panels fit on screen (desktop and phone), and after a defeat it keeps the old board until the new one rises.
 // Usage: node tools/check-progress.ts   (prints one line: ok, or what failed)
+// It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const FILE = path.resolve(
-  process.env.FILE || path.join(path.dirname(import.meta.dirname), 'dist', 'index.html'),
-)
+import { servePage, trackChrome, type Served } from './serve.ts'
+let srv: Served | undefined
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
@@ -45,6 +45,7 @@ async function run(hash: string, size: string) {
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   try {
     let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
@@ -84,7 +85,7 @@ async function run(hash: string, size: string) {
     }
     await send('Runtime.enable')
     await send('Page.enable')
-    await send('Page.navigate', { url: 'file://' + FILE + '#seed=1&manual=1&noscale=1&' + hash })
+    await send('Page.navigate', { url: srv!.url + '#seed=1&manual=1&noscale=1&' + hash })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
       try {
@@ -100,9 +101,11 @@ async function run(hash: string, size: string) {
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
   }
 }
 ;(async () => {
+  srv = await servePage({ file: true })
   const fails: string[] = []
   for (const [hash, size] of [
     ['desk=1&level=3', '1440,900'],
@@ -140,7 +143,10 @@ async function run(hash: string, size: string) {
   }
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
-})().catch((e) => {
-  console.log('FAIL ' + e.message)
-  process.exit(1)
-})
+})()
+  .then(() => srv?.close())
+  .catch(async (e) => {
+    console.log('FAIL ' + e.message)
+    await srv?.close()
+    process.exit(1)
+  })

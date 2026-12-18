@@ -1,10 +1,16 @@
+// Records the game headless: scan plays minutes of the game, stills saves chosen frames, capture encodes frame ranges and audio to an mp4.
+// Usage: node tools/record.ts scan <seed> <minutes>
+//        node tools/record.ts stills <seed> <frame,frame,...> <out dir>
+//        node tools/record.ts capture <seed> <from-to,from-to,...> <out.mp4>
+// It starts its own Vite dev server. URL=<address> uses a page that is already served. Needs Chrome (set CHROME); capture needs ffmpeg (set FFMPEG).
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const ROOT = path.dirname(import.meta.dirname),
-  FFMPEG = process.env.FFMPEG || 'ffmpeg'
+import { servePage, trackChrome, type Served } from './serve.ts'
+const FFMPEG = process.env.FFMPEG || 'ffmpeg'
+let srv: Served | undefined
 const [mode, seed, arg, out] = process.argv.slice(2)
 const W = +(process.env.W || 1920),
   H = +(process.env.H || 1080)
@@ -26,6 +32,7 @@ const chrome = spawn(
   ],
   { stdio: 'ignore' },
 )
+const untrack = trackChrome(chrome, prof)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const PAGE = `(() => {
   const cv = document.createElement('canvas'), gl = document.getElementById('gl'), hud = document.getElementById('hud');
@@ -74,6 +81,7 @@ const PAGE = `(() => {
   return cv.width + 'x' + cv.height;
 })()`
 ;(async () => {
+  srv = await servePage()
   let ws: WebSocket | null = null
   for (let i = 0; i < 60 && !ws; i++) {
     await sleep(150)
@@ -132,9 +140,16 @@ const PAGE = `(() => {
     mobile: false,
   })
   await send('Page.navigate', {
-    url: 'file://' + ROOT + '/dist/index.html#seed=' + seed + '&manual=1&noscale=1',
+    url: srv.url + '#seed=' + seed + '&manual=1&noscale=1',
   })
-  await sleep(1500)
+  let ready = false
+  for (let i = 0; i < 80 && !ready; i++) {
+    await sleep(250)
+    try {
+      ready = !!(await ev('!!(window.__cw && __cw.G.B)'))
+    } catch {}
+  }
+  if (!ready) throw new Error('the game page did not load at ' + srv.url)
   if (process.env.PRE) await ev(process.env.PRE + '; 1')
   console.log('canvas', await ev(PAGE))
   const quit = async () => {
@@ -144,6 +159,8 @@ const PAGE = `(() => {
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
+    await srv!.close()
     process.exit(0)
   }
   if (mode === 'scan') {
@@ -279,4 +296,8 @@ const PAGE = `(() => {
     return quit()
   }
   return quit()
-})()
+})().catch(async (e) => {
+  console.error(e instanceof Error ? e.message : e)
+  await srv?.close()
+  process.exit(1)
+})

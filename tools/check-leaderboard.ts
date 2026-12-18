@@ -1,12 +1,14 @@
 // Leaderboard check: layout of the Leaderboard button on three screens, then the name entry and board panel drawn on the HUD canvas.
 // A player's defeat opens the initials entry after the banner and holds defeat until Save or Skip, an AI defeat never does, a blocked name is refused with nothing posted, taps never reach the game underneath, and Save posts {name, wave}. fetch is stubbed in the page, so nothing reaches the live board.
-// Usage: URL=http://localhost:5173/ SHOTS=<dir> node tools/check-leaderboard.ts   (prints one line: ok, or what failed)
+// Usage: SHOTS=<dir> node tools/check-leaderboard.ts   (prints one line: ok, or what failed)
+// It starts its own Vite dev server. URL=<address> checks a page that is already served.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const URL_BASE = process.env.URL || 'http://localhost:5173/'
+import { servePage, trackChrome, type Served } from './serve.ts'
+let srv: Served | undefined
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
 const GL =
@@ -109,6 +111,7 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   try {
     let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
@@ -161,7 +164,7 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
     await send('Page.navigate', {
       url:
-        URL_BASE +
+        srv!.url +
         '#seed=1&manual=1&noscale=1&' +
         (touch ? hash.replace('desk=1', 'desk=0') : hash),
     })
@@ -255,6 +258,7 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
   }
 }
 
@@ -317,6 +321,7 @@ async function defeat(a: Api, manual: boolean) {
 }
 
 ;(async () => {
+  srv = await servePage()
   const fails: string[] = []
   const add = (tag: string, list: string[]) => list.forEach((f) => fails.push(f + ' (' + tag + ')'))
 
@@ -494,7 +499,10 @@ async function defeat(a: Api, manual: boolean) {
 
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
-})().catch((e) => {
-  console.log('FAIL ' + e.message)
-  process.exit(1)
-})
+})()
+  .then(() => srv?.close())
+  .catch(async (e) => {
+    console.log('FAIL ' + e.message)
+    await srv?.close()
+    process.exit(1)
+  })

@@ -1,13 +1,13 @@
 // Input check: mouse clicks on pads never land on the wrong target; touch taps still open the build menu.
 // Usage: node tools/check-input.ts   (prints one line: ok, or what failed)
+// It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const FILE = path.resolve(
-  process.env.FILE || path.join(path.dirname(import.meta.dirname), 'dist', 'index.html'),
-)
+import { servePage, trackChrome, type Served } from './serve.ts'
+let srv: Served | undefined
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
@@ -55,6 +55,7 @@ async function run(hash: string, touch: boolean, body: (api: Api) => Promise<voi
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   try {
     let ws: WebSocket | null = null
     for (let i = 0; i < 80 && !ws; i++) {
@@ -96,7 +97,7 @@ async function run(hash: string, touch: boolean, body: (api: Api) => Promise<voi
     await send('Page.enable')
     if (touch)
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-    await send('Page.navigate', { url: 'file://' + FILE + '#seed=1&manual=1&noscale=1&' + hash })
+    await send('Page.navigate', { url: srv!.url + '#seed=1&manual=1&noscale=1&' + hash })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
       try {
@@ -127,6 +128,7 @@ async function run(hash: string, touch: boolean, body: (api: Api) => Promise<voi
     try {
       fs.rmSync(prof, { recursive: true, force: true })
     } catch {}
+    untrack()
   }
 }
 const READY = `(() => { const c = __cw; c.UI.setManual(true); for (let i = 0; i < 600 && c.G.phase !== 'play'; i++) c.tick(1 / 30, false); c.tick(1 / 30, false); return c.G.phase; })()`
@@ -135,6 +137,7 @@ const PADS = `(() => { const c = __cw, R = c.R, d = R.dpr || 1; return c.G.B.pad
 const STATE = `(() => ({ menu: __cw.UI.menu ? __cw.G.B.pads.indexOf(__cw.UI.menu.pad) : -1, gold: __cw.G.gold, towers: __cw.G.B.pads.filter(p => p.tower).length }))()`
 const HOVER = `(() => { __cw.tick(1 / 30, false); const U = __cw.UI; return U.hover ? __cw.G.B.pads.indexOf(U.hover.pad) : -1; })()`
 ;(async () => {
+  srv = await servePage({ file: true })
   const fails: string[] = [],
     ck = (c: unknown, m: string) => {
       if (!c) fails.push(m)
@@ -322,7 +325,10 @@ const HOVER = `(() => { __cw.tick(1 / 30, false); const U = __cw.UI; return U.ho
   })
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
-})().catch((e) => {
-  console.log('FAIL ' + e.message)
-  process.exit(1)
-})
+})()
+  .then(() => srv?.close())
+  .catch(async (e) => {
+    console.log('FAIL ' + e.message)
+    await srv?.close()
+    process.exit(1)
+  })

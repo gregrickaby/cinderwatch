@@ -1,15 +1,15 @@
 // Balance harness: lets the AI commander play headless, without rendering, for each seed until its first defeat or a time cap,
 // then reports how far it got, how each battlefield went (regular waves, the boss, unspent gold) and how much damage each tower level and path deals.
 // Usage: node tools/balance.ts [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
+// It starts its own Vite dev server. FILE=<built page> plays that file instead, URL=<address> plays a page that is already served.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
-const ROOT = path.dirname(import.meta.dirname)
+import { servePage, trackChrome } from './serve.ts'
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2)
-const FILE = path.resolve(process.env.FILE || path.join(ROOT, 'dist', 'index.html')),
-  LCAP = +(process.env.LCAP || 9)
+const LCAP = +(process.env.LCAP || 9)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
@@ -96,7 +96,7 @@ interface ByL {
   hB: number[]
 }
 
-async function runSeed(seed: number): Promise<RunResult> {
+async function runSeed(base: string, seed: number): Promise<RunResult> {
   const port = 9500 + Math.floor(Math.random() * 400),
     prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-bal-'))
   const ch = spawn(
@@ -110,6 +110,7 @@ async function runSeed(seed: number): Promise<RunResult> {
     ]),
     { stdio: 'ignore' },
   )
+  const untrack = trackChrome(ch, prof)
   let ws: WebSocket | null = null
   for (let i = 0; i < 80 && !ws; i++) {
     await sleep(150)
@@ -153,7 +154,7 @@ async function runSeed(seed: number): Promise<RunResult> {
   await send('Runtime.enable')
   await send('Page.enable')
   await send('Page.navigate', {
-    url: 'file://' + FILE + '#seed=' + seed + '&manual=1&noscale=1' + (extra ? '&' + extra : ''),
+    url: base + '#seed=' + seed + '&manual=1&noscale=1' + (extra ? '&' + extra : ''),
   })
   for (let i = 0; i < 80; i++) {
     await sleep(250)
@@ -179,13 +180,21 @@ async function runSeed(seed: number): Promise<RunResult> {
   try {
     fs.rmSync(prof, { recursive: true, force: true })
   } catch {}
+  untrack()
   return Object.assign({ seed, res, errs, WPL }, out)
 }
 
 ;(async () => {
   const all: RunResult[] = []
+  const srv = await servePage({ file: true })
   for (const s of seeds) {
-    const r = await runSeed(s)
+    let r: RunResult
+    try {
+      r = await runSeed(srv.url, s)
+    } catch (e) {
+      await srv.close()
+      throw e
+    }
     all.push(r)
     console.log(
       `seed ${s}: ${r.res} at wave ${r.max} (${(r.t / 60).toFixed(1)} game minutes)` +
@@ -260,4 +269,8 @@ async function runSeed(seed: number): Promise<RunResult> {
   }
   const ws = all.map((r) => r.max).sort((a, b) => a - b)
   console.log('\nwaves reached:', ws.join(' '), '  median', ws[Math.floor(ws.length / 2)])
-})()
+  await srv.close()
+})().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})
