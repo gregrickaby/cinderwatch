@@ -1,5 +1,7 @@
 // Runs the browser checks one at a time against one dev server, and prints `ok` or one line per failing check.
 // Usage: npm run qa [name ...]   (names are the tools/check-<name>.ts scripts except check-dist, e.g. camera share)
+// Each check gets 5 minutes; QA_TIMEOUT=<seconds> changes that. A check over the limit gets SIGTERM, then SIGKILL 5 s later, and counts as a failure.
+// A second Ctrl+C exits at once; the running check still cleans up after itself.
 // FILE=<built page> and URL=<address> work as in the checks; URL is set for the checks from the server it starts.
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
@@ -20,11 +22,15 @@ if (bad.length) {
 }
 const list = wanted.length ? wanted : names
 
+const LIMIT = +(process.env.QA_TIMEOUT || 300)
+
 let stopped: 'SIGINT' | 'SIGTERM' | null = null
 let running: ChildProcess | null = null
+
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, () => {
-    stopped ??= sig
+    if (stopped) process.exit(stopped === 'SIGINT' ? 130 : 143)
+    stopped = sig
     running?.kill(sig)
   })
 
@@ -36,11 +42,24 @@ function runCheck(name: string, url: string): Promise<string | null> {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     running = child
+    let timedOut = false
+    let hard: NodeJS.Timeout | undefined
+    const soft = setTimeout(() => {
+      timedOut = true
+      child.kill('SIGTERM')
+      hard = setTimeout(() => child.kill('SIGKILL'), 5000)
+    }, LIMIT * 1000)
     child.stdout.on('data', (d) => (out += d))
     child.stderr.on('data', (d) => (out += d))
-    child.on('error', (e) => resolve(`${name}: could not start: ${e.message}`))
+    child.on('error', (e) => {
+      clearTimeout(soft)
+      resolve(`${name}: could not start: ${e.message}`)
+    })
     child.on('close', (code, signal) => {
+      clearTimeout(soft)
+      clearTimeout(hard)
       running = null
+      if (timedOut) return resolve(`${name}: timed out after ${LIMIT}s`)
       const text = out.trim().replace(/\s*\n\s*/g, ' | ')
       if (code === 0 && text === 'ok') return resolve(null)
       const how = signal ? `killed by ${signal}` : `exit ${code}`

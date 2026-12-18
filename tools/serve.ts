@@ -39,19 +39,26 @@ export async function servePage(opts: { file?: boolean } = {}): Promise<Served> 
 const tracked = new Set<{ proc: ChildProcess; profile: string }>()
 let hooked = false
 
+const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
 function killAll() {
+  if (!tracked.size) return
   for (const t of tracked) {
     try {
       t.proc.kill('SIGKILL')
     } catch {}
+  }
+  // Chrome's helper processes can still write to the profile for a moment after the main process dies.
+  pause(300)
+  for (const t of tracked) {
     try {
-      fs.rmSync(t.profile, { recursive: true, force: true })
+      fs.rmSync(t.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     } catch {}
   }
   tracked.clear()
 }
 
-/** Registers a Chrome process and its profile directory for cleanup. Call the result once Chrome is closed normally. */
+/** Registers a Chrome process and its profile directory for cleanup. Call the result once Chrome is closed normally: it kills Chrome with SIGKILL if it is still running, then stops tracking it. */
 export function trackChrome(proc: ChildProcess, profile: string): () => void {
   if (!hooked) {
     hooked = true
@@ -68,6 +75,7 @@ export function trackChrome(proc: ChildProcess, profile: string): () => void {
   const entry = { proc, profile }
   tracked.add(entry)
   return () => {
+    if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGKILL')
     tracked.delete(entry)
   }
 }
