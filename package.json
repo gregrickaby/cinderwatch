@@ -13,7 +13,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
     "test": "vitest run --coverage && node --test worker/worker.test.ts",
-    "test:tools": "node --test tools/chrome.test.ts",
+    "test:tools": "node --test tools/chrome.test.ts tools/release.test.ts",
     "test:watch": "vitest",
     "qa": "node tools/qa.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run format:check"

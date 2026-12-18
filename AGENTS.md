@@ -44,4 +44,4 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 
 - Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Greg reviews and merges. A merge that changes the game deploys to Pages.
 - Plain conventional commits, no trailers. `dist/` is never committed.
-- Release notes cover every player-facing change since the previous tag. Read `git log --no-merges <previous tag>..<tag>` and account for each `feat` and `fix`, not just the latest PR.
+- Release notes cover every player-facing change since the previous release, which can be older than the previous tag (`v1.0.1` has no release). `node tools/release.ts status` lists the commits. Account for each player-facing one of any type, not just the latest PR.

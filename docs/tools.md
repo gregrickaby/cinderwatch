@@ -60,6 +60,12 @@ On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell`
 
 With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land with its usual boss. Other values pair them differently from a real run.
 
+## release.ts
+
+`node tools/release.ts status` prints the last published GitHub release (read with `gh`, so it needs `gh auth login`), the version in `package.json`, and the non-merge commits since that release's tag, grouped as `feat`, `fix` and `other`. It stops with one line if `gh` fails or the tag is missing locally (run `git fetch --tags`).
+
+`node tools/release.ts bump 1.2.0` sets that version in `package.json`, `package-lock.json`, `android/app/build.gradle.kts` and the iOS project file, and adds 1 to the Android `versionCode` and the iOS `CURRENT_PROJECT_VERSION`. It writes nothing if the new version is not plain `x.y.z` and higher than the current one, or if the four files disagree on the current version or build number.
+
 ## URL flags
 
 Add them after `#`, as in `http://localhost:5173/#seed=4&fps=1` from `npm run dev`.
