@@ -125,6 +125,10 @@ test('bumpFiles rejects files that disagree', () => {
       ),
     /agree/,
   )
+  const root = '      "version": "1.1.0"'
+  const lockWith = (l: string) => () => bumpFiles({ ...files(), lock: l }, '1.2.0')
+  assert.throws(lockWith(lock.replace(root, '      "version": "1.0.0"')), /agree/)
+  assert.throws(lockWith(lock.replace(`${root},\n`, '')), /packages\[""\]/)
 })
 
 test('bumpFiles rejects a missing field', () => {

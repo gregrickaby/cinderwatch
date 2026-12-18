@@ -159,7 +159,9 @@ function status(): void {
     ])
     tags = (JSON.parse(json) as { tagName: string }[]).map((r) => r.tagName)
   } catch (e) {
-    return fail(`could not list GitHub releases with gh: ${(e as Error).message.split('\n')[0]}`)
+    const err = e as Error & { stderr?: string }
+    const why = err.stderr?.trim() || err.message
+    return fail(`could not list GitHub releases with gh: ${why.split('\n')[0]}`)
   }
   const tag = latestRelease(tags)
   if (!tag) return fail('no published release with a vX.Y.Z tag found')
