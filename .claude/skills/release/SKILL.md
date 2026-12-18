@@ -7,7 +7,7 @@ description: Cut a Cinderwatch release. Works out what changed since the last re
 
 **Triggers:** "/release", "cut a release", "time for a release".
 
-A release has two halves with the version PR's merge between them. Run `node tools/release.ts status` first. It prints the last release, the version in `package.json`, and every commit since that release. A tag can exist without a release (`v1.0.1` does), so always count from the last release. If the version is newer than the last release, the version PR has merged: go to step 5.
+A release has two halves with the version PR's merge between them. Switch to `main` and pull, then run `node tools/release.ts status`. It prints the last release, the version in `package.json`, and every commit since that release. A tag can exist without a release (`v1.0.1` does), so always count from the last release. If the version is newer than the last release, the version PR has merged: go to step 5.
 
 ## Before the merge
 

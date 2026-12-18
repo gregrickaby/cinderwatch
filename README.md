@@ -52,7 +52,7 @@ You don't have to install anything to play in your browser. If you want the app,
 
 ## Credits
 
-This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo). Niko Keurulainen added the first Android and iOS apps and the fourth tower level.
+This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo). Niko Keurulainen added the first Android and iOS apps, the fourth tower level, and the tool that tests how hard the game is.
 
 ## License
 
