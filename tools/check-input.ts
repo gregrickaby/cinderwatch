@@ -1,14 +1,10 @@
 // Input check: mouse clicks on pads never land on the wrong target; touch taps still open the build menu.
 // Usage: node tools/check-input.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
-import { spawn } from 'node:child_process'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { type CdpMessage, type CdpTarget } from './devtools.ts'
-import { servePage, trackChrome, type Served } from './serve.ts'
+import { type CdpMessage } from './devtools.ts'
+import { launchChrome } from './chrome.ts'
+import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
@@ -41,48 +37,11 @@ interface Api {
   ptr: Ptr
 }
 async function run(hash: string, touch: boolean, body: (api: Api) => Promise<void>) {
-  const port = 9300 + Math.floor(Math.random() * 500),
-    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-input-'))
-  const ch = spawn(
-    CHROME,
-    GL.concat([
-      '--window-size=1440,900',
-      '--force-device-scale-factor=1',
-      '--remote-debugging-port=' + port,
-      '--user-data-dir=' + prof,
-      '--mute-audio',
-      'about:blank',
-    ]),
-    { stdio: 'ignore' },
-  )
-  const untrack = trackChrome(ch, prof)
+  const page = await launchChrome({
+    flags: GL.concat(['--window-size=1440,900', '--force-device-scale-factor=1']),
+  })
   try {
-    let ws: WebSocket | null = null
-    for (let i = 0; i < 80 && !ws; i++) {
-      await sleep(150)
-      try {
-        const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
-        const pg = j.find((t) => t.type === 'page')
-        if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-      } catch {}
-    }
-    if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-    await new Promise((r) => ws!.addEventListener('open', r))
-    let id = 0
-    const pend = new Map<number, (m: CdpMessage) => void>()
-    ws!.addEventListener('message', (m: MessageEvent) => {
-      const d: CdpMessage = JSON.parse(m.data)
-      if (d.id && pend.has(d.id)) {
-        pend.get(d.id)!(d)
-        pend.delete(d.id)
-      }
-    })
-    const send = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<CdpMessage>((r) => {
-        const i = ++id
-        pend.set(i, r)
-        ws!.send(JSON.stringify({ id: i, method, params }))
-      })
+    const send = page.send
     const ev = async (e: string) => {
       const r = await send('Runtime.evaluate', {
         expression: e,
@@ -102,7 +61,9 @@ async function run(hash: string, touch: boolean, body: (api: Api) => Promise<voi
       await sleep(250)
       try {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
-      } catch {}
+      } catch (e) {
+        if (page.closed) throw e
+      }
     }
     const mouse = (type: string, x: number, y: number, o: Record<string, unknown> = {}) =>
       send(
@@ -123,12 +84,7 @@ async function run(hash: string, touch: boolean, body: (api: Api) => Promise<voi
     }
     return await body({ ev, send, ptr })
   } finally {
-    ch.kill()
-    await sleep(200)
-    try {
-      fs.rmSync(prof, { recursive: true, force: true })
-    } catch {}
-    untrack()
+    await page.close()
   }
 }
 const READY = `(() => { const c = __cw; c.UI.setManual(true); for (let i = 0; i < 600 && c.G.phase !== 'play'; i++) c.tick(1 / 30, false); c.tick(1 / 30, false); return c.G.phase; })()`

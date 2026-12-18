@@ -2,14 +2,12 @@
 // A player's defeat opens the initials entry after the banner and holds defeat until Save or Skip, an AI defeat never does, a blocked name is refused with nothing posted, taps never reach the game underneath, and Save posts {name, wave}. fetch is stubbed in the page, so nothing reaches the live board.
 // Usage: SHOTS=<dir> node tools/check-leaderboard.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. URL=<address> checks a page that is already served.
-import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { type CdpMessage, type CdpTarget } from './devtools.ts'
-import { servePage, trackChrome, type Served } from './serve.ts'
+import { launchChrome } from './chrome.ts'
+import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
 const GL =
   process.platform === 'darwin'
@@ -97,48 +95,11 @@ const KEYS: Record<string, number> = {
 async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
   const touch = w < 600,
     dpr = touch ? 3 : 1
-  const port = 9300 + Math.floor(Math.random() * 500),
-    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lb-'))
-  const ch = spawn(
-    CHROME,
-    GL.concat([
-      '--window-size=' + w + ',' + h,
-      '--force-device-scale-factor=1',
-      '--remote-debugging-port=' + port,
-      '--user-data-dir=' + prof,
-      '--mute-audio',
-      'about:blank',
-    ]),
-    { stdio: 'ignore' },
-  )
-  const untrack = trackChrome(ch, prof)
+  const page = await launchChrome({
+    flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
+  })
   try {
-    let ws: WebSocket | null = null
-    for (let i = 0; i < 80 && !ws; i++) {
-      await sleep(150)
-      try {
-        const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
-        const pg = j.find((t) => t.type === 'page')
-        if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-      } catch {}
-    }
-    if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-    await new Promise((r) => ws!.addEventListener('open', r))
-    let id = 0
-    const pend = new Map<number, (m: CdpMessage) => void>()
-    ws!.addEventListener('message', (ev: MessageEvent) => {
-      const m: CdpMessage = JSON.parse(ev.data)
-      if (m.id && pend.has(m.id)) {
-        pend.get(m.id)!(m)
-        pend.delete(m.id)
-      }
-    })
-    const send = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<CdpMessage>((r) => {
-        const i = ++id
-        pend.set(i, r)
-        ws!.send(JSON.stringify({ id: i, method, params }))
-      })
+    const send = page.send
     const ev = async (e: string) => {
       const r = await send('Runtime.evaluate', {
         expression: e,
@@ -172,7 +133,9 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
       await sleep(250)
       try {
         if (await ev('!!(window.__cw && __cw.G.B)')) break
-      } catch {}
+      } catch (e) {
+        if (page.closed) throw e
+      }
     }
     const api: Api = {
       ev,
@@ -250,15 +213,9 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
     }
     await sleep(1500)
     const out = await body(api)
-    ws.close()
     return out
   } finally {
-    ch.kill()
-    await sleep(200)
-    try {
-      fs.rmSync(prof, { recursive: true, force: true })
-    } catch {}
-    untrack()
+    await page.close()
   }
 }
 
