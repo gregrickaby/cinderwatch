@@ -19,6 +19,7 @@ import {
   waveNumber,
 } from './waves'
 import { UI } from './ui'
+import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
 import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
@@ -250,6 +251,7 @@ export function aiThink(dt: number) {
 
 export function setPhase(p: Phase) {
   G.phase = p
+  if (p !== 'defeat') cancelOver()
   G.phaseT = 0
   if (p === 'clear') {
     G.advance = true
@@ -258,6 +260,8 @@ export function setPhase(p: Phase) {
   }
   if (p === 'defeat') {
     UI.banner('The beacon is out', 4.2, true)
+    if (UI.playerActive())
+      beginOver(waveNumber(), G.B.bio.name.toUpperCase() + ' · BATTLEFIELD ' + (G.level + 1))
     UI.closeMenu()
     sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2)
     fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, 0.8)
@@ -449,7 +453,8 @@ export function updatePhase(dt: number) {
       if (tw.flame) tw.flame.on = tw.em.on
       if (tw.flame2) tw.flame2.on = tw.em.on
     }
-    if (t > 4.4) {
+    overTick(t)
+    if (!defeatHeld() && (t > 4.4 || consumePlayAgain())) {
       G.restart = true
       G.press = Math.max(0.8, G.press * 0.85)
       G.run++

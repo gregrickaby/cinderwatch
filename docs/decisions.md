@@ -38,3 +38,13 @@
 - 2026-12-06 [USER] Slice 4 headless AI run: "Balance gate (Recommended)". The AI run stays in `tools/balance.js 1-8 40`; no Node test boots the game.
 - 2026-12-06 [USER] Phase 3 slice 5 look after three r187: "Looks great". Phase 3 exit met.
 - 2026-12-06 [USER] Phase 4 cleanup: "Yeah clean up, delete dead code please. I don't have any other game tweaks". Source file names: "Flat, drop numbers (Recommended)"; `src/NN-name.ts` becomes `src/name.ts`.
+- 2026-12-17 [USER] Leaderboard score: "Wave reached, as today". The score is the existing `waveNumber()`; the local best stays as it is.
+- 2026-12-17 [USER] Leaderboard name: "3 letters, arcade style". A-Z only, uppercased, blocked words rejected.
+- 2026-12-17 [USER] Leaderboard storage: "Cloudflare Worker + D1". One shared top 10 for all players.
+- 2026-12-18 [USER] Leaderboard rows: "prune". The Worker keeps only the top 10 rows.
+- 2026-12-18 [USER] Blocklist: "please create a reasonable blocklist". 33 three-letter words, the same list in the client and the Worker.
+- 2026-12-18 [USER] Leaderboard label: "It should read 'Leaderboard' not top ten. Think classic arcade game".
+- 2026-12-18 [USER] Leaderboard button placement: "Below the plate (Recommended)". The Leaderboard button sits directly under the top-right commander plate and overlaps no other HUD element.
+- 2026-12-18 [USER] Leaderboard rebuild: "Arcade initials (Rec.)". Everything is drawn on the HUD canvas with the pixel font and plates; each of the 3 letters is picked with up/down, no text input and no on-screen keyboard.
+- 2026-12-18 [USER] Player defeat: "It should feel like a classic big box arcade game. The game fades out and you see a \"game over\" and leaderboard screen with an option to play again ya know?" After the death beat the battlefield fades to dark, then a GAME OVER screen shows the result, the initials entry if the run makes the top 10 (then the Leaderboard), and Play again. The run does not restart on its own for a player. AI defeats still restart at 4.4 s with no screen.
+- 2026-12-18 [USER] Game over screen design: "A. Attract Mode (Rec.)". Full-screen takeover with no panel: huge ember GAME OVER, ranked 1ST-10TH table with dot leaders and per-rank colors, the new row flashing, a blinking "LIGHT THE BEACON" prompt over Play again. The table heading stays "LEADERBOARD".

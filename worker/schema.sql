@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL CHECK (length(name) = 3 AND name GLOB '[A-Z][A-Z][A-Z]'),
+  wave INTEGER NOT NULL CHECK (wave BETWEEN 1 AND 500),
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS scores_board ON scores (wave DESC, id ASC);

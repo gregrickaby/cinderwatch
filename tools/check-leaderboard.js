@@ -1,0 +1,443 @@
+// Leaderboard check: layout of the Leaderboard button on three screens, then the name entry and board panel drawn on the HUD canvas.
+// A player's defeat opens the initials entry after the banner and holds defeat until Save or Skip, an AI defeat never does, a blocked name is refused with nothing posted, taps never reach the game underneath, and Save posts {name, wave}. fetch is stubbed in the page, so nothing reaches the live board.
+// Usage: URL=http://localhost:5173/ SHOTS=<dir> node tools/check-leaderboard.js   (prints one line: ok, or what failed)
+const { spawn } = require('child_process')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+const URL_BASE = process.env.URL || 'http://localhost:5173/'
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
+const GL =
+  process.platform === 'darwin'
+    ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
+    : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const STUB = `(() => {
+  window.__posts = []
+  const real = window.fetch.bind(window)
+  const full = location.hash.includes('full=1')
+  const board = full
+    ? Array.from({ length: 10 }, (_, i) => ({ name: 'AB' + String.fromCharCode(65 + i), wave: 400 - i * 10 }))
+    : [{ name: 'ASH', wave: 12 }, { name: 'EMB', wave: 9 }, { name: 'CIN', wave: 5 }]
+  window.fetch = async (u, o) => {
+    if (!String(u).endsWith('/scores')) return real(u, o)
+    if (o && o.method === 'POST') {
+      const b = JSON.parse(o.body)
+      window.__posts.push(b)
+      return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
+    }
+    return new Response(JSON.stringify({ scores: board }), { status: 200 })
+  }
+})()`
+const KEYS = {
+  ArrowUp: 38,
+  ArrowDown: 40,
+  ArrowLeft: 37,
+  ArrowRight: 39,
+  Enter: 13,
+  Escape: 27,
+}
+
+async function run(hash, w, h, body) {
+  const touch = w < 600,
+    dpr = touch ? 3 : 1
+  const port = 9300 + Math.floor(Math.random() * 500),
+    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-lb-'))
+  const ch = spawn(
+    CHROME,
+    GL.concat([
+      '--window-size=' + w + ',' + h,
+      '--force-device-scale-factor=1',
+      '--remote-debugging-port=' + port,
+      '--user-data-dir=' + prof,
+      '--mute-audio',
+      'about:blank',
+    ]),
+    { stdio: 'ignore' },
+  )
+  try {
+    let ws = null
+    for (let i = 0; i < 80 && !ws; i++) {
+      await sleep(150)
+      try {
+        const j = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
+        const pg = j.find((t) => t.type === 'page')
+        if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
+      } catch {}
+    }
+    if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
+    await new Promise((r) => ws.addEventListener('open', r))
+    let id = 0
+    const pend = new Map()
+    ws.addEventListener('message', (ev) => {
+      const m = JSON.parse(ev.data)
+      if (m.id && pend.has(m.id)) {
+        pend.get(m.id)(m)
+        pend.delete(m.id)
+      }
+    })
+    const send = (method, params = {}) =>
+      new Promise((r) => {
+        const i = ++id
+        pend.set(i, r)
+        ws.send(JSON.stringify({ id: i, method, params }))
+      })
+    const ev = async (e) => {
+      const r = await send('Runtime.evaluate', {
+        expression: e,
+        returnByValue: true,
+        awaitPromise: true,
+      })
+      if (r.result.exceptionDetails)
+        throw new Error(r.result.exceptionDetails.exception.description.slice(0, 300))
+      return r.result.result.value
+    }
+    await send('Runtime.enable')
+    await send('Page.enable')
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: w,
+      height: h,
+      deviceScaleFactor: dpr,
+      mobile: touch,
+    })
+    if (touch) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+      await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
+    }
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
+    await send('Page.navigate', {
+      url:
+        URL_BASE +
+        '#seed=1&manual=1&noscale=1&' +
+        (touch ? hash.replace('desk=1', 'desk=0') : hash),
+    })
+    for (let i = 0; i < 120; i++) {
+      await sleep(250)
+      try {
+        if (await ev('!!(window.__cw && __cw.G.B)')) break
+      } catch {}
+    }
+    const api = {
+      ev,
+      // advance the game n steps and redraw the HUD
+      tick: (n, dt = 1 / 30) =>
+        ev(
+          `(() => { for (let i = 0; i < ${n}; i++) __cw.tick(${dt}, false); __cw.tick(0.0001, true) })()`,
+        ),
+      state: () => ev('__cw.UI.lbState()'),
+      rect: (rid) =>
+        ev(
+          `(() => { const r = __cw.UI.hud.find((r) => r.id === ${JSON.stringify(rid)}); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null })()`,
+        ),
+      key: async (key) => {
+        for (const type of ['rawKeyDown', 'keyUp'])
+          await send('Input.dispatchKeyEvent', {
+            type,
+            key,
+            code: key,
+            windowsVirtualKeyCode: KEYS[key],
+          })
+        await sleep(30)
+        await api.tick(1)
+      },
+      dpr,
+      tapAt: async (dx, dy) => {
+        const x = Math.round(dx / dpr),
+          y = Math.round(dy / dpr)
+        if (touch) {
+          await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+          await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        } else {
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+          await send('Input.dispatchMouseEvent', {
+            type: 'mousePressed',
+            x,
+            y,
+            button: 'left',
+            clickCount: 1,
+          })
+          await send('Input.dispatchMouseEvent', {
+            type: 'mouseReleased',
+            x,
+            y,
+            button: 'left',
+            clickCount: 1,
+          })
+        }
+        await sleep(300)
+        await api.tick(1)
+      },
+      tap: async (rid) => {
+        const r = await api.rect(rid)
+        if (!r)
+          throw new Error(
+            'no HUD rect ' +
+              rid +
+              ' ' +
+              JSON.stringify(await api.state()) +
+              (await api.ev('__cw.UI.hud.map((r) => r.id).join()')),
+          )
+        await api.tapAt(Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2))
+      },
+      shot: async (name) => {
+        await api.tick(1)
+        for (let i = 0; i < 20 && !(await api.state()).blink; i++) await sleep(50)
+        await api.tick(1)
+        const r = await send('Page.captureScreenshot', { format: 'png' })
+        fs.mkdirSync(SHOTS, { recursive: true })
+        fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64'))
+      },
+    }
+    await sleep(1500)
+    const out = await body(api)
+    ws.close()
+    return out
+  } finally {
+    ch.kill()
+    await sleep(200)
+    try {
+      fs.rmSync(prof, { recursive: true, force: true })
+    } catch {}
+  }
+}
+
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+async function layoutCase(a, shotName) {
+  let r = null
+  for (let i = 0; i < 40 && !(r && r.lb); i++) {
+    await a.tick(1)
+    await sleep(100)
+    r = await a.ev(`(() => {
+      const U = __cw.UI
+      return { lb: U.lbRect ? { x: U.lbRect.x, y: U.lbRect.y, w: U.lbRect.w, h: U.lbRect.h } : null,
+        others: U.plates.concat(U.hud).filter((p) => p.id !== 'lb').map((p) => ({ id: p.id, x: p.x, y: p.y, w: p.w, h: p.h })),
+        cmd: U.cmdRect && { x: U.cmdRect.x, y: U.cmdRect.y, w: U.cmdRect.w, h: U.cmdRect.h },
+        W: __cw.R.dw, H: __cw.R.dh }
+    })()`)
+  }
+  const fails = []
+  if (!r || !r.lb) return ['Leaderboard button never appeared']
+  if (r.lb.y < r.cmd.y + r.cmd.h) fails.push('button is not below the commander plate')
+  if (r.lb.x < 0 || r.lb.x + r.lb.w > r.W || r.lb.y + r.lb.h > r.H)
+    fails.push('button is off screen')
+  for (const o of r.others) if (hit(r.lb, o)) fails.push('button overlaps ' + o.id)
+  if (shotName) await a.shot(shotName)
+  return fails
+}
+
+// Game over screen: no gameplay HUD is drawn, and on touch every arrow and letter is a 44 CSS px target that overlaps no other.
+async function overScreenChecks(a) {
+  const f = [],
+    r = await a.ev(`(() => {
+      const U = __cw.UI
+      return { plates: U.plates.length, lb: !!U.lbRect, ids: U.hud.map((r) => r.id), touch: U.touch,
+        hits: U.hud.filter((r) => /^lb-(up|down|letter)/.test(r.id)).map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h })) }
+    })()`)
+  if (r.plates) f.push('gameplay plates were drawn during game over')
+  if (r.lb) f.push('the Leaderboard button was drawn during game over')
+  const bad = r.ids.filter((id) => !id.startsWith('lb-'))
+  if (bad.length) f.push('gameplay HUD rects during game over: ' + bad.join(','))
+  if (a.dpr > 1) {
+    if (!r.touch) f.push('touch emulation did not set U.touch')
+    const min = 44 * a.dpr
+    for (const x of r.hits)
+      if (x.w < min - 1 || x.h < min - 1)
+        f.push(x.id + ' hit rect is ' + x.w + 'x' + x.h + ', under 44 CSS px')
+    for (let i = 0; i < r.hits.length; i++)
+      for (let j = i + 1; j < r.hits.length; j++)
+        if (hit(r.hits[i], r.hits[j])) f.push(r.hits[i].id + ' overlaps ' + r.hits[j].id)
+  }
+  return f
+}
+
+async function defeat(a, manual) {
+  await a.ev(
+    `(() => { __cw.UI.setManual(${manual}); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
+  )
+  return a.ev('__cw.G.phase')
+}
+
+;(async () => {
+  const fails = []
+  const add = (tag, list) => list.forEach((f) => fails.push(f + ' (' + tag + ')'))
+
+  for (const [tag, hash, w, h, shot] of [
+    ['1487 desk=1', 'desk=1&k=1', 1487, 812, 'title-1487'],
+    ['1487 desk=0', 'desk=0&k=1', 1487, 812, null],
+    ['390 desk=0', 'desk=0&k=1', 390, 844, 'title-390'],
+  ])
+    add(tag, await run(hash, w, h, (a) => layoutCase(a, shot)))
+
+  // Player defeat: death beat, fade, then the game over screen with the initials entry. Defeat holds until Play again.
+  for (const [tag, w, h, name] of [
+    ['player defeat 1487', 1487, 812, 'over-entry-1487'],
+    ['player defeat 390', 390, 844, 'over-entry-390'],
+  ])
+    add(
+      tag,
+      await run('desk=1&k=1', w, h, async (a) => {
+        const f = []
+        if ((await defeat(a, true)) !== 'defeat') return ['defeat did not start']
+        await a.tick(45)
+        let s = await a.state()
+        if (s.mode !== 'none') f.push('the screen opened during the death beat')
+        await a.tick(30)
+        s = await a.state()
+        if (s.mode !== 'none') f.push('the screen opened before the fade finished')
+        await a.tick(30)
+        s = await a.state()
+        if (s.mode !== 'entry') return f.concat('entry did not open after the fade, mode ' + s.mode)
+        f.push(...(await overScreenChecks(a)))
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat')
+          f.push('defeat restarted on its own after 10 s')
+        const towers = await a.ev('__cw.G.towers.length')
+        const pad = await a.ev(`(() => {
+          const U = __cw.UI, r = U.hud.filter((r) => r.id !== 'lb-backdrop')
+          const x0 = Math.min(...r.map((q) => q.x)) - 80, x1 = Math.max(...r.map((q) => q.x + q.w)) + 80
+          const y0 = Math.min(...r.map((q) => q.y)) - 120, y1 = Math.max(...r.map((q) => q.y + q.h)) + 120
+          const pts = __cw.G.B.pads.map((p) => U.proj(p.x, p.y, p.z)).filter((p) => p.x > 0 && p.y > 0 && p.x < __cw.R.dw && p.y < __cw.R.dh)
+          const free = pts.find((p) => p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1)
+          return free ? { x: Math.round(free.x), y: Math.round(free.y) } : { x: 6, y: __cw.R.dh - 6 }
+        })()`)
+        await a.tapAt(pad.x, pad.y)
+        if (
+          (await a.ev('!!__cw.UI.menu || !!__cw.UI.armed')) ||
+          (await a.ev('__cw.G.towers.length')) !== towers
+        )
+          f.push('a tap reached the game under the screen')
+        for (let i = 0; i < 3; i++) {
+          for (let k = 0; k < 10; k++) await a.key('ArrowUp')
+          if (i < 2) await a.key('ArrowRight')
+        }
+        s = await a.state()
+        if (s.name !== 'KKK') f.push('keys gave ' + s.name + ', wanted KKK')
+        await a.key('Enter')
+        await sleep(300)
+        await a.tick(1)
+        s = await a.state()
+        if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+        if (s.mode !== 'entry') f.push('entry closed on a blocked name')
+        if ((await a.ev('__posts.length')) !== 0) f.push('a blocked name was posted')
+        await a.shot(name)
+        for (let i = 0; i < 3; i++) await a.key('ArrowLeft')
+        if ((await a.state()).cursor !== 0) f.push('Left did not stop at the first letter')
+        await a.tap('lb-letter2')
+        if ((await a.state()).cursor !== 2) f.push('tapping a letter did not select it')
+        await a.tap('lb-up2')
+        if ((await a.state()).name !== 'KKL') f.push('up arrow tap gave ' + (await a.state()).name)
+        await a.tap('lb-down2')
+        await a.tap('lb-down2')
+        if ((await a.state()).name !== 'KKJ')
+          f.push('down arrow taps gave ' + (await a.state()).name)
+        await a.tap('lb-save')
+        await sleep(300)
+        await a.tick(1)
+        s = await a.state()
+        const posts = await a.ev('__posts')
+        if (posts.length !== 1 || posts[0].name !== 'KKJ' || !(posts[0].wave >= 1))
+          f.push('Save posted ' + JSON.stringify(posts))
+        if (s.mode !== 'board') f.push('Save did not open the board, mode ' + s.mode)
+        if (!s.rows || !s.rows.some((r) => r.name === 'KKJ')) f.push('board lacks the saved row')
+        else if (s.rows[0].label !== '1ST' || s.rows[3].label !== '4TH')
+          f.push('saved board lacks 1ST..4TH labels')
+        await a.shot(name.replace('entry', 'saved'))
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')
+        await a.tap('lb-play')
+        await a.tick(2)
+        if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Play again did not restart the run')
+        if ((await a.state()).mode !== 'none') f.push('the screen stayed open after Play again')
+        return f
+      }),
+    )
+
+  // Skip shows the board; Enter plays again.
+  add(
+    'skip',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await defeat(a, true)
+      await a.tick(100)
+      if ((await a.state()).mode !== 'entry') return ['entry did not open']
+      await a.tap('lb-skip')
+      if ((await a.state()).mode !== 'board') f.push('Skip did not open the board')
+      if ((await a.ev('__posts.length')) !== 0) f.push('Skip posted a score')
+      await a.tick(300)
+      if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted after Skip')
+      await a.key('Enter')
+      await a.tick(2)
+      if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Enter did not play again')
+      return f
+    }),
+  )
+
+  // A run that misses the top 10 goes straight to the board.
+  for (const [tag, w, h, name] of [
+    ['no top 10, 1487', 1487, 812, 'over-board-1487'],
+    ['no top 10, 390', 390, 844, 'over-board-390'],
+  ])
+    add(
+      tag,
+      await run('desk=1&k=1&full=1', w, h, async (a) => {
+        const f = []
+        await defeat(a, true)
+        await a.tick(100)
+        const s = await a.state()
+        if (s.mode !== 'board' || !s.over) return ['expected the game over board, got ' + s.mode]
+        if (!s.rows || s.rows.length !== 10) f.push('board rows missing')
+        else if (s.rows.map((r) => r.label).join() !== '1ST,2ND,3RD,4TH,5TH,6TH,7TH,8TH,9TH,10TH')
+          f.push('board labels were ' + s.rows.map((r) => r.label).join())
+        f.push(...(await overScreenChecks(a)))
+        await a.shot(name)
+        await a.tick(300)
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('defeat restarted without Play again')
+        await a.tap('lb-play')
+        await a.tick(2)
+        if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Play again did not restart the run')
+        return f
+      }),
+    )
+
+  // The title board panel opens from the button and closes with Escape.
+  add(
+    'title board',
+    await run('desk=1&k=1', 1487, 812, async (a) => {
+      const f = []
+      await a.tick(1)
+      await a.tick(1)
+      await a.tap('lb')
+      if ((await a.state()).mode !== 'board') return ['the button did not open the board']
+      await a.shot('title-board-1487')
+      await a.key('Escape')
+      if ((await a.state()).mode !== 'none') f.push('Escape did not close the board')
+      return f
+    }),
+  )
+
+  // AI defeat: no screen, restarts on its own at 4.4 s.
+  add(
+    'ai defeat',
+    await run('desk=1&k=1&ai=1', 1487, 812, async (a) => {
+      const f = []
+      await defeat(a, false)
+      let opened = false
+      for (let i = 0; i < 20; i++) {
+        await a.tick(7)
+        const s = await a.state()
+        if (s.mode !== 'none' || s.over) opened = true
+      }
+      if (opened) f.push('the game over screen opened on an AI defeat')
+      if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('AI defeat did not restart on its own')
+      return f
+    }),
+  )
+
+  console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
+  if (fails.length) process.exitCode = 1
+})().catch((e) => {
+  console.log('FAIL ' + e.message)
+  process.exit(1)
+})

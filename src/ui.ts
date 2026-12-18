@@ -10,6 +10,17 @@ import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo } from './camera'
 import { sfx } from './sfx'
+import {
+  boardLoaded,
+  buttonSize,
+  drawBoardButton,
+  drawModal,
+  handleModalKey,
+  lbState,
+  modalOpen,
+  overScreenUp,
+  type HudDraw,
+} from './leaderboard-hud'
 import type {
   Pad,
   PlateOpts,
@@ -55,6 +66,8 @@ export const UI = (() => {
     padMesh: null,
     soundRect: null,
     cmdRect: null,
+    lbRect: null,
+    plates: [] as UiRect[],
     manual: false,
     moved: 99,
     focus: 0,
@@ -101,6 +114,7 @@ export const UI = (() => {
   }
   U.proj = proj
   U.playerActive = () => U.manual
+  U.lbState = lbState
   U.setManual = (on) => {
     U.manual = !!on
     if (!on) {
@@ -236,7 +250,7 @@ export const UI = (() => {
             U.gest.late = performance.now() - U.panEnd < 120
           }
           U.press = b ? b.id! : null
-        } else if (U.ptrs.size === 2) {
+        } else if (U.ptrs.size === 2 && !modalOpen()) {
           const [a, b] = [...U.ptrs.values()]
           U.gest = {
             mode: 'pinch',
@@ -332,6 +346,10 @@ export const UI = (() => {
     window.addEventListener(
       'wheel',
       (e) => {
+        if (modalOpen()) {
+          e.preventDefault()
+          return
+        }
         const [x, y] = pos(e),
           d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
         camZoomTo(
@@ -396,6 +414,12 @@ export const UI = (() => {
     window.addEventListener('blur', () => U.keys.clear())
     window.addEventListener('contextmenu', (e) => e.preventDefault())
     window.addEventListener('keydown', (e) => {
+      if (modalOpen()) {
+        U.keys.clear()
+        if (!e.repeat || e.key.startsWith('Arrow')) handleModalKey(e.key)
+        e.preventDefault()
+        return
+      }
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) {
         U.keys.add(e.code)
         e.preventDefault()
@@ -767,7 +791,7 @@ export const UI = (() => {
         gp = p
         break
       }
-    if (!gp || !G.B || G.phase !== 'play') return
+    if (!gp || !G.B || G.phase !== 'play' || modalOpen()) return
     const st = U.gp,
       b = (i: number) => !!(gp.buttons[i] && gp.buttons[i].pressed),
       was = (i: number) => !!st.prev[i],
@@ -1020,6 +1044,40 @@ export const UI = (() => {
       mouse = U.inside && !tch && !U.panning
     const over = (x: number, y: number, w: number, h: number) =>
       mouse && U.mx >= x && U.mx <= x + w && U.my >= y && U.my <= y + h
+    const hd: HudDraw = {
+      c,
+      s,
+      W,
+      H,
+      safe: R.safe,
+      touch: tch,
+      dpr: R.dpr || 1,
+      colr: COLR,
+      plate,
+      text,
+      tw,
+      over,
+      click: () => sfx('uiClick', CAM.x, CAM.z, 0.8),
+    }
+    if (overScreenUp()) {
+      c.clearRect(0, 0, W, H)
+      U.btns.length = 0
+      U.hud.length = 0
+      U.plates.length = 0
+      U.lbRect = null
+      U.waveRect = null
+      U.cmdRect = null
+      U.followRect = null
+      U.menuRect = null
+      U.hotBtn = null
+      const rects = drawModal(hd) || []
+      U.hud.push(...rects)
+      U.hudHot = rects.some((r) => r.hot && r.id !== 'lb-backdrop')
+      return
+    }
+    const titleOn = U.titleT < 7 && !U.menu,
+      lbSz = titleOn && boardLoaded() ? buttonSize(hd) : null
+    U.plates.length = 0
     const stats = [
       ['flame', '' + G.lives, U.hurt > 0 ? COLR.red : COLR.tx],
       [
@@ -1037,6 +1095,7 @@ export const UI = (() => {
       x0 = 5 * s + iL,
       y0 = 5 * s + iT + U.insetTop
     plate(x0, y0, wS, hS, U.hurt > 0 ? { bd: COLR.red } : {})
+    U.plates.push({ id: 'stats', x: x0, y: y0, w: wS, h: hS })
     let x = x0 + pad
     const goldPos = { x: 0, y: 0 }
     for (const st of stats) {
@@ -1107,14 +1166,15 @@ export const UI = (() => {
       icw = PX.iconSize(ic)[0]! * s,
       cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s,
       xc = Wr - cW - 5 * s,
-      g3 = 3 * s
+      g3 = 3 * s,
+      hCol = hW + (lbSz ? g3 + lbSz.h : 0)
     const xw = Math.round(W / 2 - wW / 2)
     let yc = y0,
       yw = y0
     if (xc < x0 + wS + g3) yc = y0 + hS + g3
     if (xw < x0 + wS + g3 || (yc === y0 && xw + wW > xc - g3) || yc !== y0)
-      yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hW : 0)) + g3
-    const topH = Math.max(y0 + hS, yc + hW, yw + hV) - y0
+      yw = Math.max(y0 + hS, yc + (yc === y0 || xw + wW > xc - g3 ? hCol : 0)) + g3
+    const topH = Math.max(y0 + hS, yc + hCol, yw + hV) - y0
     R.hudTop = y0 + topH
     U.hud.length = 0
     U.hudHot = false
@@ -1152,6 +1212,15 @@ export const UI = (() => {
     PX.icon(c, ic, xc + pad, yc + pad - s, s)
     text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx)
     text(cs, xc + pad, yc + pad + LH + s, COLR.dim)
+    U.plates.push({ id: 'wave', x: xw, y: yw, w: wW, h: hV })
+    U.plates.push({ id: 'cmd', x: xc, y: yc, w: cW, h: hW })
+    U.lbRect = null
+    if (lbSz) {
+      U.lbRect = drawBoardButton(hd, xc + cW - lbSz.w, yc + hW + g3)
+      U.hud.push(U.lbRect)
+      U.plates.push(U.lbRect)
+      if (U.lbRect.hot) U.hudHot = true
+    }
     const dpr = R.dpr || 1,
       hB = LH + pad * 2 - s,
       zb = tch ? Math.max(22 * s, Math.round(40 * dpr)) : hB,
@@ -1779,7 +1848,7 @@ export const UI = (() => {
       plate(xx, yy, w, LH + pad * 2 - s, { bd: COLR.bdHi })
       text(l, xx + pad, yy + pad - s, COLR.tx)
     }
-    if (U.titleT < 7 && !U.menu) {
+    if (titleOn) {
       const a = sat(Math.min((U.titleT - 0.4) * 1.5, (6.6 - U.titleT) * 1.2))
       if (a > 0) {
         const sc = s * 2,
@@ -1797,6 +1866,7 @@ export const UI = (() => {
           yy = Hb - h - 12 * s - zb
         c.globalAlpha = a
         plate(Math.round(W / 2 - w / 2), yy, w, h)
+        U.plates.push({ id: 'title', x: Math.round(W / 2 - w / 2), y: yy, w, h })
         PX.text(c, t1, W / 2, yy + pad, sc, '#ffd9a8', { align: 'c' })
         t2.forEach((l, k) =>
           text(
@@ -1809,6 +1879,13 @@ export const UI = (() => {
         )
         c.globalAlpha = 1
       }
+    }
+    const mr = drawModal(hd)
+    if (mr) {
+      U.btns.length = 0
+      U.hud.length = 0
+      U.hud.push(...mr)
+      U.hudHot = mr.some((r) => r.hot && r.id !== 'lb-backdrop')
     }
     if (HASH.fps) {
       text(R.fpsText || '', 6 * s + iL, Hb - 30 * s, COLR.ok, { outline: COLR.dark })

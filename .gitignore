@@ -7,3 +7,4 @@ clips/
 dist/
 node_modules/
 coverage/
+.wrangler/

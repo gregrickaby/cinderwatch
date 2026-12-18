@@ -1458,6 +1458,16 @@ export interface UIState {
   padMesh: RingMesh | null
   soundRect: UiRect | null
   cmdRect: UiRect | null
+  lbRect: UiRect | null
+  plates: UiRect[]
+  lbState: () => {
+    mode: string
+    name: string
+    cursor: number
+    msg: string
+    sending: boolean
+    rows: { rank: number; name: string; wave: number }[] | null
+  }
   manual: boolean
   moved: number
   focus: number

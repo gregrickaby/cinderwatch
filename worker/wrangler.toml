@@ -1,0 +1,16 @@
+name = "cinderwatch-scores"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cinderwatch-scores"
+database_id = "43212154-5833-4911-a835-cc848655932d"
+
+[[ratelimits]]
+name = "POST_LIMIT"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 5
+period = 60
