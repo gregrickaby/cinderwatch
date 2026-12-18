@@ -26,14 +26,6 @@ export function moveCursor(s: Initials, delta: number): Initials {
   return selectLetter(s, s.cursor + delta)
 }
 
-export function setLetter(s: Initials, ch: string): Initials {
-  const c = ch.toUpperCase()
-  if (!/^[A-Z]$/.test(c)) return s
-  const letters = s.letters.slice()
-  letters[s.cursor] = c.charCodeAt(0) - A
-  return moveCursor({ letters, cursor: s.cursor }, 1)
-}
-
 export function initialsName(s: Initials): string {
   return s.letters.map((n) => String.fromCharCode(A + n)).join('')
 }

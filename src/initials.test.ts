@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  cycleLetter,
-  initialsName,
-  moveCursor,
-  newInitials,
-  selectLetter,
-  setLetter,
-} from './initials'
+import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from './initials'
 
 describe('initials', () => {
   it('starts at AAA with the cursor on the first letter', () => {
@@ -39,17 +32,6 @@ describe('initials', () => {
     expect(selectLetter(newInitials(), 2).cursor).toBe(2)
     expect(selectLetter(newInitials(), 9).cursor).toBe(2)
     expect(selectLetter(newInitials(), -4).cursor).toBe(0)
-  })
-  it('sets a letter by character and ignores other characters', () => {
-    let s = setLetter(newInitials(), 'q')
-    expect(initialsName(s)).toBe('QAA')
-    expect(s.cursor).toBe(1)
-    s = setLetter(s, '7')
-    expect(initialsName(s)).toBe('QAA')
-    s = setLetter(s, 'z')
-    s = setLetter(s, 'x')
-    expect(initialsName(s)).toBe('QZX')
-    expect(s.cursor).toBe(2)
   })
   it('does not change the state it was given', () => {
     const s = newInitials()
