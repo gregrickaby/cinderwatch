@@ -1,86 +1,54 @@
 // Opens the game in headless Chrome, runs the steps you give it, and prints console output and errors.
 // Usage: node tools/cdp.ts "seed=4&ff=30" [WIDTH,HEIGHT] wait:2000 shot:name eval:<js> click:x,y ...   (shots land in tools/shots/)
 // It starts its own Vite dev server. PAGE=<full address> opens that page instead and starts no server.
-import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import { type CdpMessage, type CdpTarget } from './devtools.ts'
-import { servePage, trackChrome, type Served } from './serve.ts'
+import { launchChrome, type Page } from './chrome.ts'
+import { servePage, type Served } from './serve.ts'
 const SP = import.meta.dirname
 let srv: Served | undefined
+let page: Page | undefined
 fs.mkdirSync(path.join(SP, 'shots'), { recursive: true })
 const args = process.argv.slice(2)
 const hash = args.shift()
 let size = '1440,900'
 if (/^\d+,\d+$/.test(args[0]!)) size = args.shift()!
-const port = 9300 + Math.floor(Math.random() * 500)
-const prof = path.join(os.tmpdir(), 'cinderwatch-chrome-' + port)
-const chrome = spawn(
-  process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  [
-    '--headless=new',
-    '--use-angle=metal',
-    '--enable-gpu',
-    '--ignore-gpu-blocklist',
-    '--force-device-scale-factor=' + (process.env.DPR || 1),
-    '--window-size=' + size,
-    '--remote-debugging-port=' + port,
-    '--user-data-dir=' + prof,
-    '--autoplay-policy=no-user-gesture-required',
-    '--mute-audio',
-    'about:blank',
-  ],
-  { stdio: 'ignore' },
-)
-const untrack = trackChrome(chrome, prof)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 ;(async () => {
-  let ws: WebSocket | null = null
-  for (let i = 0; i < 50 && !ws; i++) {
-    await sleep(150)
-    try {
-      const r = await fetch('http://127.0.0.1:' + port + '/json')
-      const j: CdpTarget[] = await r.json()
-      const pg = j.find((t) => t.type === 'page')
-      if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-    } catch {}
-  }
-  await new Promise((r) => ws!.addEventListener('open', r))
-  let id = 0
-  const pend = new Map<number, (m: CdpMessage) => void>()
-  ws!.addEventListener('message', (ev: MessageEvent) => {
-    const m: CdpMessage = JSON.parse(ev.data)
-    if (m.id && pend.has(m.id)) {
-      pend.get(m.id)!(m)
-      pend.delete(m.id)
-    } else if (m.method === 'Runtime.consoleAPICalled') {
-      console.log(
-        '[console.%s]',
-        m.params!.type,
-        m
-          .params!.args!.map((a) => (a.value !== undefined ? a.value : a.description))
-          .join(' ')
-          .slice(0, 600),
-      )
-    } else if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params!.exceptionDetails!
-      console.log(
-        '[EXCEPTION]',
-        ((d.exception && d.exception.description) || d.text).slice(0, 900),
-        'line',
-        d.lineNumber,
-      )
-    } else if (m.method === 'Log.entryAdded') {
-      console.log('[log.%s]', m.params!.entry!.level, m.params!.entry!.text.slice(0, 500))
-    }
+  page = await launchChrome({
+    flags: [
+      '--headless=new',
+      '--use-angle=metal',
+      '--enable-gpu',
+      '--ignore-gpu-blocklist',
+      '--force-device-scale-factor=' + (process.env.DPR || 1),
+      '--window-size=' + size,
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+    onEvent: (m) => {
+      if (m.method === 'Runtime.consoleAPICalled') {
+        console.log(
+          '[console.%s]',
+          m.params!.type,
+          m
+            .params!.args!.map((a) => (a.value !== undefined ? a.value : a.description))
+            .join(' ')
+            .slice(0, 600),
+        )
+      } else if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params!.exceptionDetails!
+        console.log(
+          '[EXCEPTION]',
+          ((d.exception && d.exception.description) || d.text).slice(0, 900),
+          'line',
+          d.lineNumber,
+        )
+      } else if (m.method === 'Log.entryAdded') {
+        console.log('[log.%s]', m.params!.entry!.level, m.params!.entry!.text.slice(0, 500))
+      }
+    },
   })
-  const send = (method: string, params: Record<string, unknown> = {}) =>
-    new Promise<CdpMessage>((r) => {
-      const i = ++id
-      pend.set(i, r)
-      ws!.send(JSON.stringify({ id: i, method, params }))
-    })
+  const send = page.send
   await send('Runtime.enable')
   await send('Log.enable')
   await send('Page.enable')
@@ -263,16 +231,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key: v })
     }
   }
-  ws!.close()
-  chrome.kill()
-  await sleep(200)
-  try {
-    fs.rmSync(prof, { recursive: true, force: true })
-  } catch {}
-  untrack()
+  await page.close()
   await srv?.close()
   process.exit(0)
 })().catch(async (e) => {
+  await page?.close()
   console.error(e instanceof Error ? e.message : e)
   await srv?.close()
   process.exit(1)

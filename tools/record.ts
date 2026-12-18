@@ -6,33 +6,14 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import os from 'node:os'
-import { type CdpMessage, type CdpTarget } from './devtools.ts'
-import { servePage, trackChrome, type Served } from './serve.ts'
+import { launchChrome, type Page } from './chrome.ts'
+import { servePage, type Served } from './serve.ts'
 const FFMPEG = process.env.FFMPEG || 'ffmpeg'
 let srv: Served | undefined
 const [mode, seed, arg, out] = process.argv.slice(2)
 const W = +(process.env.W || 1920),
   H = +(process.env.H || 1080)
-const port = 9400 + Math.floor(Math.random() * 400),
-  prof = path.join(os.tmpdir(), 'cinderwatch-rec-' + port)
-const chrome = spawn(
-  process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  [
-    '--headless=new',
-    '--use-angle=metal',
-    '--enable-gpu',
-    '--ignore-gpu-blocklist',
-    '--force-device-scale-factor=1',
-    '--window-size=' + W + ',' + H,
-    '--remote-debugging-port=' + port,
-    '--user-data-dir=' + prof,
-    '--mute-audio',
-    'about:blank',
-  ],
-  { stdio: 'ignore' },
-)
-const untrack = trackChrome(chrome, prof)
+let page: Page | undefined
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const PAGE = `(() => {
   const cv = document.createElement('canvas'), gl = document.getElementById('gl'), hud = document.getElementById('hud');
@@ -82,44 +63,36 @@ const PAGE = `(() => {
 })()`
 ;(async () => {
   srv = await servePage()
-  let ws: WebSocket | null = null
-  for (let i = 0; i < 60 && !ws; i++) {
-    await sleep(150)
-    try {
-      const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
-      const pg = j.find((t) => t.type === 'page')
-      if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-    } catch {}
-  }
-  await new Promise((r) => ws!.addEventListener('open', r))
-  let id = 0
-  const pend = new Map<number, (m: CdpMessage) => void>()
   let onFrame: ((payload: string) => void) | null = null
-  ws!.addEventListener('message', (ev: MessageEvent) => {
-    const m: CdpMessage = JSON.parse(ev.data)
-    if (m.id && pend.has(m.id)) {
-      pend.get(m.id)!(m)
-      pend.delete(m.id)
-    } else if (m.method === 'Runtime.bindingCalled') {
-      if (onFrame) onFrame(m.params!.payload!)
-    } else if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params!.exceptionDetails!
-      console.log('[EXCEPTION]', ((d.exception && d.exception.description) || d.text).slice(0, 600))
-    } else if (m.method === 'Runtime.consoleAPICalled' && m.params!.type === 'error')
-      console.log(
-        '[console.error]',
-        m
-          .params!.args!.map((a) => a.value || a.description)
-          .join(' ')
-          .slice(0, 400),
-      )
+  page = await launchChrome({
+    flags: [
+      '--headless=new',
+      '--use-angle=metal',
+      '--enable-gpu',
+      '--ignore-gpu-blocklist',
+      '--force-device-scale-factor=1',
+      '--window-size=' + W + ',' + H,
+    ],
+    onEvent: (m) => {
+      if (m.method === 'Runtime.bindingCalled') {
+        if (onFrame) onFrame(m.params!.payload!)
+      } else if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params!.exceptionDetails!
+        console.log(
+          '[EXCEPTION]',
+          ((d.exception && d.exception.description) || d.text).slice(0, 600),
+        )
+      } else if (m.method === 'Runtime.consoleAPICalled' && m.params!.type === 'error')
+        console.log(
+          '[console.error]',
+          m
+            .params!.args!.map((a) => a.value || a.description)
+            .join(' ')
+            .slice(0, 400),
+        )
+    },
   })
-  const send = (method: string, params: Record<string, unknown> = {}) =>
-    new Promise<CdpMessage>((r) => {
-      const i = ++id
-      pend.set(i, r)
-      ws!.send(JSON.stringify({ id: i, method, params }))
-    })
+  const send = page.send
   const ev = async (expression: string) => {
     const r = await send('Runtime.evaluate', {
       expression,
@@ -147,19 +120,15 @@ const PAGE = `(() => {
     await sleep(250)
     try {
       ready = !!(await ev('!!(window.__cw && __cw.G.B)'))
-    } catch {}
+    } catch (e) {
+      if (page.closed) throw e
+    }
   }
   if (!ready) throw new Error('the game page did not load at ' + srv.url)
   if (process.env.PRE) await ev(process.env.PRE + '; 1')
   console.log('canvas', await ev(PAGE))
   const quit = async () => {
-    ws!.close()
-    chrome.kill()
-    await sleep(200)
-    try {
-      fs.rmSync(prof, { recursive: true, force: true })
-    } catch {}
-    untrack()
+    await page!.close()
     await srv!.close()
     process.exit(0)
   }
@@ -297,6 +266,7 @@ const PAGE = `(() => {
   }
   return quit()
 })().catch(async (e) => {
+  await page?.close()
   console.error(e instanceof Error ? e.message : e)
   await srv?.close()
   process.exit(1)

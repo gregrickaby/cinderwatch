@@ -2,15 +2,10 @@
 // then reports how far it got, how each battlefield went (regular waves, the boss, unspent gold) and how much damage each tower level and path deals.
 // Usage: node tools/balance.ts [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
 // It starts its own Vite dev server. FILE=<built page> plays that file instead, URL=<address> plays a page that is already served.
-import { spawn } from 'node:child_process'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { type CdpMessage, type CdpTarget } from './devtools.ts'
-import { servePage, trackChrome } from './serve.ts'
+import { launchChrome } from './chrome.ts'
+import { servePage } from './serve.ts'
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2)
 const LCAP = +(process.env.LCAP || 9)
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
@@ -97,91 +92,57 @@ interface ByL {
 }
 
 async function runSeed(base: string, seed: number): Promise<RunResult> {
-  const port = 9500 + Math.floor(Math.random() * 400),
-    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-bal-'))
-  const ch = spawn(
-    CHROME,
-    GL.concat([
-      '--window-size=640,400',
-      '--remote-debugging-port=' + port,
-      '--user-data-dir=' + prof,
-      '--mute-audio',
-      'about:blank',
-    ]),
-    { stdio: 'ignore' },
-  )
-  const untrack = trackChrome(ch, prof)
-  let ws: WebSocket | null = null
-  for (let i = 0; i < 80 && !ws; i++) {
-    await sleep(150)
-    try {
-      const j: CdpTarget[] = await (await fetch('http://127.0.0.1:' + port + '/json')).json()
-      const pg = j.find((t) => t.type === 'page')
-      if (pg) ws = new WebSocket(pg.webSocketDebuggerUrl)
-    } catch {}
-  }
-  if (!ws) throw new Error('could not start Chrome at ' + CHROME + ' (set CHROME)')
-  await new Promise((r) => ws!.addEventListener('open', r))
-  let id = 0
-  const pend = new Map<number, (m: CdpMessage) => void>(),
-    errs: string[] = []
-  ws!.addEventListener('message', (ev: MessageEvent) => {
-    const m: CdpMessage = JSON.parse(ev.data)
-    if (m.id && pend.has(m.id)) {
-      pend.get(m.id)!(m)
-      pend.delete(m.id)
-    } else if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params!.exceptionDetails!
-      errs.push(((d.exception && d.exception.description) || d.text).slice(0, 500))
-    }
+  const errs: string[] = []
+  const page = await launchChrome({
+    flags: GL.concat(['--window-size=640,400']),
+    onEvent: (m) => {
+      if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params!.exceptionDetails!
+        errs.push(((d.exception && d.exception.description) || d.text).slice(0, 500))
+      }
+    },
   })
-  const send = (method: string, params: Record<string, unknown> = {}) =>
-    new Promise<CdpMessage>((r) => {
-      const i = ++id
-      pend.set(i, r)
-      ws!.send(JSON.stringify({ id: i, method, params }))
-    })
-  const ev = async (e: string) => {
-    const r = await send('Runtime.evaluate', {
-      expression: e,
-      returnByValue: true,
-      awaitPromise: true,
-    })
-    if (r.result!.exceptionDetails)
-      throw new Error(r.result!.exceptionDetails!.exception!.description!)
-    return r.result!.result.value
-  }
-  await send('Runtime.enable')
-  await send('Page.enable')
-  await send('Page.navigate', {
-    url: base + '#seed=' + seed + '&manual=1&noscale=1' + (extra ? '&' + extra : ''),
-  })
-  for (let i = 0; i < 80; i++) {
-    await sleep(250)
-    try {
-      if (await ev('!!(window.__cw && __cw.G.B)')) break
-    } catch {}
-  }
-  await ev(PAGE)
-  const WPL = (await ev('__cw.WPL')) as number,
-    cap = +maxMin * 60 * 30
-  let res = 'cap'
-  for (let t = 0; t < cap; t += 1800)
-    if ((await ev('__bal.run(1800)')) === 'defeat') {
-      res = 'defeat'
-      break
-    }
-  const out = (await ev(
-    '({ max: __bal.max, log: __bal.log, t: __cw.G.t, eff: __bal.eff, boards: __bal.boards })',
-  )) as Out
-  ws!.close()
-  ch.kill()
-  await sleep(200)
   try {
-    fs.rmSync(prof, { recursive: true, force: true })
-  } catch {}
-  untrack()
-  return Object.assign({ seed, res, errs, WPL }, out)
+    const send = page.send
+    const ev = async (e: string) => {
+      const r = await send('Runtime.evaluate', {
+        expression: e,
+        returnByValue: true,
+        awaitPromise: true,
+      })
+      if (r.result!.exceptionDetails)
+        throw new Error(r.result!.exceptionDetails!.exception!.description!)
+      return r.result!.result.value
+    }
+    await send('Runtime.enable')
+    await send('Page.enable')
+    await send('Page.navigate', {
+      url: base + '#seed=' + seed + '&manual=1&noscale=1' + (extra ? '&' + extra : ''),
+    })
+    for (let i = 0; i < 80; i++) {
+      await sleep(250)
+      try {
+        if (await ev('!!(window.__cw && __cw.G.B)')) break
+      } catch (e) {
+        if (page.closed) throw e
+      }
+    }
+    await ev(PAGE)
+    const WPL = (await ev('__cw.WPL')) as number,
+      cap = +maxMin * 60 * 30
+    let res = 'cap'
+    for (let t = 0; t < cap; t += 1800)
+      if ((await ev('__bal.run(1800)')) === 'defeat') {
+        res = 'defeat'
+        break
+      }
+    const out = (await ev(
+      '({ max: __bal.max, log: __bal.log, t: __cw.G.t, eff: __bal.eff, boards: __bal.boards })',
+    )) as Out
+    return Object.assign({ seed, res, errs, WPL }, out)
+  } finally {
+    await page.close()
+  }
 }
 
 ;(async () => {
