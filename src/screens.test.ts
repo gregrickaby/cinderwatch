@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest'
+import {
+  COUNTDOWN,
+  addGold,
+  addSlain,
+  battlefieldLabel,
+  resetTotals,
+  addTime,
+  clock,
+  countdownBlocks,
+  countdownLeft,
+  newScreen,
+  newTotals,
+  pressStart,
+  screensOn,
+  screenUp,
+  setLivesLost,
+  showScreen,
+  takeDone,
+  tickScreen,
+} from './screens'
+
+function cleared() {
+  const s = newScreen()
+  showScreen(s, 'cleared')
+  return s
+}
+
+describe('tickScreen', () => {
+  it('never continues a cleared screen with a player in command', () => {
+    const s = cleared()
+    for (const dt of [0, COUNTDOWN, 1000]) {
+      tickScreen(s, dt, false)
+      expect(s.done).toBe(false)
+    }
+    expect(screenUp(s)).toBe(true)
+  })
+
+  it('finishes with the AI in command at the countdown', () => {
+    const s = cleared()
+    tickScreen(s, 9.99, true)
+    expect(s.done).toBe(false)
+    tickScreen(s, 0.01, true)
+    expect(s.done).toBe(true)
+    expect(screenUp(s)).toBe(false)
+  })
+
+  it('finishes from small steps', () => {
+    const s = cleared()
+    for (let i = 0; i < 99; i++) tickScreen(s, 0.1, true)
+    expect(s.done).toBe(false)
+    for (let i = 0; i < 2; i++) tickScreen(s, 0.1, true)
+    expect(s.done).toBe(true)
+  })
+
+  it('never completes the start screen', () => {
+    for (const ai of [true, false]) {
+      const s = newScreen()
+      showScreen(s, 'start')
+      tickScreen(s, 1000, ai)
+      expect(s.done).toBe(false)
+      expect(screenUp(s)).toBe(true)
+    }
+  })
+
+  it('does not count time when no screen is up', () => {
+    const s = newScreen()
+    tickScreen(s, 5, true)
+    expect(s.t).toBe(0)
+  })
+})
+
+describe('pressStart and takeDone', () => {
+  it('takes Start once during the countdown', () => {
+    const s = cleared()
+    tickScreen(s, 3, true)
+    expect(pressStart(s)).toBe(true)
+    expect(pressStart(s)).toBe(false)
+    expect(takeDone(s)).toBe('cleared')
+    expect(takeDone(s)).toBeNull()
+    tickScreen(s, 20, true)
+    expect(takeDone(s)).toBeNull()
+    expect(pressStart(s)).toBe(false)
+  })
+
+  it('returns the kind that finished on its own', () => {
+    const s = cleared()
+    expect(takeDone(s)).toBeNull()
+    tickScreen(s, COUNTDOWN, true)
+    expect(takeDone(s)).toBe('cleared')
+    expect(s.kind).toBe('none')
+  })
+
+  it('ignores Start when no screen is shown', () => {
+    expect(pressStart(newScreen())).toBe(false)
+  })
+
+  it('showScreen resets a finished screen', () => {
+    const s = cleared()
+    tickScreen(s, 12, true)
+    showScreen(s, 'start')
+    expect(s.t).toBe(0)
+    expect(s.done).toBe(false)
+    expect(s.kind).toBe('start')
+  })
+})
+
+describe('countdown', () => {
+  it.each([
+    [0, 10],
+    [0.01, 10],
+    [0.99, 10],
+    [1, 9],
+    [9.5, 1],
+    [10, 0],
+    [12, 0],
+  ])('at t=%s shows %s', (t, left) => {
+    const s = cleared()
+    s.t = t
+    expect(countdownLeft(s)).toBe(left)
+    expect(countdownBlocks(s)).toBe(left)
+  })
+})
+
+describe('totals', () => {
+  it('starts at zero', () => {
+    expect(newTotals()).toEqual({ slain: 0, livesLost: 0, gold: 0, time: 0 })
+  })
+
+  it('adds slain, gold and time', () => {
+    const t = newTotals()
+    addSlain(t)
+    addSlain(t)
+    addGold(t, 5)
+    addTime(t, 1.5)
+    expect(t).toMatchObject({ slain: 2, gold: 5, time: 1.5 })
+  })
+
+  it('ignores zero and negative gold and time', () => {
+    const t = newTotals()
+    addGold(t, 0)
+    addGold(t, -4)
+    addTime(t, 0)
+    addTime(t, -1)
+    expect(t.gold).toBe(0)
+    expect(t.time).toBe(0)
+  })
+
+  it('counts lives lost, never below zero', () => {
+    const t = newTotals()
+    setLivesLost(t, 20, 17)
+    expect(t.livesLost).toBe(3)
+    setLivesLost(t, 20, 25)
+    expect(t.livesLost).toBe(0)
+  })
+})
+
+describe('clock', () => {
+  it.each([
+    [402, '6:42'],
+    [59.9, '0:59'],
+    [0, '0:00'],
+    [3600, '60:00'],
+  ])('formats %s as %s', (n, text) => {
+    expect(clock(n)).toBe(text)
+  })
+})
+
+describe('screensOn', () => {
+  it('is on by default', () => {
+    expect(screensOn(undefined, false, false)).toBe(true)
+  })
+  it('is off with manual or ff', () => {
+    expect(screensOn(undefined, true, false)).toBe(false)
+    expect(screensOn(undefined, false, true)).toBe(false)
+  })
+  it('screens=1 forces it on', () => {
+    expect(screensOn('1', true, true)).toBe(true)
+  })
+  it('screens=0 forces it off', () => {
+    expect(screensOn('0', false, false)).toBe(false)
+  })
+  it('ignores other values', () => {
+    expect(screensOn('x', false, false)).toBe(true)
+    expect(screensOn('x', true, false)).toBe(false)
+  })
+})
+
+describe('battlefield totals and labels', () => {
+  it('resets every total for a new battlefield', () => {
+    const t = newTotals()
+    addSlain(t)
+    addGold(t, 50)
+    addTime(t, 12)
+    setLivesLost(t, 20, 15)
+    resetTotals(t)
+    expect(t).toEqual(newTotals())
+  })
+  it('labels a battlefield in capitals with its number', () => {
+    expect(battlefieldLabel('Ashen Pass', 1)).toBe('ASHEN PASS 1')
+    expect(battlefieldLabel('Frostfall', 2)).toBe('FROSTFALL 2')
+  })
+})

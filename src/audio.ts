@@ -1,4 +1,27 @@
+import stingUrl from './assets/snare-roll.mp3?inline'
 import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
+import {
+  CRACKLE_DENSITY,
+  SONG_LEVEL,
+  RESUME_LEN,
+  screenAction,
+  FADE_LEN,
+  HORIZON,
+  SONGS,
+  crackleEvents,
+  due,
+  newCrackle,
+  fadeGain,
+  STING_HITS,
+  stingRoll,
+  stingPending,
+  stingSource,
+  type SampleState,
+  type CrackleEvent,
+  type CrackleState,
+  type MusicKind,
+  type ScreenEvent,
+} from './screen-music'
 export const AU = (function () {
   const api = {
     ready: false,
@@ -9,6 +32,10 @@ export const AU = (function () {
     play: play,
     setAmbience: setAmbience,
     update: update,
+    screenMusic: screenMusic,
+    screenUpdate: screenUpdate,
+    screenState: screenState,
+    sting: sting,
   }
 
   let ctx: AudioContext = null!,
@@ -19,6 +46,7 @@ export const AU = (function () {
     nAmb: GainNode = null!,
     nMusic: GainNode = null!,
     nRevIn: GainNode = null!
+  let revTo: AudioNode | null = null
   let bufWhite: AudioBuffer = null!,
     bufPink: AudioBuffer = null!,
     bufBrown: AudioBuffer = null!
@@ -196,7 +224,7 @@ export const AU = (function () {
     out.connect(tail)
     let wet: GainNode | null = null
     if (send > 0) {
-      wet = gn(nRevIn, send)
+      wet = gn(revTo || nRevIn, send)
       tail.connect(wet)
     }
     return { out: out, tail: tail, wet: wet, last: null, lastT: 0 } as AuVoice
@@ -1168,8 +1196,8 @@ export const AU = (function () {
     ad(n.gain, t, vel * 0.03, 0.002, 0.03)
     finishVoice(v)
   }
-  function timp(t: number, vel: number) {
-    const v = voice(rr(-0.15, 0.15), 1, 0.6, nMusic)
+  function timp(t: number, vel: number, bus: AudioNode = nMusic) {
+    const v = voice(rr(-0.15, 0.15), 1, 0.6, bus)
     V = v
     const g = gn(v.out),
       o = osc('sine', 73.4, t, 1.3, g)
@@ -1219,6 +1247,290 @@ export const AU = (function () {
       }
     }
   }
+
+  interface ScreenSong {
+    kind: MusicKind
+    lvl: GainNode
+    bus: GainNode
+    rev: GainNode
+    t0: number
+    next: number
+    fadeAt: number
+    fading: boolean
+    crackle: CrackleState
+    hiss: AudioScheduledSourceNode[]
+  }
+  let sc: ScreenSong | null = null
+  let crackleCount = 0
+  function scPop(bus: AudioNode, e: CrackleEvent) {
+    const v = voice(e.pan, 1, 0.1, bus)
+    V = v
+    const hp = flt(v.out, 'highpass', e.freq, e.q),
+      env = gn(hp)
+    noi(e.time, e.len, env)
+    ad(env.gain, e.time, (e.kind === 'snap' ? 0.1 : 0.05) * e.gain, 0.0008, e.len)
+    if (e.kind === 'snap') {
+      const th = gn(v.out)
+      osc('sine', 60 + (e.freq - 2000) * 0.015, e.time, 0.04, th)
+      ad(th.gain, e.time, 0.12, 0.002, 0.04)
+    }
+    finishVoice(v)
+  }
+  function scHiss(bus: AudioNode, t: number): AudioScheduledSourceNode[] {
+    V = null
+    const out = gn(bus, 0.012),
+      bp = flt(out, 'bandpass', rr(400, 900), 0.8),
+      lfo = ctx.createOscillator(),
+      depth = gn(out.gain, 0.006),
+      src = noi(t, 3600, bp, bufPink)
+    lfo.frequency.value = rr(0.1, 0.25)
+    lfo.connect(depth)
+    lfo.start(t)
+    return [src, lfo]
+  }
+  function scDrone(bus: AudioNode, t: number, m: number, dur: number) {
+    const v = voice(0, 1, 0.5, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 180, 0.7),
+      f = mtof(m)
+    lp.frequency.setValueAtTime(180, t)
+    lp.frequency.linearRampToValueAtTime(620, t + dur * 0.5)
+    lp.frequency.linearRampToValueAtTime(200, t + dur)
+    for (const c of [-9, 0, 8]) osc('sawtooth', f, t, dur + 1.6, gn(lp, 0.09)).detune.value = c
+    osc('square', f, t, dur + 1.6, gn(lp, 0.05))
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1, t + 1.5)
+    env.gain.setValueAtTime(1, t + Math.max(1.5, dur - 0.2))
+    env.gain.setTargetAtTime(0.0001, t + dur, 0.5)
+    finishVoice(v)
+  }
+  function scPad(bus: AudioNode, t: number, m: number, dur: number) {
+    const v = voice(rr(-0.35, 0.35), 1, 0.7, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 700, 0.5),
+      f = mtof(m)
+    for (const c of [-7, 7]) osc('sawtooth', f, t, dur + 1.6, gn(lp, 0.05)).detune.value = c
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1, t + 2)
+    env.gain.setValueAtTime(1, t + Math.max(2, dur - 0.2))
+    env.gain.setTargetAtTime(0.0001, t + dur, 0.6)
+    finishVoice(v)
+  }
+  function scBell(bus: AudioNode, t: number, m: number, dur: number, vel: number) {
+    const v = voice(rr(-0.4, 0.4), 1, 1, bus)
+    V = v
+    const f = mtof(m),
+      P = [
+        [1, 0.12, 1],
+        [2.76, 0.07, 0.7],
+        [5.4, 0.04, 0.45],
+        [8.93, 0.02, 0.25],
+      ]
+    for (const p of P) {
+      const g = gn(v.out),
+        d = (dur + 2.2) * p[2]!
+      osc('sine', f * p[0]!, t, d + 0.1, g)
+      ad(g.gain, t, vel * p[1]!, 0.004, d)
+    }
+    const g2 = gn(v.out)
+    osc('sine', f * 1.005, t, dur + 2.3, g2)
+    ad(g2.gain, t, vel * 0.08, 0.006, dur + 2.2)
+    finishVoice(v)
+  }
+  function scHorn(bus: AudioNode, t: number, m: number, dur: number, vel: number) {
+    const v = voice(0, 1, 0.6, bus)
+    V = v
+    hornNote(v.out, t, mtof(m), dur, 0.22 * vel, 0.9)
+    finishVoice(v)
+  }
+  function scRumble(bus: AudioNode, t: number, dur: number) {
+    const v = voice(0, 1, 0.4, bus)
+    V = v
+    const env = gn(v.out),
+      lp = flt(env, 'lowpass', 90, 0.8)
+    lp.frequency.setValueAtTime(80, t)
+    lp.frequency.linearRampToValueAtTime(260, t + dur * 0.6)
+    lp.frequency.linearRampToValueAtTime(90, t + dur)
+    noi(t, dur, lp, bufBrown)
+    env.gain.setValueAtTime(0.0001, t)
+    env.gain.linearRampToValueAtTime(1.6, t + dur * 0.6)
+    env.gain.linearRampToValueAtTime(0.0001, t + dur)
+    finishVoice(v)
+  }
+  function playScreen(e: ScreenEvent, bus: AudioNode) {
+    if (e.voice === 'drone') scDrone(bus, e.time, e.note, e.dur)
+    else if (e.voice === 'pad') scPad(bus, e.time, e.note, e.dur)
+    else if (e.voice === 'bell') scBell(bus, e.time, e.note, e.dur, e.vel)
+    else if (e.voice === 'horn') scHorn(bus, e.time, e.note, e.dur, e.vel)
+    else if (e.voice === 'rumble') scRumble(bus, e.time, e.dur)
+    else timp(e.time, 0.35 * e.vel, bus)
+  }
+  function endScreen() {
+    if (!sc) return
+    try {
+      sc.lvl.disconnect()
+      sc.rev.disconnect()
+      for (const h of sc.hiss) h.stop()
+    } catch {}
+    sc = null
+  }
+  function screenMusic(kind: MusicKind | null) {
+    if (!ctx || !api.ready) return
+    const now = ctx.currentTime
+    const act = screenAction(sc, kind)
+    if (act === 'resume' && sc) {
+      sc.fading = false
+      for (const g of [sc.bus, sc.rev]) {
+        g.gain.cancelScheduledValues(now)
+        g.gain.setValueAtTime(g.gain.value, now)
+        g.gain.linearRampToValueAtTime(1, now + RESUME_LEN)
+      }
+    } else if (act === 'start' && kind) {
+      endScreen()
+      const lvl = gn(nMute, SONG_LEVEL[kind])
+      sc = {
+        kind,
+        lvl,
+        bus: gn(lvl, 1),
+        rev: gn(nRevIn, 1),
+        t0: now + 0.15,
+        next: 0,
+        fadeAt: 0,
+        fading: false,
+        crackle: newCrackle(now + 0.15),
+        hiss: [],
+      }
+      sc.hiss = scHiss(sc.bus, now + 0.15)
+    } else if (act === 'fade' && sc) {
+      sc.fading = true
+      sc.fadeAt = now
+      for (const g of [sc.bus, sc.rev]) {
+        g.gain.cancelScheduledValues(now)
+        g.gain.setValueAtTime(g.gain.value, now)
+        g.gain.linearRampToValueAtTime(0, now + FADE_LEN)
+      }
+    }
+  }
+  let stingAsked = -1,
+    stingCount = 0,
+    stingSampled = 0,
+    stingBuf: AudioBuffer | null = null,
+    sampleState: SampleState = 'pending'
+  // Decoded off-line at load, so no gesture is needed and Start never waits for it.
+  function loadSample() {
+    const OAC = typeof window !== 'undefined' && window.OfflineAudioContext
+    if (!OAC || typeof fetch !== 'function') {
+      sampleState = 'fallback'
+      return
+    }
+    fetch(stingUrl)
+      .then((r) => r.arrayBuffer())
+      .then((b) => new OAC(1, 44100, 44100).decodeAudioData(b))
+      .then((buf) => {
+        stingBuf = buf
+        sampleState = 'decoded'
+      })
+      .catch(() => {
+        sampleState = 'fallback'
+      })
+  }
+  function playSample(t: number) {
+    const v = voice(0, 1, 0, nSfx),
+      src = ctx.createBufferSource()
+    src.buffer = stingBuf
+    src.connect(v.out)
+    src.start(t)
+    v.last = src
+    finishVoice(v)
+    stingCount++
+    stingSampled++
+  }
+  function playSting(t: number) {
+    for (const h of [...STING_HITS, ...stingRoll(Math.random)]) {
+      const v = voice(0, 1, 0.05, nSfx),
+        at = t + h.at
+      V = v
+      if (h.voice === 'kick') {
+        const g = gn(v.out),
+          o = osc('sine', 150, at, 0.35, g)
+        sw(o.frequency, at, 150, 45, 0.08)
+        ad(g.gain, at, 1.0 * h.vel, 0.002, 0.3)
+        const b = gn(v.out)
+        osc('sine', 62, at, 0.4, b)
+        ad(b.gain, at, 0.55 * h.vel, 0.004, 0.35)
+        const c = gn(v.out),
+          cf = flt(c, 'bandpass', 3200, 0.8)
+        noi(at, 0.02, cf)
+        ad(c.gain, at, 0.35 * h.vel, 0.001, 0.012)
+      } else {
+        const d = h.voice === 'accent' ? 1 : 0.07,
+          body = gn(v.out),
+          bf = flt(body, 'bandpass', 300, 0.7)
+        noi(at, 0.45 * d + 0.03, bf)
+        ad(body.gain, at, 0.9 * h.vel, 0.001, 0.4 * d)
+        const wire = gn(v.out),
+          wf = flt(wire, 'bandpass', 4200, 0.6)
+        noi(at, 0.45 * d + 0.03, wf)
+        ad(wire.gain, at, 0.22 * h.vel, 0.001, 0.3 * d)
+        const shell = gn(v.out)
+        osc('triangle', 200, at, 0.12 * d + 0.03, shell)
+        ad(shell.gain, at, 0.25 * h.vel, 0.001, 0.1 * d)
+      }
+      finishVoice(v)
+    }
+    stingCount++
+  }
+  function sting() {
+    stingAsked = performance.now() / 1000
+    stingUpdate()
+  }
+  function stingUpdate() {
+    if (stingAsked < 0) return
+    if (ctx) sync()
+    if (ctx && api.ready) {
+      stingAsked = -1
+      if (stingSource(sampleState) === 'sample') playSample(ctx.currentTime + 0.05)
+      else playSting(ctx.currentTime + 0.05)
+    } else if (!stingPending(stingAsked, performance.now() / 1000)) stingAsked = -1
+  }
+  function screenUpdate() {
+    stingUpdate()
+    if (!ctx || !sc) return
+    sync()
+    const now = ctx.currentTime
+    if (sc.fading) {
+      if (now >= sc.fadeAt + FADE_LEN + 0.1) endScreen()
+      return
+    }
+    if (!api.ready) return
+    const r = due(SONGS[sc.kind], sc.t0, sc.next, now, HORIZON)
+    sc.next = r.next
+    revTo = sc.rev
+    try {
+      for (const e of r.events) playScreen(e, sc.bus)
+      const cr = crackleEvents(now, HORIZON, Math.random, CRACKLE_DENSITY[sc.kind], sc.crackle)
+      for (const e of cr) scPop(sc.bus, e)
+      crackleCount += cr.length
+    } finally {
+      revTo = null
+    }
+  }
+  function screenState() {
+    return {
+      ready: api.ready,
+      screen: sc && !sc.fading ? sc.kind : null,
+      gain: sc ? (sc.fading ? fadeGain(ctx.currentTime, sc.fadeAt, FADE_LEN) : 1) : 0,
+      steps: sc ? sc.next : 0,
+      sting: stingCount,
+      stingSampled: stingSampled,
+      sample: sampleState,
+      crackle: crackleCount,
+    }
+  }
+
+  loadSample()
 
   function sync() {
     api.ready = !!ctx && ctx.state === 'running'

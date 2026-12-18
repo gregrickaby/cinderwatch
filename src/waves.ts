@@ -3,6 +3,7 @@ import { BIOMES } from './biome'
 import { G } from './towers'
 import { MON } from './monsters'
 import type { WaveEntry } from './types'
+import { TOTALS, addGold } from './screens'
 
 export const WPL = 7
 export function waveNumber() {
@@ -119,5 +120,7 @@ export function endWave() {
   else if (l >= 3) G.press *= 0.9
   if (G.lives <= 6) G.press *= 0.9
   G.press = clamp(G.press, 0.6, 2.2 + 0.05 * clamp(G.level - 4, 0, 6))
-  G.gold += 24 + 9 * G.k + 10 * G.level
+  const pay = 24 + 9 * G.k + 10 * G.level
+  G.gold += pay
+  addGold(TOTALS, pay)
 }

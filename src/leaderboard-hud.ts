@@ -13,6 +13,7 @@ import { PX } from './pixelfont'
 import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'
+import { SCREEN, pressStart, screenUp } from './screens'
 
 export interface HudDraw {
   c: CanvasRenderingContext2D
@@ -28,6 +29,20 @@ export interface HudDraw {
   tw: (str: string) => number
   over: (x: number, y: number, w: number, h: number) => boolean
   click: () => void
+  challenge: string
+  cleared: ClearedInfo | null
+}
+
+export interface ClearedInfo {
+  name: string
+  next: string
+  slain: string
+  lives: string
+  gold: string
+  time: string
+  ai: boolean
+  left: number
+  blocks: number
 }
 
 type Mode = 'none' | 'entry' | 'share' | 'board'
@@ -72,7 +87,7 @@ let sound: () => void = () => {}
 const blinkOn = () => Math.floor(performance.now() / 250) % 2 === 0
 
 export function modalOpen() {
-  return mode !== 'none' || overActive
+  return mode !== 'none' || overActive || screenUp(SCREEN)
 }
 
 const shareMsgNow = () => (performance.now() < shareMsgUntil ? shareMsg : '')
@@ -256,6 +271,10 @@ function cancelShare() {
 }
 
 export function handleModalKey(key: string, modifier = false): boolean {
+  if (screenUp(SCREEN)) {
+    if ((key === 'Enter' || key === ' ') && pressStart(SCREEN)) sound()
+    return true
+  }
   if (mode === 'board') {
     if (overActive) {
       if (key === 'Enter' || key === ' ') {
@@ -319,7 +338,8 @@ interface Plan {
 }
 
 export function drawModal(h: HudDraw): UiRect[] | null {
-  if (mode === 'none' && !overActive) return null
+  const scr = screenUp(SCREEN) && mode === 'none' && !overActive
+  if (mode === 'none' && !overActive && !scr) return null
   sound = h.click
   const { c, W, H } = h,
     colr = h.colr as Record<string, string>,
@@ -333,7 +353,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   c.fillStyle = 'rgba(9,11,17,' + a + ')'
   c.fillRect(0, 0, W, H)
   const backdrop: UiRect = { id: 'lb-backdrop', x: 0, y: 0, w: W, h: H, fn: () => {}, hud: true }
-  if (mode === 'none') return [backdrop]
+  if (mode === 'none' && !scr) return [backdrop]
 
   const k = Math.max(1, Math.round(h.dpr)),
     [iL, iT, iR, iB] = h.safe as [number, number, number, number],
@@ -408,6 +428,358 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     for (let t = 1; t <= last && !p.ok; t++) p = build(t)
     p.draw()
   }
+  const FLAME_FRAMES = ['flame', 'flame2', 'flame', 'flame3']
+  const flames = (w: number, fy: number, fs: number, gap: number, mid = cx, anim = false) => {
+    const f = Math.floor(performance.now() / 125),
+      pick = (i: number) => (anim ? FLAME_FRAMES[(f + i) % 4]! : 'flame')
+    icon(pick(0), mid - w / 2 - gap - 8 * fs, fy, fs)
+    icon(pick(1), mid + w / 2 + gap, fy, fs)
+  }
+  const beacon = (str: string, y: number, sc: number, mid = cx, anim = false) => {
+    T(str, mid, y, sc, ember, { align: 'c', shadow: EMBER_D })
+    flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
+  }
+  const dots = (x0: number, x1: number, ty: number, sc: number, col: string) => {
+    for (let dx = x0; dx < x1; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, col)
+  }
+  const heading = (str: string, y: number, sc: number, col: string, sh: string) =>
+    T(str, cx, y, fit(str, sc, aw - 24), col, { align: 'c', shadow: sh })
+
+  const drawStart = () => {
+    const ah = bot - top0,
+      land = aw > ah * 1.25 && ah < 480,
+      sbh = Math.max(phone ? 48 : 40, minU),
+      psc2 = phone || land ? 3 : 2,
+      tsc = (cap: number) => {
+        const gap = phone ? 8 : 12,
+          fsOf = (s: number) => Math.max(2, Math.round((7 * s) / 9))
+        let sc = cap
+        while (sc > 2 && mw('CINDERWATCH', sc) + 2 * (8 * fsOf(sc) + gap) > aw - 24) sc--
+        return { sc, fs: fsOf(sc), gap }
+      },
+      rows = [
+        ['skull', 'MONSTERS ATTACK', 'THEY WANT YOUR BEACON', tx],
+        ['helm', 'AI PLAYS FOR YOU', 'PRESS START AND WATCH', amber],
+        ['hand', 'TAKE OVER ANY TIME', (h.touch ? 'TAP' : 'CLICK') + ' A ROUND STONE PAD', tx],
+      ] as [string, string, string, string][],
+      title = (y: number, sc: number, fs: number, gap: number) => {
+        T('CINDERWATCH', cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
+        flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
+      },
+      challenge = (y: number) => {
+        if (h.challenge) T(h.challenge, cx, y, fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
+      },
+      startBtn = (x: number, y: number, w: number) =>
+        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN)),
+      iconW = (is: number) => Math.max(...rows.map((r) => (PX.iconSize(r[0])[0] ?? 0) * is)),
+      iconH = (name: string, is: number) => (PX.iconSize(name)[1] ?? 0) * is,
+      drawRow = (
+        r: (typeof rows)[number],
+        x: number,
+        y: number,
+        rh: number,
+        is: number,
+        l1: number,
+        l2: number,
+        tw0: number,
+      ) => {
+        icon(r[0], x, y + Math.round((rh - iconH(r[0], is)) / 2), is)
+        const ty = y + Math.round((rh - (l2 ? 7 * l1 + 5 + 7 * l2 : 7 * l1)) / 2)
+        T(r[1], x + tw0, ty, l1, r[3])
+        if (l2) T(r[2], x + tw0, ty + 7 * l1 + 5, l2, dim)
+      }
+    if (land) {
+      const t = tsc(6),
+        is = 3,
+        iw = iconW(is),
+        gapI = 12,
+        colGap = 36,
+        rightW = Math.max(mw('LIGHT THE BEACON', 2) + 2 * (16 + 12), 200),
+        availL = aw - 32 - colGap - rightW - iw - gapI
+      let l1 = 3
+      for (const r of rows) l1 = Math.min(l1, fit(r[1], 3, availL))
+      const leftW = iw + gapI + Math.max(...rows.map((r) => mw(r[1], l1))),
+        rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
+        roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
+        rowG = roomy ? 20 : 14,
+        block = 3 * rowH + 2 * rowG,
+        side = sbh + 14 + 14,
+        titleH = 7 * t.sc + (h.challenge ? 28 : 0) + (roomy ? 28 : 18),
+        total = titleH + block,
+        y0 = Math.round(top0 + Math.max(6, (ah - total) / 2)),
+        gl = Math.round(cx - (leftW + colGap + rightW) / 2),
+        rcx = gl + leftW + colGap + rightW / 2,
+        by0 = y0 + titleH + Math.round((block - side) / 2)
+      title(y0, t.sc, t.fs, t.gap)
+      challenge(y0 + 7 * t.sc + 14)
+      rows.forEach((r, i) =>
+        drawRow(r, gl, y0 + titleH + i * (rowH + rowG), rowH, is, l1, 0, iw + gapI),
+      )
+      if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx, true)
+      startBtn(Math.round(rcx - 100), by0 + 28, 200)
+      return
+    }
+    const build = (tier: number) => {
+      const small = tier > 1,
+        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+        t = tsc(phone ? 12 : small ? 6 : 10),
+        is = small ? 2 : phone ? 3 : 4,
+        iw = iconW(is),
+        gapI = 12,
+        availT = aw - 32 - iw - gapI
+      let l1 = 3,
+        l2 = 2
+      for (const r of rows) {
+        l1 = Math.min(l1, fit(r[1], 3, availT))
+        l2 = Math.min(l2, fit(r[2], 2, availT))
+      }
+      const textW = Math.max(...rows.map((r) => Math.max(mw(r[1], l1), mw(r[2], l2)))),
+        rowL = Math.round(cx - (iw + gapI + textW) / 2),
+        rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1 + 5 + 7 * l2),
+        rowG = G(phone ? 34 : 32, phone ? 26 : 24),
+        ps = phone ? 2 : 3,
+        bw = phone ? Math.round(aw - 32) : 220,
+        parts: [number, number, (y: number) => void][] = []
+      parts.push([
+        7 * t.sc,
+        G(phone ? 48 : 52, phone ? 28 : 30),
+        (y) => title(y, t.sc, t.fs, t.gap),
+      ])
+      if (h.challenge) parts.push([14, G(30, 20), challenge])
+      parts.push([
+        3 * rowH + 2 * rowG,
+        G(phone ? 64 : 60, phone ? 40 : 36),
+        (y) =>
+          rows.forEach((r, i) =>
+            drawRow(r, rowL, y + i * (rowH + rowG), rowH, is, l1, l2, iw + gapI),
+          ),
+      ])
+      parts.push([
+        7 * ps,
+        G(phone ? 32 : 30, phone ? 20 : 18),
+        (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
+      ])
+      parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
+      const total = parts.reduce((n, p) => n + p[0] + p[1], 0)
+      return { total, parts }
+    }
+    let plan = build(0)
+    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
+    let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
+    for (const [hh, gap, f] of plan.parts) {
+      f(y)
+      y += hh + gap
+    }
+  }
+
+  const drawCleared = (d: ClearedInfo) => {
+    const ah = bot - top0,
+      land = aw > ah * 1.25 && ah < 480,
+      sbh = Math.max(phone ? 48 : 40, minU),
+      psc2 = phone || land ? 3 : 2,
+      GOLD_D = '#a8742a',
+      stats = [
+        ['skull', 'MONSTERS SLAIN', d.slain],
+        ['flame', 'LIVES LOST', d.lives],
+        ['coin', 'GOLD EARNED', d.gold],
+        ['hourglass', 'TIME', d.time],
+      ] as [string, string, string][],
+      isz = (n: string) => PX.iconSize(n),
+      stat = (
+        s: (typeof stats)[number],
+        x: number,
+        y: number,
+        w: number,
+        sc: number,
+        rh: number,
+      ) => {
+        const is = sc >= 3 ? 3 : 2,
+          iw = 9 * is,
+          ty = y + Math.round((rh - 7 * sc) / 2)
+        icon(
+          s[0],
+          x + Math.round((iw - (isz(s[0])[0] ?? 0) * is) / 2),
+          y + Math.round((rh - (isz(s[0])[1] ?? 0) * is) / 2),
+          is,
+        )
+        const lx = x + iw + 10,
+          vw = mw(s[2], sc)
+        T(s[1], lx, ty, sc, tx)
+        T(s[2], x + w, ty, sc, amber, { align: 'r' })
+        dots(lx + mw(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
+      },
+      statW = (sc: number) =>
+        9 * (sc >= 3 ? 3 : 2) +
+        10 +
+        Math.max(...stats.map((s) => mw(s[1], sc) + 12 * sc + mw(s[2], sc))),
+      bar = (mid: number, y: number, bw: number, gap: number, bhh: number) => {
+        const total = 10 * bw + 9 * gap
+        for (let i = 0; i < 10; i++)
+          fill(
+            Math.round(mid - total / 2 + i * (bw + gap)),
+            y,
+            bw,
+            bhh,
+            i < d.blocks ? amber : colr.bd!,
+          )
+      },
+      nextLine = (mid: number, y: number, sc: number) => {
+        const str = 'NEXT: ' + d.next,
+          sc2 = fit(str, sc, aw - 32 - 40),
+          w = mw(str, sc2) + 9 * sc2 + 8,
+          x = Math.round(mid - w / 2)
+        icon('banner', x, y + Math.round((7 * sc2 - 10 * sc2) / 2), sc2)
+        T(str, x + 9 * sc2 + 8, y, sc2, tx)
+      },
+      countdown = (mid: number, y: number, sc: number, bw: number, gap: number) => {
+        const str = 'AI STARTS IN ' + d.left,
+          w = mw(str, sc) + 9 * sc + 8,
+          x = Math.round(mid - w / 2)
+        icon('helm', x, y + Math.round((7 * sc - 8 * sc) / 2), sc)
+        T(str, x + 9 * sc + 8, y, sc, amber)
+        bar(mid, y + 7 * sc + 10, bw, gap, 8)
+      },
+      startBtn = (x: number, y: number, w: number) =>
+        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN)),
+      fsFor = (sc: number, stack: boolean) =>
+        Math.max(2, Math.round(stack ? sc * 0.9 : (7 * sc) / 9)),
+      titleSc = (strs: string[], cap: number, stack: boolean, gap: number, avail: number) => {
+        const wide = Math.max(...strs.map((x) => mw(x, 1)))
+        let sc = cap
+        while (sc > 2 && wide * sc + 2 * (8 * fsFor(sc, stack) + gap) > avail) sc--
+        return sc
+      },
+      titleFlames = (
+        str: string,
+        y: number,
+        sc: number,
+        block: number,
+        stack: boolean,
+        gap: number,
+        mid: number,
+      ) => {
+        const fs = fsFor(sc, stack)
+        flames(mw(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
+      }
+    if (land) {
+      const bw = 170,
+        LW = aw - 32 - bw - 28,
+        gl = Math.round(cx - (aw - 32) / 2),
+        lmid = gl + LW / 2
+      let sc = 2
+      while (sc > 1 && 2 * statW(sc) + 36 > LW) sc--
+      const cw = Math.min(statW(sc), Math.floor((LW - 36) / 2)),
+        rh = 9 * (sc >= 3 ? 3 : 2) + 6,
+        tsc = titleSc(['BATTLEFIELD CLEARED'], 4, false, 10, LW),
+        tail = d.ai ? 7 * 2 + 10 + 8 : 14,
+        wideTotal = 7 * tsc + 20 + 14 + 22 + 2 * rh + 16 + 26 + 14 + 20 + tail,
+        roomy = wideTotal <= ah - 24,
+        gT = roomy ? 20 : 12,
+        gN = roomy ? 22 : 14,
+        gR = roomy ? 16 : 10,
+        gS = roomy ? 26 : 16,
+        gC = roomy ? 20 : 12,
+        total = 7 * tsc + gT + 14 + gN + 2 * rh + gR + gS + 14 + gC + tail,
+        y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
+      let y = y0
+      T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
+      titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 10, lmid)
+      y += 7 * tsc + gT
+      T(d.name, lmid, y, 2, amber, { align: 'c' })
+      y += 14 + gN
+      const sy = y
+      stats.forEach((s, i) =>
+        stat(
+          s,
+          Math.round(lmid - cw - 18 + (i % 2) * (cw + 36)),
+          sy + Math.floor(i / 2) * (rh + gR),
+          cw,
+          sc,
+          rh,
+        ),
+      )
+      y += 2 * rh + gR + gS
+      nextLine(lmid, y, 2)
+      y += 14 + gC
+      if (d.ai) countdown(lmid, y, 2, 14, 4)
+      else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid, true)
+      startBtn(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw)
+      return
+    }
+    const build = (tier: number) => {
+      const small = tier > 1,
+        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+        sc = small || phone ? 2 : 3,
+        rh = 9 * (sc >= 3 ? 3 : 2) + (tier === 0 ? (phone ? 16 : 24) : phone ? 12 : 18),
+        rw = Math.min(520, aw - 32),
+        bw = phone ? Math.round(aw - 32) : 220,
+        ps = phone ? 2 : 3,
+        parts: [number, number, (y: number) => void][] = []
+      let tsc = 0
+      if (phone) {
+        tsc = titleSc(['BATTLEFIELD', 'CLEARED'], 8, true, 8, aw - 24)
+        parts.push([
+          7 * tsc,
+          G(14, 14),
+          (y) => {
+            heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)
+            titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14, 14), true, 8, cx)
+          },
+        ])
+        parts.push([7 * tsc, G(40, 22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
+      } else {
+        tsc = titleSc(['BATTLEFIELD CLEARED'], small ? 5 : 8, false, 14, aw - 24)
+        parts.push([
+          7 * tsc,
+          G(36, 20),
+          (y) => {
+            heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)
+            titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
+          },
+        ])
+      }
+      parts.push([
+        7 * 3,
+        G(phone ? 50 : 52, phone ? 28 : 30),
+        (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
+      ])
+      const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
+      parts.push([
+        4 * rh,
+        G(phone ? 52 : 50, phone ? 30 : 28),
+        (y) => stats.forEach((s, i) => stat(s, Math.round(cx - rw / 2), y + i * rh, rw, rsc, rh)),
+      ])
+      parts.push([7 * ps, G(phone ? 44 : 40, phone ? 26 : 24), (y) => nextLine(cx, y, ps)])
+      if (d.ai)
+        parts.push([
+          7 * ps + 10 + 8,
+          G(phone ? 38 : 36, phone ? 22 : 20),
+          (y) => countdown(cx, y, ps, phone ? 16 : 20, 4),
+        ])
+      else
+        parts.push([
+          7 * ps,
+          G(phone ? 38 : 36, phone ? 22 : 20),
+          (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps, cx, true),
+        ])
+      parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
+      return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+    }
+    let plan = build(0)
+    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
+    let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
+    for (const [hh, gap, f] of plan.parts) {
+      f(y)
+      y += hh + gap
+    }
+  }
+
+  if (scr) {
+    if (h.cleared) drawCleared(h.cleared)
+    else drawStart()
+    rects.push(backdrop)
+    return rects
+  }
 
   const sharing = mode === 'share',
     entry = mode === 'entry' || sharing,
@@ -432,14 +804,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
       T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
     } else if (overActive && !entry && !compact && blinkOn()) {
-      const sc = phone ? 2 : 3,
-        t = 'LIGHT THE BEACON',
-        w = mw(t, sc),
-        y = by - (phone ? 26 : 41),
-        fy = y - Math.round(1.5 * sc)
-      T(t, cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
-      icon('flame', cx - w / 2 - 12 - 8 * sc, fy, sc)
-      icon('flame', cx + w / 2 + 12, fy, sc)
+      beacon('LIGHT THE BEACON', by - (phone ? 26 : 41), phone ? 2 : 3)
     }
   }
   const shareButtons = (y: number, hh: number, L: number, R: number) => {
@@ -460,8 +825,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   }
   const resLine = (y: number, str: string, sc: number, col: string) =>
     T(str, cx, y, fit(str, sc, aw - 32), col, { align: 'c' })
-  const gameOver = (y: number, sc: number) =>
-    T('GAME OVER', cx, y, fit('GAME OVER', sc, aw - 24), ember, { align: 'c', shadow: EMBER_D })
+  const gameOver = (y: number, sc: number) => heading('GAME OVER', y, sc, ember, EMBER_D)
 
   const lettersBlock = (
     y: number,
@@ -559,7 +923,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       }
       T(ordinal(r.rank), L + rankR, ty, sc, col, { align: 'r' })
       T(r.name, L + nameX, ty, sc, col)
-      for (let dx = L + dl; dx < R - dr; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, dc)
+      dots(L + dl, R - dr, ty, sc, dc)
       T(String(r.wave), R, ty, sc, col, { align: 'r' })
     })
     const yy = y0 + rows.length * rh + 8
@@ -685,8 +1049,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
             fy = yy + Math.round((7 * hs - 10 * fs) / 2),
             fg = phone ? 8 : 14
           T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
-          icon('flame', cx - w / 2 - fg - 8 * fs, fy, fs)
-          icon('flame', cx + w / 2 + fg, fy, fs)
+          flames(w, fy, fs, fg)
         })
       put(14, phone ? 6 : 8, (yy) => {
         T('RANK', L + rankR, yy, 2, dim, { align: 'r' })

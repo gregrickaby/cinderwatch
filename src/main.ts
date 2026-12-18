@@ -4,7 +4,7 @@ import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './gfx'
 import { R, initRenderer, renderFrame, resizeRenderer } from './post'
 import { BIOME, BIOMES } from './biome'
 import { BH } from './layout'
-import { MAT, buildBoard, initMaterials } from './terrain'
+import { BOARD_STEPS, MAT, buildBoardSteps, initMaterials } from './terrain'
 import { _upv } from './props'
 import {
   FX,
@@ -20,6 +20,7 @@ import {
   updateLights,
   updateTorchLights,
 } from './fx'
+import { createLoader, paintGap } from './loading'
 import { initWeather } from './weather'
 import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
 import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './towers'
@@ -40,12 +41,23 @@ import {
 import { PX } from './pixelfont'
 import { UI } from './ui'
 import { loadBoard } from './leaderboard-hud'
+import type { MusicKind } from './screen-music'
+import {
+  SCREEN,
+  SCREEN_CFG,
+  TOTALS,
+  screenUp,
+  screensOn,
+  showScreen,
+  takeDone,
+  tickScreen,
+} from './screens'
 import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
 import './flora'
 import './bestiary'
-import type { Phase, RGB, TorchCand, Vec3 } from './types'
+import type { Board, Phase, RGB, TorchCand, Vec3 } from './types'
 
 const _cr = new THREE.Vector3(),
   _cu = new THREE.Vector3(),
@@ -187,10 +199,11 @@ function step(rdt: number) {
   if (live) {
     updateWaves(dt)
     aiThink(dt)
-    for (const t of G.towers) if (t.alive) t.update(dt)
-    updateUnits(dt)
+    const hold = screenUp(SCREEN)
+    if (!hold) for (const t of G.towers) if (t.alive) t.update(dt)
+    if (!hold) updateUnits(dt)
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i]!.dead) swapRemove(G.mons, i)
-    updateProjectiles(dt)
+    if (!hold) updateProjectiles(dt)
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
     if (G.phase === 'play') {
@@ -331,7 +344,10 @@ function step(rdt: number) {
   }
 }
 
-let _last = 0,
+let _screenDone = false,
+  _screenWas = false,
+  _readyT = 0,
+  _last = 0,
   _acc = 0,
   _frames = 0,
   _slow = 0,
@@ -345,6 +361,20 @@ function frame(now: number) {
     rdt = Math.min(0.05, Math.max(0.001, raw))
   _last = now
   R.frameDt = rdt
+  const up = screenUp(SCREEN)
+  if (up && !_screenWas) UI.keys.clear()
+  _screenWas = up
+  if (!G.paused && !document.hidden) tickScreen(SCREEN, rdt, !UI.playerActive())
+  if (SCREEN.done !== _screenDone) {
+    _screenDone = SCREEN.done
+    if (_screenDone) AU.sting()
+  }
+  _readyT = AU.ready ? _readyT + rdt : 0
+  AU.screenMusic(
+    SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
+  )
+  AU.screenUpdate()
+  if (SCREEN.kind === 'start') takeDone(SCREEN)
   if (G.paused) {
     updateCamera(rdt)
     UI.update(rdt)
@@ -407,7 +437,25 @@ function frame(now: number) {
   }
 }
 
-function boot() {
+// Measured ms per step, so the bar moves with the real cost.
+const BOARD_WEIGHTS = [20, 31, 15, 12, 1, 18, 1, 11, 10, 12, 2, 1, 5, 6, 26, 24]
+let _B: Board
+let _gen: ReturnType<typeof buildBoardSteps>
+const STEPS: [string, number, () => void][] = [
+  ['renderer', 33, bootRenderer],
+  ['lighting', 1, bootLighting],
+  ['effects', 2, bootEffects],
+  ['models', 22, bootModels],
+  ['interface', 1, bootInterface],
+  ['marker', 1, bootMarker],
+  ...BOARD_STEPS.map((nm, i): [string, number, () => void] => [
+    nm,
+    BOARD_WEIGHTS[i]!,
+    () => bootBoard(i),
+  ]),
+  ['battle', 1, bootBattle],
+]
+function bootRenderer() {
   if (
     (window as Partial<Window>).matchMedia &&
     matchMedia('(pointer: coarse)').matches &&
@@ -422,12 +470,22 @@ function boot() {
   initRenderer()
   initMaterials()
   resizeRenderer()
+}
+function bootLighting() {
   initLights()
+}
+function bootEffects() {
   initFX()
   initWeather()
+}
+function bootModels() {
   initKits()
+}
+function bootInterface() {
   UI.init()
   loadBoard()
+}
+function bootMarker() {
   KIT.marker = new PartBatch(
     (S) => {
       const gold = mulC(COL.gold, 0.85),
@@ -470,6 +528,13 @@ function boot() {
     14,
     { rad: 0.1 },
   )
+}
+function bootBoard(i: number) {
+  if (i === 0) bootSeed()
+  const r = _gen.next()
+  if (r.done) _B = G.B = r.value
+}
+function bootSeed() {
   G.boardSeed = HASH.seed ? +HASH.seed : 1 + Math.floor(Math.random() * 9000)
   G.boardIndex = +(HASH.board || 0)
   G.level = +(HASH.level || 0)
@@ -490,9 +555,11 @@ function boot() {
             ? 0
             : Math.floor(Math.random() * BIOMES.length)) - G.boardIndex
   }
-  const B = (G.B = buildBoard(G.boardSeed++, G.boardIndex++))
-  R.scene.add(B.group)
-  activateBoard(B, true)
+  _gen = buildBoardSteps(G.boardSeed++, G.boardIndex++)
+}
+function bootBattle() {
+  R.scene.add(_B.group)
+  activateBoard(_B, true)
   beginBattle(true)
   window.addEventListener('resize', resizeRenderer)
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120))
@@ -523,6 +590,11 @@ function boot() {
     R,
     CAM,
     UI,
+    screen: SCREEN,
+    totals: TOTALS,
+    get audio() {
+      return AU.screenState()
+    },
     LT,
     FX,
     AI,
@@ -583,22 +655,44 @@ function boot() {
     const c = HASH.cam.split(',').map(Number)
     window.__cw.lock = c
   }
+  SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
+  if (SCREEN_CFG.on) showScreen(SCREEN, 'start')
+}
+const finishBoot = () => {
   const ld = document.getElementById('load')
   if (ld) ld.remove()
   if (HASH.manual) return
   _last = performance.now()
   requestAnimationFrame(frame)
 }
+function loadFailed(e: unknown) {
+  console.error(e)
+  try {
+    createLoader([]).fail('Cinderwatch could not start. It needs a browser with WebGL 2 turned on.')
+  } catch {}
+}
 function start() {
   try {
-    boot()
+    for (const st of STEPS) st[2]()
+    finishBoot()
   } catch (e) {
-    const ld = document.getElementById('load')
-    if (ld)
-      ld.innerHTML =
-        'Cinderwatch could not start.<br><small>It needs a browser with WebGL 2 turned on.</small>'
-    throw e
+    loadFailed(e)
+  }
+}
+async function startLoading() {
+  try {
+    const L = createLoader(STEPS.map((st) => ({ name: st[0], weight: st[1] })))
+    for (let i = 0; i < STEPS.length; i++) {
+      L.begin(i)
+      await paintGap()
+      STEPS[i]![2]()
+    }
+    L.done()
+    await paintGap()
+    finishBoot()
+  } catch (e) {
+    loadFailed(e)
   }
 }
 if (HASH.manual || HASH.ff) start()
-else requestAnimationFrame(() => setTimeout(start, 0))
+else void startLoading()

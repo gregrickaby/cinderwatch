@@ -30,7 +30,7 @@ import {
   setSoupRng,
 } from './gfx'
 import { applyBiomePalette, biomeFor } from './biome'
-import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayout } from './layout'
+import { BH, CELL, CHUNK, NCH, PATH_STEP, ROAD_HALF, genLayoutSteps } from './layout'
 import { buildBridge, buildCave, buildKeep, buildPads, scatterProps } from './props'
 import type {
   Board,
@@ -114,19 +114,30 @@ void main(){
   })
 }
 
-export function buildBoard(seed: number, index: number) {
+export function* buildBoardSteps(seed: number, index: number): Generator<void, Board, void> {
   let lay: Layout | null = null,
     ls = seed
+  let pending = 3
   while (!lay) {
-    lay = genLayout(ls)
+    const g = genLayoutSteps(ls)
+    for (;;) {
+      const r = g.next()
+      if (r.done) {
+        lay = r.value
+        break
+      }
+      if (pending-- > 0) yield
+    }
     ls += 101
   }
+  while (pending-- > 0) yield
   const bio = biomeFor(index),
     RL = bio!.relief
   applyBiomePalette(bio!)
   const rng = makeRng(seed * 9176 + 11)
   setSoupRng(makeRng(seed * 131 + 5))
   const sd = (seed * 53) % 997
+  yield
   const P = lay.pts,
     n = P.length,
     L = lay.L,
@@ -208,6 +219,7 @@ export function buildBoard(seed: number, index: number) {
   }
   const keepY = py[n - 1]
 
+  yield
   const DN = 145,
     DS = 0.25,
     dRoad = new Float32Array(DN * DN),
@@ -263,6 +275,7 @@ export function buildBoard(seed: number, index: number) {
       clamp(Math.round((z + BH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + BH) / DS), 0, DN - 1)
     ]!
 
+  yield
   const pads = lay.pads.map((p) => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, y: 0 }) as Pad)
   for (const p of pads) p.y0 = py[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)]! + 0.05
 
@@ -341,6 +354,7 @@ export function buildBoard(seed: number, index: number) {
     return h + c
   }
 
+  yield
   const chunks: Chunk[] = []
   for (let j = 0; j < NCH; j++)
     for (let i = 0; i < NCH; i++)
@@ -424,6 +438,7 @@ export function buildBoard(seed: number, index: number) {
     ]
   }
   const vtx = (o: number): Vec3 => [VX[o]!, VY[o]!, VZ[o]!]
+  yield
   for (let j = 0; j < NV - 1; j++)
     for (let i = 0; i < NV - 1; i++) {
       const S = chunks[Math.floor(j / CPC) * NCH + Math.floor(i / CPC)]!.soup
@@ -585,6 +600,7 @@ export function buildBoard(seed: number, index: number) {
       lvl = nl!
     }
   }
+  yield
   for (const ch of chunks) {
     const S = ch.soup,
       i0 = ch.i * CPC,
@@ -695,6 +711,7 @@ export function buildBoard(seed: number, index: number) {
     return [x, y, z, c, rough]
   }
   const rows: number[] = []
+  yield
   for (let i = 0; i < n; i += 2) rows.push(i)
   if (rows[rows.length - 1] !== n - 1) rows.push(n - 1)
   const rv = rows.map((i) => OFF.map((_, k) => roadVert(i, k, 0)))
@@ -723,6 +740,7 @@ export function buildBoard(seed: number, index: number) {
           v![4],
         )
     }
+  yield
   for (let q = 0; q < 16; q++) {
     const i = rng.int(20, n - 20)
     if (Math.abs(i - ci0) * PATH_STEP < 4) continue
@@ -1005,6 +1023,7 @@ export function buildBoard(seed: number, index: number) {
     fallAt = { x: e![0]!, y: e![1]!, z: e![2]!, ox, oz, w, ext, v0 }
   }
 
+  yield
   const B = {
     seed,
     index,
@@ -1055,11 +1074,41 @@ export function buildBoard(seed: number, index: number) {
   } as Board
   buildBridge(B)
   buildPads(B)
+  yield
   buildKeep(B)
   buildCave(B)
+  yield
   scatterProps(B)
+  yield
   finalizeBoard(B)
   return B
+}
+
+export const BOARD_STEPS = [
+  'layout',
+  'roads',
+  'streams',
+  'paths',
+  'slopes',
+  'fields',
+  'ponds',
+  'heights',
+  'ground',
+  'cliffs',
+  'roadbed',
+  'details',
+  'bridge',
+  'keep',
+  'props',
+  'finish',
+]
+
+export function buildBoard(seed: number, index: number) {
+  const g = buildBoardSteps(seed, index)
+  for (;;) {
+    const r = g.next()
+    if (r.done) return r.value
+  }
 }
 
 export function pathAt(B: Board, s: number, out: PathOut) {

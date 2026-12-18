@@ -71,21 +71,23 @@
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 24px;
         color: #e8b04a;
-        font:
-          600 20px/1.5 ui-monospace,
-          Menlo,
-          Consolas,
-          monospace;
-        letter-spacing: 0.08em;
+        padding: 24px;
         pointer-events: none;
       }
-      #load small {
-        color: #a79e8a;
-        font-weight: 400;
-        font-size: 13px;
-        letter-spacing: 0.02em;
+      #load canvas {
+        position: static;
+        width: auto;
+        height: auto;
+        image-rendering: pixelated;
+      }
+      #load .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       #safe {
         position: fixed;
@@ -104,7 +106,11 @@
     <canvas id="gl"></canvas>
     <canvas id="hud"></canvas>
     <div id="safe"></div>
-    <div id="load">Cinderwatch<br /><small>Lighting the beacon</small></div>
+    <div id="load">
+      <canvas></canvas>
+      <progress class="vh" max="100" value="0" aria-label="Loading 0 percent"></progress>
+      <div class="vh" role="status" aria-live="polite"></div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

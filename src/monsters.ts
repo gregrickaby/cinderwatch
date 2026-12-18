@@ -24,6 +24,7 @@ import { hitMonster } from './combat'
 import { UI } from './ui'
 import { CAM } from './cam-state'
 import { sfx } from './sfx'
+import { TOTALS, addGold, addSlain } from './screens'
 import type { Footman, MonDef, Monster, PathOut, XYZ } from './types'
 
 export const MON: Record<string, MonDef> = {
@@ -688,6 +689,7 @@ export function removeMonster(m: Monster) {
 
 function dropCoins(x: number, y: number, z: number, bounty: number, n: number) {
   G.gold += bounty
+  addGold(TOTALS, bounty)
   const each = bounty / n
   for (let i = 0; i < n; i++) {
     _tm.compose(
@@ -752,6 +754,7 @@ export function killMonster(m: Monster, kind: string, dx: number, dz: number, to
     return
   }
   G.slain++
+  addSlain(TOTALS)
   G.waveKills++
   const ix = (dx || 0) * 2.2,
     iz = (dz || 0) * 2.2,
@@ -907,6 +910,7 @@ export function killMonster(m: Monster, kind: string, dx: number, dz: number, to
 }
 function finishBoss(m: Monster) {
   G.slain++
+  addSlain(TOTALS)
   G.waveKills++
   shatter((e) => rigMonster(e), m, [0, 2.5, 0], { spread: 3.4, up: 1.5, life: 1.5, hold: 0.25 })
   fxDust(m.x, m.y + 0.2, m.z, 26, 2.4, { speed: 4.5, life: 1.6 })

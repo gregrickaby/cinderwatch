@@ -1569,5 +1569,6 @@ export interface CwApi {
 declare global {
   interface Window {
     __cw: CwApi
+    __load: { pct: number; label: string }
   }
 }
