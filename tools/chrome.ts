@@ -110,12 +110,14 @@ export async function launchChrome(opts: {
   const untrack = trackChrome(proc, profile)
   let gone: Error | null = null
   let exited = false
-  const onGone = (why: string) => () => {
+  proc.on('error', (e) => {
     exited = true
-    gone ??= new Error(why)
-  }
-  proc.on('error', onGone('Chrome did not start'))
-  proc.on('exit', onGone('Chrome exited'))
+    gone ??= e
+  })
+  proc.on('exit', (code, signal) => {
+    exited = true
+    gone ??= new Error('Chrome exited with ' + (signal ? 'signal ' + signal : 'code ' + code))
+  })
   let conn: Connection | undefined
   let ws: WebSocket | undefined
   const stopChrome = async () => {
@@ -194,7 +196,8 @@ export async function launchChrome(opts: {
     conn = connect(sock, opts.onEvent)
   } catch (e) {
     await stopChrome()
-    throw new Error('could not start Chrome at ' + chrome + ' (set CHROME)', { cause: e })
+    const why = e instanceof Error ? e.message : String(e)
+    throw new Error('could not start Chrome at ' + chrome + ' (set CHROME): ' + why, { cause: e })
   }
   const c = conn
   proc.on('exit', () => {

@@ -81,14 +81,18 @@ test('send after close rejects and does not reach the socket', async () => {
   assert.equal(ws.sent.length, 0)
 })
 
-async function noProfileLeft(chrome: string) {
+async function noProfileLeft(chrome: string, reason: RegExp) {
   const saved = process.env.TMPDIR
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-test-'))
   process.env.TMPDIR = tmp
   const t = Date.now()
   try {
-    await assert.rejects(launchChrome({ flags: [], chrome }), (e: Error) =>
-      e.message.startsWith('could not start Chrome at ' + chrome),
+    await assert.rejects(
+      launchChrome({ flags: [], chrome }),
+      (e: Error) =>
+        e.message.startsWith('could not start Chrome at ' + chrome + ' (set CHROME): ') &&
+        reason.test(e.message) &&
+        e.cause instanceof Error,
     )
     assert.ok(Date.now() - t < 5000)
     assert.deepEqual(fs.readdirSync(tmp), [])
@@ -100,7 +104,7 @@ async function noProfileLeft(chrome: string) {
 }
 
 test('launchChrome with a missing binary rejects and leaves no profile', () =>
-  noProfileLeft('/nonexistent/chrome-for-test'))
+  noProfileLeft('/nonexistent/chrome-for-test', /ENOENT/))
 
 test('launchChrome rejects at once when Chrome exits during startup', () =>
-  noProfileLeft('/usr/bin/false'))
+  noProfileLeft('/usr/bin/false', /Chrome exited/))
