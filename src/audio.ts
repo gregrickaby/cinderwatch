@@ -1,3 +1,4 @@
+import stingUrl from './assets/snare-roll.mp3?inline'
 import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
 import {
   CRACKLE_DENSITY,
@@ -14,6 +15,8 @@ import {
   STING_HITS,
   stingRoll,
   stingPending,
+  stingSource,
+  type SampleState,
   type CrackleEvent,
   type CrackleState,
   type MusicKind,
@@ -1411,7 +1414,39 @@ export const AU = (function () {
     }
   }
   let stingAsked = -1,
-    stingCount = 0
+    stingCount = 0,
+    stingSampled = 0,
+    stingBuf: AudioBuffer | null = null,
+    sampleState: SampleState = 'pending'
+  // Decoded off-line at load, so no gesture is needed and Start never waits for it.
+  function loadSample() {
+    const OAC = typeof window !== 'undefined' && window.OfflineAudioContext
+    if (!OAC || typeof fetch !== 'function') {
+      sampleState = 'fallback'
+      return
+    }
+    fetch(stingUrl)
+      .then((r) => r.arrayBuffer())
+      .then((b) => new OAC(1, 44100, 44100).decodeAudioData(b))
+      .then((buf) => {
+        stingBuf = buf
+        sampleState = 'decoded'
+      })
+      .catch(() => {
+        sampleState = 'fallback'
+      })
+  }
+  function playSample(t: number) {
+    const v = voice(0, 1, 0, nSfx),
+      src = ctx.createBufferSource()
+    src.buffer = stingBuf
+    src.connect(v.out)
+    src.start(t)
+    v.last = src
+    finishVoice(v)
+    stingCount++
+    stingSampled++
+  }
   function playSting(t: number) {
     for (const h of [...STING_HITS, ...stingRoll(Math.random)]) {
       const v = voice(0, 1, 0.05, nSfx),
@@ -1456,7 +1491,8 @@ export const AU = (function () {
     if (ctx) sync()
     if (ctx && api.ready) {
       stingAsked = -1
-      playSting(ctx.currentTime + 0.05)
+      if (stingSource(sampleState) === 'sample') playSample(ctx.currentTime + 0.05)
+      else playSting(ctx.currentTime + 0.05)
     } else if (!stingPending(stingAsked, performance.now() / 1000)) stingAsked = -1
   }
   function screenUpdate() {
@@ -1488,9 +1524,13 @@ export const AU = (function () {
       gain: sc ? (sc.fading ? fadeGain(ctx.currentTime, sc.fadeAt, FADE_LEN) : 1) : 0,
       steps: sc ? sc.next : 0,
       sting: stingCount,
+      stingSampled: stingSampled,
+      sample: sampleState,
       crackle: crackleCount,
     }
   }
+
+  loadSample()
 
   function sync() {
     api.ready = !!ctx && ctx.state === 'running'

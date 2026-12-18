@@ -166,6 +166,12 @@ export function stingRoll(rng: () => number): StingHit[] {
   return out
 }
 export const STING_WAIT = 1
+export type SampleState = 'decoded' | 'pending' | 'fallback'
+
+// The recorded sting plays only once decoded; until then, or if decoding failed, the generated one does.
+export function stingSource(sample: SampleState): 'sample' | 'synth' {
+  return sample === 'decoded' ? 'sample' : 'synth'
+}
 export const SONG_LEVEL: Record<MusicKind, number> = { start: 0.375, cleared: 0.25 }
 
 export function stingPending(asked: number, now: number): boolean {

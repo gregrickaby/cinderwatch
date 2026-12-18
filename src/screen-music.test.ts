@@ -15,6 +15,7 @@ import {
   newCrackle,
   stepLen,
   stingPending,
+  stingSource,
   screenAction,
   type CrackleEvent,
 } from './screen-music'
@@ -103,6 +104,14 @@ describe('fadeGain', () => {
   it('cuts at once with no length', () => {
     expect(fadeGain(5.1, 5, 0)).toBe(0)
     expect(fadeGain(4.9, 5, 0)).toBe(1)
+  })
+})
+
+describe('stingSource', () => {
+  it('plays the recording once it is decoded, else the generated sting', () => {
+    expect(stingSource('decoded')).toBe('sample')
+    expect(stingSource('pending')).toBe('synth')
+    expect(stingSource('fallback')).toBe('synth')
   })
 })
 

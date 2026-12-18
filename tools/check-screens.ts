@@ -298,6 +298,10 @@ async function started(a: Api, how: string) {
   a.ck(!s.manual, how + ': Start took command')
   const n = await a.ev<number>('__cw.audio.sting')
   a.ck(n === 1, how + ': start sting played ' + n + ' times')
+  const au = await a.ev<{ ready: boolean; sample: string; stingSampled: number }>('__cw.audio')
+  a.ck(au.ready, how + ': audio not running after Start')
+  a.ck(au.sample === 'decoded', how + ': sting recording is ' + au.sample)
+  a.ck(au.stingSampled === 1, how + ': the recorded sting played ' + au.stingSampled + ' times')
 }
 
 // Paused, a cleared screen under AI command neither counts down nor starts; a key held when it appears stops panning.
