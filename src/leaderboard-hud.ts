@@ -30,6 +30,19 @@ export interface HudDraw {
   over: (x: number, y: number, w: number, h: number) => boolean
   click: () => void
   challenge: string
+  cleared: ClearedInfo | null
+}
+
+export interface ClearedInfo {
+  name: string
+  next: string
+  slain: string
+  lives: string
+  gold: string
+  time: string
+  ai: boolean
+  left: number
+  blocks: number
 }
 
 type Mode = 'none' | 'entry' | 'share' | 'board'
@@ -423,6 +436,9 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     T(str, mid, y, sc, ember, { align: 'c', shadow: EMBER_D })
     flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid)
   }
+  const dots = (x0: number, x1: number, ty: number, sc: number, col: string) => {
+    for (let dx = x0; dx < x1; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, col)
+  }
   const heading = (str: string, y: number, sc: number, col: string, sh: string) =>
     T(str, cx, y, fit(str, sc, aw - 24), col, { align: 'c', shadow: sh })
 
@@ -548,8 +564,168 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     }
   }
 
+  const drawCleared = (d: ClearedInfo) => {
+    const ah = bot - top0,
+      land = aw > ah * 1.25 && ah < 480,
+      sbh = Math.max(phone ? 48 : 40, minU),
+      psc2 = phone || land ? 3 : 2,
+      GOLD_D = '#a8742a',
+      stats = [
+        ['skull', 'MONSTERS SLAIN', d.slain],
+        ['flame', 'LIVES LOST', d.lives],
+        ['coin', 'GOLD EARNED', d.gold],
+        ['hourglass', 'TIME', d.time],
+      ] as [string, string, string][],
+      isz = (n: string) => PX.iconSize(n),
+      stat = (
+        s: (typeof stats)[number],
+        x: number,
+        y: number,
+        w: number,
+        sc: number,
+        rh: number,
+      ) => {
+        const is = sc >= 3 ? 3 : 2,
+          iw = 9 * is,
+          ty = y + Math.round((rh - 7 * sc) / 2)
+        icon(
+          s[0],
+          x + Math.round((iw - (isz(s[0])[0] ?? 0) * is) / 2),
+          y + Math.round((rh - (isz(s[0])[1] ?? 0) * is) / 2),
+          is,
+        )
+        const lx = x + iw + 10,
+          vw = mw(s[2], sc)
+        T(s[1], lx, ty, sc, tx)
+        T(s[2], x + w, ty, sc, amber, { align: 'r' })
+        dots(lx + mw(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
+      },
+      statW = (sc: number) =>
+        9 * (sc >= 3 ? 3 : 2) +
+        10 +
+        Math.max(...stats.map((s) => mw(s[1], sc) + 12 * sc + mw(s[2], sc))),
+      bar = (mid: number, y: number, bw: number, gap: number, bhh: number) => {
+        const total = 10 * bw + 9 * gap
+        for (let i = 0; i < 10; i++)
+          fill(
+            Math.round(mid - total / 2 + i * (bw + gap)),
+            y,
+            bw,
+            bhh,
+            i < d.blocks ? amber : colr.bd!,
+          )
+      },
+      nextLine = (mid: number, y: number, sc: number) => {
+        const str = 'NEXT: ' + d.next,
+          sc2 = fit(str, sc, aw - 32 - 40),
+          w = mw(str, sc2) + 9 * sc2 + 8,
+          x = Math.round(mid - w / 2)
+        icon('banner', x, y + Math.round((7 * sc2 - 10 * sc2) / 2), sc2)
+        T(str, x + 9 * sc2 + 8, y, sc2, tx)
+      },
+      countdown = (mid: number, y: number, sc: number, bw: number, gap: number) => {
+        const str = 'AI STARTS IN ' + d.left,
+          w = mw(str, sc) + 9 * sc + 8,
+          x = Math.round(mid - w / 2)
+        icon('helm', x, y + Math.round((7 * sc - 8 * sc) / 2), sc)
+        T(str, x + 9 * sc + 8, y, sc, amber)
+        bar(mid, y + 7 * sc + 10, bw, gap, 8)
+      },
+      startBtn = (x: number, y: number, w: number) =>
+        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN))
+    if (land) {
+      const bw = 170,
+        LW = aw - 32 - bw - 28,
+        gl = Math.round(cx - (aw - 32) / 2),
+        lmid = gl + LW / 2
+      let sc = 2
+      while (sc > 1 && 2 * statW(sc) + 36 > LW) sc--
+      const cw = Math.min(statW(sc), Math.floor((LW - 36) / 2)),
+        rh = 9 * (sc >= 3 ? 3 : 2) + 6,
+        tsc = fit('BATTLEFIELD CLEARED', 4, aw - 24),
+        total = 7 * tsc + 12 + 14 + 14 + 2 * rh + 10 + 16 + 14 + (d.ai ? 7 * 2 + 10 + 8 : 14),
+        y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
+      let y = y0
+      T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
+      y += 7 * tsc + 12
+      T(d.name, lmid, y, 2, amber, { align: 'c' })
+      y += 14 + 14
+      const sy = y
+      stats.forEach((s, i) =>
+        stat(
+          s,
+          Math.round(lmid - cw - 18 + (i % 2) * (cw + 36)),
+          sy + Math.floor(i / 2) * (rh + 10),
+          cw,
+          sc,
+          rh,
+        ),
+      )
+      y += 2 * rh + 10 + 16
+      nextLine(lmid, y, 2)
+      y += 14 + 12
+      if (d.ai) countdown(lmid, y, 2, 14, 4)
+      else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid)
+      startBtn(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw)
+      return
+    }
+    const build = (tier: number) => {
+      const g = tier ? 0.6 : 1,
+        G = (n: number) => Math.round(n * g),
+        sc = tier || phone ? 2 : 3,
+        rh = 9 * (sc >= 3 ? 3 : 2) + (phone ? 12 : 18),
+        rw = Math.min(520, aw - 32),
+        bw = phone ? Math.round(aw - 32) : 220,
+        ps = phone ? 2 : 3,
+        parts: [number, number, (y: number) => void][] = []
+      let tsc = 0
+      if (phone) {
+        tsc = Math.min(fit('BATTLEFIELD', 8, aw - 24), fit('CLEARED', 8, aw - 24))
+        parts.push([7 * tsc, G(14), (y) => heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)])
+        parts.push([7 * tsc, G(22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
+      } else {
+        tsc = fit('BATTLEFIELD CLEARED', tier ? 5 : 8, aw - 24)
+        parts.push([7 * tsc, G(20), (y) => heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)])
+      }
+      parts.push([
+        7 * 3,
+        G(phone ? 28 : 30),
+        (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
+      ])
+      const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
+      parts.push([
+        4 * rh,
+        G(phone ? 30 : 28),
+        (y) => stats.forEach((s, i) => stat(s, Math.round(cx - rw / 2), y + i * rh, rw, rsc, rh)),
+      ])
+      parts.push([7 * ps, G(phone ? 26 : 24), (y) => nextLine(cx, y, ps)])
+      if (d.ai)
+        parts.push([
+          7 * ps + 10 + 8,
+          G(phone ? 22 : 20),
+          (y) => countdown(cx, y, ps, phone ? 16 : 20, 4),
+        ])
+      else
+        parts.push([
+          7 * ps,
+          G(phone ? 22 : 20),
+          (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps),
+        ])
+      parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
+      return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+    }
+    let plan = build(0)
+    if (plan.total > ah - 8) plan = build(1)
+    let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
+    for (const [hh, gap, f] of plan.parts) {
+      f(y)
+      y += hh + gap
+    }
+  }
+
   if (scr) {
-    drawStart()
+    if (h.cleared) drawCleared(h.cleared)
+    else drawStart()
     rects.push(backdrop)
     return rects
   }
@@ -696,7 +872,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
       }
       T(ordinal(r.rank), L + rankR, ty, sc, col, { align: 'r' })
       T(r.name, L + nameX, ty, sc, col)
-      for (let dx = L + dl; dx < R - dr; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, dc)
+      dots(L + dl, R - dr, ty, sc, dc)
       T(String(r.wave), R, ty, sc, col, { align: 'r' })
     })
     const yy = y0 + rows.length * rh + 8

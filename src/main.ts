@@ -40,7 +40,7 @@ import {
 import { PX } from './pixelfont'
 import { UI } from './ui'
 import { loadBoard } from './leaderboard-hud'
-import { SCREEN, screensOn, showScreen, takeDone, tickScreen } from './screens'
+import { SCREEN, SCREEN_CFG, TOTALS, screensOn, showScreen, takeDone, tickScreen } from './screens'
 import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
@@ -347,7 +347,7 @@ function frame(now: number) {
   _last = now
   R.frameDt = rdt
   tickScreen(SCREEN, rdt, !UI.playerActive())
-  takeDone(SCREEN)
+  if (SCREEN.kind === 'start') takeDone(SCREEN)
   if (G.paused) {
     updateCamera(rdt)
     UI.update(rdt)
@@ -527,6 +527,7 @@ function boot() {
     CAM,
     UI,
     screen: SCREEN,
+    totals: TOTALS,
     LT,
     FX,
     AI,
@@ -587,7 +588,8 @@ function boot() {
     const c = HASH.cam.split(',').map(Number)
     window.__cw.lock = c
   }
-  if (screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)) showScreen(SCREEN, 'start')
+  SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
+  if (SCREEN_CFG.on) showScreen(SCREEN, 'start')
   const ld = document.getElementById('load')
   if (ld) ld.remove()
   if (HASH.manual) return

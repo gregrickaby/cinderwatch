@@ -14,6 +14,8 @@ export function newScreen(): Screen {
 
 export const SCREEN: Screen = newScreen()
 
+export const SCREEN_CFG = { on: false }
+
 export function screensOn(flag: string | undefined, manual: boolean, ff: boolean): boolean {
   if (flag === '1') return true
   if (flag === '0') return false
@@ -67,6 +69,16 @@ export interface Totals {
 
 export function newTotals(): Totals {
   return { slain: 0, livesLost: 0, gold: 0, time: 0 }
+}
+
+export const TOTALS: Totals = newTotals()
+
+export function resetTotals(t: Totals): void {
+  Object.assign(t, newTotals())
+}
+
+export function battlefieldLabel(name: string, n: number): string {
+  return name.toUpperCase() + ' ' + n
 }
 
 export function addSlain(t: Totals): void {

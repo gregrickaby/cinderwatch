@@ -3,6 +3,8 @@ import {
   COUNTDOWN,
   addGold,
   addSlain,
+  battlefieldLabel,
+  resetTotals,
   addTime,
   clock,
   countdownBlocks,
@@ -181,5 +183,21 @@ describe('screensOn', () => {
   it('ignores other values', () => {
     expect(screensOn('x', false, false)).toBe(true)
     expect(screensOn('x', true, false)).toBe(false)
+  })
+})
+
+describe('battlefield totals and labels', () => {
+  it('resets every total for a new battlefield', () => {
+    const t = newTotals()
+    addSlain(t)
+    addGold(t, 50)
+    addTime(t, 12)
+    setLivesLost(t, 20, 15)
+    resetTotals(t)
+    expect(t).toEqual(newTotals())
+  })
+  it('labels a battlefield in capitals with its number', () => {
+    expect(battlefieldLabel('Ashen Pass', 1)).toBe('ASHEN PASS 1')
+    expect(battlefieldLabel('Frostfall', 2)).toBe('FROSTFALL 2')
   })
 })

@@ -13,7 +13,17 @@ import {
   upgradeTower,
 } from './game'
 import { challengeText } from './challenge'
-import { SCREEN, pressStart, screenUp } from './screens'
+import {
+  SCREEN,
+  TOTALS,
+  battlefieldLabel,
+  clock,
+  countdownBlocks,
+  countdownLeft,
+  pressStart,
+  screenUp,
+} from './screens'
+import { biomeFor } from './biome'
 import { PX } from './pixelfont'
 import { AU } from './audio'
 import { CAM } from './cam-state'
@@ -1085,6 +1095,20 @@ export const UI = (() => {
       over,
       click: () => sfx('uiClick', CAM.x, CAM.z, 0.8),
       challenge: CHALLENGE ? challengeText(CHALLENGE).toUpperCase() : '',
+      cleared:
+        screenUp(SCREEN) && SCREEN.kind === 'cleared'
+          ? {
+              name: battlefieldLabel(G.B.bio.name, G.level + 1),
+              next: battlefieldLabel(biomeFor(G.boardIndex!)!.name, G.level + 2),
+              slain: '' + TOTALS.slain,
+              lives: TOTALS.livesLost + ' / ' + G.maxLives,
+              gold: '' + TOTALS.gold,
+              time: clock(TOTALS.time),
+              ai: !U.playerActive(),
+              left: countdownLeft(SCREEN),
+              blocks: countdownBlocks(SCREEN),
+            }
+          : null,
     }
     if (overScreenUp()) {
       c.clearRect(0, 0, W, H)

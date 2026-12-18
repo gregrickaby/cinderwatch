@@ -21,7 +21,18 @@ import {
 } from './waves'
 import { UI } from './ui'
 import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
-import { SCREEN, screenUp } from './screens'
+import {
+  SCREEN,
+  SCREEN_CFG,
+  TOTALS,
+  addGold,
+  addTime,
+  resetTotals,
+  screenUp,
+  setLivesLost,
+  showScreen,
+  takeDone,
+} from './screens'
 import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
@@ -66,6 +77,7 @@ export function updateWaves(dt: number) {
     }
   }
   if (G.phase !== 'play' || screenUp(SCREEN)) return
+  addTime(TOTALS, dt)
   if (G.spawning) {
     G.waveT += dt
     while (G.queue.length && G.queue[0]!.t <= G.waveT) {
@@ -106,7 +118,9 @@ export function updateWaves(dt: number) {
 }
 export function callWaveEarly() {
   if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > 0.4) {
-    G.gold += Math.round(G.nextIn * 3)
+    const bonus = Math.round(G.nextIn * 3)
+    G.gold += bonus
+    addGold(TOTALS, bonus)
     G.nextIn = 0.05
     return true
   }
@@ -424,6 +438,7 @@ export function beginBattle(first: boolean) {
   G.press = lerp(G.press, 1, 0.5)
   UI.goldShown = G.gold
   G.k = 0
+  resetTotals(TOTALS)
   G.leaks = 0
   G.leakTypes = {}
   G.spawning = false
@@ -461,7 +476,14 @@ export function updatePhase(dt: number) {
   }
   for (let i = 1; i < B.flames!.length; i++) B.flames![i]!.on = LT.beaconOn
   if (G.phase === 'clear') {
-    if (t > 2.6) setPhase('crumble')
+    if (!SCREEN_CFG.on) {
+      if (t > 2.6) setPhase('crumble')
+    } else if (t > 3.2) {
+      if (SCREEN.kind === 'none') {
+        setLivesLost(TOTALS, G.maxLives, G.lives)
+        showScreen(SCREEN, 'cleared')
+      } else if (SCREEN.kind === 'cleared' && takeDone(SCREEN)) setPhase('crumble')
+    }
   } else if (G.phase === 'defeat') {
     for (const tw of G.towers) {
       tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * 0.15, dt)
