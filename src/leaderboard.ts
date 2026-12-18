@@ -1,7 +1,42 @@
 export const NAME_LENGTH = 3
 export const WAVE_CAP = 500
-export const BLOCKED: readonly string[] = ['ASS', 'CUM', 'FAG', 'SEX', 'TIT']
+export const BLOCKED: readonly string[] = [
+  'ASS',
+  'AZZ',
+  'CNT',
+  'COC',
+  'COK',
+  'CUM',
+  'CUN',
+  'DIC',
+  'DIK',
+  'DIX',
+  'FAG',
+  'FAP',
+  'FCK',
+  'FUC',
+  'FUK',
+  'FUQ',
+  'HOE',
+  'JAP',
+  'JIZ',
+  'KKK',
+  'KMS',
+  'KNT',
+  'KOK',
+  'KUM',
+  'KYS',
+  'NGR',
+  'NIG',
+  'SEX',
+  'SHT',
+  'TIT',
+  'VAG',
+  'WTF',
+  'XXX',
+]
 export const TOP_N = 10
+export const FETCH_TIMEOUT_MS = 3000
 export const LEADERBOARD_URL = 'https://cinderwatch-scores.wiregrass-websites-llc.workers.dev'
 
 export interface Entry {
@@ -60,12 +95,16 @@ export async function fetchBoard(
   base: string = LEADERBOARD_URL,
 ): Promise<Entry[] | null> {
   if (!base) return null
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS)
   try {
-    const res = await fetchFn(`${base}/scores`)
+    const res = await fetchFn(`${base}/scores`, { signal: ac.signal })
     if (!res.ok) return null
     return parseScores(await res.json())
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

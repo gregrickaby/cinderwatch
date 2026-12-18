@@ -1,6 +1,45 @@
-export const BLOCKED = ['ASS', 'CUM', 'FAG', 'SEX', 'TIT']
+export const BLOCKED = [
+  'ASS',
+  'AZZ',
+  'CNT',
+  'COC',
+  'COK',
+  'CUM',
+  'CUN',
+  'DIC',
+  'DIK',
+  'DIX',
+  'FAG',
+  'FAP',
+  'FCK',
+  'FUC',
+  'FUK',
+  'FUQ',
+  'HOE',
+  'JAP',
+  'JIZ',
+  'KKK',
+  'KMS',
+  'KNT',
+  'KOK',
+  'KUM',
+  'KYS',
+  'NGR',
+  'NIG',
+  'SEX',
+  'SHT',
+  'TIT',
+  'VAG',
+  'WTF',
+  'XXX',
+]
 
-const ORIGINS = ['https://gregrickaby.github.io', 'http://localhost:5173']
+const ORIGINS = [
+  'https://gregrickaby.github.io',
+  'http://localhost:5173',
+  'https://appassets.androidplatform.net',
+  'cinderwatch://app',
+]
 const MAX_BODY = 200
 
 function headers(request, extra = {}) {
@@ -44,6 +83,11 @@ async function post(request, env) {
   const { success } = await env.POST_LIMIT.limit({ key: ip })
   if (!success) return json(request, 429, { error: 'Too many tries. Wait a minute.' })
 
+  const type = request.headers.get('Content-Type') ?? ''
+  if (!type.toLowerCase().startsWith('application/json')) {
+    return json(request, 415, { error: 'Send JSON.' })
+  }
+
   const data = await readBody(request)
   if (!data) return json(request, 400, { error: 'Bad request.' })
 
@@ -59,6 +103,9 @@ async function post(request, env) {
   await env.DB.prepare('INSERT INTO scores (name, wave, created_at) VALUES (?, ?, ?)')
     .bind(name, wave, Math.floor(Date.now() / 1000))
     .run()
+  await env.DB.prepare(
+    'DELETE FROM scores WHERE id NOT IN (SELECT id FROM scores ORDER BY wave DESC, id ASC LIMIT 10)',
+  ).run()
   return json(request, 200, await board(env))
 }
 

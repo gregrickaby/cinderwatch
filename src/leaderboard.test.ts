@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BLOCKED,
+  FETCH_TIMEOUT_MS,
   LEADERBOARD_URL,
   TOP_N,
   WAVE_CAP,
@@ -47,8 +48,15 @@ describe('validateName', () => {
     expect(validateName('abc')).toEqual({ ok: true, name: 'ABC' })
   })
 
-  it('lists 5 blocked names', () => {
-    expect(BLOCKED).toHaveLength(5)
+  it('lists 33 blocked names', () => {
+    expect(BLOCKED).toHaveLength(33)
+  })
+
+  it('rejects kkk in lowercase', () => {
+    expect(validateName('kkk')).toEqual({
+      ok: false,
+      reason: 'That name is not allowed.',
+    })
   })
 
   for (const word of BLOCKED) {
@@ -207,7 +215,9 @@ describe('fetchBoard', () => {
       }),
     )
     expect(await fetchBoard(fetchFn, base)).toEqual([{ name: 'ABC', wave: 3 }])
-    expect(fetchFn).toHaveBeenCalledWith(`${base}/scores`)
+    expect(fetchFn).toHaveBeenCalledWith(`${base}/scores`, {
+      signal: expect.any(AbortSignal),
+    })
   })
 
   it('returns null on a 500', async () => {
@@ -226,6 +236,36 @@ describe('fetchBoard', () => {
     const fetchFn = vi.fn<typeof fetch>()
     fetchFn.mockResolvedValue(new Response('not json', { status: 200 }))
     expect(await fetchBoard(fetchFn, base)).toBeNull()
+  })
+  describe('without AbortSignal.timeout', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
+
+    it('still returns the board on 200', async () => {
+      vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+        throw new TypeError('missing')
+      })
+      const fetchFn = vi.fn<typeof fetch>()
+      fetchFn.mockResolvedValue(
+        new Response(JSON.stringify({ scores: [{ name: 'abc', wave: 3 }] }), { status: 200 }),
+      )
+      expect(await fetchBoard(fetchFn, base)).toEqual([{ name: 'ABC', wave: 3 }])
+    })
+
+    it('aborts and returns null after the timeout', async () => {
+      vi.useFakeTimers()
+      const fetchFn = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+          }),
+      )
+      const result = fetchBoard(fetchFn, base)
+      await vi.advanceTimersByTimeAsync(FETCH_TIMEOUT_MS)
+      expect(await result).toBeNull()
+    })
   })
 })
 

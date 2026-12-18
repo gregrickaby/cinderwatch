@@ -19,6 +19,17 @@ function makeEnv(success = true) {
           if (/^\s*INSERT/i.test(sql)) {
             rows.push({ id: nextId++, name: args[0], wave: args[1], created_at: args[2] })
           }
+          if (/^\s*DELETE/i.test(sql)) {
+            const keep = new Set(
+              [...rows]
+                .sort((a, b) => b.wave - a.wave || a.id - b.id)
+                .slice(0, 10)
+                .map((r) => r.id),
+            )
+            for (let i = rows.length - 1; i >= 0; i--) {
+              if (!keep.has(rows[i].id)) rows.splice(i, 1)
+            }
+          }
           return { success: true }
         },
         async all() {
@@ -41,7 +52,7 @@ function post(env, body, raw = false) {
   return worker.fetch(
     new Request(URL_, {
       method: 'POST',
-      headers: { 'CF-Connecting-IP': '203.0.113.9' },
+      headers: { 'CF-Connecting-IP': '203.0.113.9', 'Content-Type': 'application/json' },
       body: raw ? body : JSON.stringify(body),
     }),
     env,
@@ -65,6 +76,24 @@ test('POST uppercases and stores', async () => {
   assert.deepEqual(Object.keys(env.DB.rows[0]).sort(), ['created_at', 'id', 'name', 'wave'])
 })
 
+test('POST without a JSON content type returns 415 and stores nothing', async () => {
+  for (const type of [null, 'text/plain']) {
+    const env = makeEnv()
+    const headers = { 'CF-Connecting-IP': '203.0.113.9' }
+    if (type) headers['Content-Type'] = type
+    const res = await worker.fetch(
+      new Request(URL_, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'ABC', wave: 5 }),
+      }),
+      env,
+    )
+    assert.equal(res.status, 415)
+    assert.equal(env.DB.rows.length, 0)
+  }
+})
+
 test('bad names return 400', async () => {
   for (const name of ['<b>', 'ABCD', 'AB', 'A1C', 5, null]) {
     const env = makeEnv()
@@ -81,6 +110,25 @@ test('blocked names return 400', async () => {
     assert.equal(res.status, 400)
     assert.deepEqual(await res.json(), { error: 'That name is not allowed.' })
   }
+})
+
+test('POST prunes the table to the top 10', async () => {
+  const env = makeEnv()
+  for (let i = 0; i < 12; i++) {
+    await post(env, { name: 'ABC', wave: i < 2 ? 1 : 10 + i })
+  }
+  assert.equal(env.DB.rows.length, 10)
+  assert.ok(env.DB.rows.every((r) => r.wave >= 12))
+})
+
+test('prune keeps the earlier id on a tie at 10th', async () => {
+  const env = makeEnv()
+  for (let i = 0; i < 9; i++) await post(env, { name: 'ABC', wave: 50 })
+  await post(env, { name: 'AAA', wave: 5 })
+  await post(env, { name: 'BBB', wave: 5 })
+  assert.equal(env.DB.rows.length, 10)
+  assert.ok(env.DB.rows.some((r) => r.name === 'AAA'))
+  assert.ok(!env.DB.rows.some((r) => r.name === 'BBB'))
 })
 
 test('bad waves return 400', async () => {
@@ -145,6 +193,10 @@ test('routing and CORS', async () => {
     env,
   )
   assert.equal(local.headers.get('Access-Control-Allow-Origin'), 'http://localhost:5173')
+  for (const app of ['https://appassets.androidplatform.net', 'cinderwatch://app']) {
+    const res = await worker.fetch(new Request(URL_, { headers: { Origin: app } }), env)
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), app)
+  }
   const other = await worker.fetch(
     new Request(URL_, { headers: { Origin: 'https://evil.test' } }),
     env,

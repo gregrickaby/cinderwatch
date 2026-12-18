@@ -87,14 +87,17 @@ async function save() {
   board = res.board
   formCard.close()
   showBoardPanel(board)
-  const fresh = await fetchBoard()
-  if (fresh) {
-    board = fresh
-    if (panelCard.open) showBoardPanel(board)
-  }
 }
 
-export function showNameEntry(wave: number) {
+let entryRun = 0
+
+export async function showNameEntry(wave: number, stillOver: () => boolean) {
+  const run = ++entryRun
+  if (!board) {
+    board = await fetchBoard()
+    syncTopButton()
+    if (run !== entryRun || !stillOver()) return
+  }
   if (!board || !makesTopTen(board, wave)) return
   formWave = wave
   input.value = ''

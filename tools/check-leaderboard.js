@@ -1,4 +1,4 @@
-// Leaderboard UI check: a defeat opens the name form, bad names are refused with a message, Skip opens the Top 10 panel with the names as text. It never saves a score.
+// Leaderboard UI check: a player's defeat opens the name form and an AI defeat does not, bad names are refused with a message, Skip opens the Top 10 panel with the names as text. It never saves a score.
 // Usage: URL=http://localhost:5173/ node tools/check-leaderboard.js   (prints one line: ok, or what failed)
 const { spawn } = require('child_process')
 const fs = require('fs')
@@ -15,13 +15,15 @@ const BODY = `(async () => {
   const c = __cw, G = c.G, out = {}
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   await wait(1500)
+  const ai = location.hash.includes('ai=1')
+  c.UI.setManual(!ai)
   G.lives = 0
   c.tick(1 / 30, false)
   out.phase = G.phase
-  await wait(200)
   const form = document.querySelector('dialog[aria-label="Save your score"]')
+  for (let i = 0; i < 30 && !(form && form.open); i++) await wait(100)
   out.formOpen = !!form && form.open
-  if (!form) return out
+  if (!form || ai) return out
   const input = form.querySelector('input')
   const button = (label) => [...form.querySelectorAll('button')].find((b) => b.textContent === label)
   const msg = form.querySelector('p[role="status"]')
@@ -119,9 +121,14 @@ async function run(hash, size) {
   for (const [hash, size] of [
     ['desk=1&k=1', '1440,900'],
     ['desk=0&k=1', '390,844'],
+    ['desk=1&k=1&ai=1', '1440,900'],
   ]) {
     const r = await run(hash, size),
       tag = ' (' + hash + ')'
+    if (hash.includes('ai=1')) {
+      if (r.formOpen) fails.push('name form opened on an AI defeat' + tag)
+      continue
+    }
     if (r.phase !== 'defeat') fails.push('defeat did not start, phase was ' + r.phase + tag)
     if (!r.formOpen) fails.push('name form did not open on defeat' + tag)
     if (r.msgBad !== 'Use 3 letters, A to Z.') fails.push('"ab" message was: ' + r.msgBad + tag)
