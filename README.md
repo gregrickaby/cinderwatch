@@ -53,7 +53,7 @@ The built `dist/index.html` opens straight from disk. Only the leaderboard needs
 
 ## Credits
 
-This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo).
+This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo). Niko Keurulainen added the first Android and iOS apps, the fourth tower level and the balance harness.
 
 ## License
 
