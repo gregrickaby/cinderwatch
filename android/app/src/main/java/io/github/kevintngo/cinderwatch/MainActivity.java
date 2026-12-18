@@ -23,7 +23,12 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.util.Collections;
 
 /**
  * Runs the single-file web build of Cinderwatch full screen in a WebView.
@@ -38,6 +43,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int NIGHT = 0xFF020308;
+    private static final int MAX_SHARE = 500;
 
     /** Closes an open build or tower menu and reports whether there was one. */
     private static final String CLOSE_MENU_JS =
@@ -122,11 +128,33 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "cinderShare",
+                    Collections.singleton("https://" + HOST),
+                    (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                        if (!isMainFrame || message.getType() != WebMessageCompat.TYPE_STRING) return;
+                        String text = message.getData();
+                        if (text == null || text.isEmpty() || text.length() > MAX_SHARE) return;
+                        runOnUiThread(() -> share(text));
+                    });
+        }
+
         // Debug builds show the game's frame rate counter.
         boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         web.loadUrl(debuggable ? START_URL + "#fps=1" : START_URL);
         web.requestFocus();
         hideSystemBars();
+    }
+
+    private void share(String text) {
+        if (isFinishing() || isDestroyed()) return;
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(send, null));
+        } catch (ActivityNotFoundException ignored) {
+        }
     }
 
     /** Back closes the open menu first, then sends the app to the background. */

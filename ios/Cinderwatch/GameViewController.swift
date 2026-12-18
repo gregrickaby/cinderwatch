@@ -20,6 +20,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         try { window.webkit.messageHandlers.buzz.postMessage(Array.isArray(p) ? p.length : 1); } catch (e) {}
         return true;
       };
+      window.cinderShare = {
+        postMessage: function (t) {
+          try { window.webkit.messageHandlers.share.postMessage(t); } catch (e) {}
+        }
+      };
       document.addEventListener('DOMContentLoaded', function () {
         var s = document.documentElement.style; s.webkitTouchCallout = 'none'; s.webkitUserSelect = 'none';
       });
@@ -36,6 +41,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
         config.userContentController.add(WeakMessageHandler(self), name: "buzz")
+        config.userContentController.add(WeakMessageHandler(self), name: "share")
         config.userContentController.addUserScript(WKUserScript(source: Self.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         web = WKWebView(frame: .zero, configuration: config)
@@ -75,8 +81,26 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "share" { share(message); return }
         guard message.name == "buzz" else { return }
         haptics.impactOccurred(intensity: (message.body as? Int ?? 1) > 1 ? 1 : 0.6)
+    }
+
+    private func share(_ message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.protocol == Self.scheme,
+              let text = message.body as? String, !text.isEmpty, text.count <= 500
+        else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.presentedViewController == nil else { return }
+            let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = self.view
+                popover.sourceRect = CGRect(x: self.view.bounds.midX, y: self.view.bounds.midY, width: 1, height: 1)
+                popover.permittedArrowDirections = []
+            }
+            self.present(sheet, animated: true)
+        }
     }
 
     // Any outside link opens in Safari instead of replacing the game.

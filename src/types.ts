@@ -1471,6 +1471,10 @@ export interface UIState {
     cursor: number
     msg: string
     sending: boolean
+    shareMsg: string
+    shareBusy: boolean
+    shareButtons: boolean
+    saved: string
     rows: { rank: number; name: string; wave: number }[] | null
   }
   manual: boolean
