@@ -51,7 +51,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
       pend.delete(m.id)
     } else if (m.method === 'Runtime.consoleAPICalled') {
       console.log(
-        '[console.' + m.params!.type + ']',
+        '[console.%s]',
+        m.params!.type,
         m
           .params!.args!.map((a) => (a.value !== undefined ? a.value : a.description))
           .join(' ')
@@ -66,7 +67,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
         d.lineNumber,
       )
     } else if (m.method === 'Log.entryAdded') {
-      console.log('[log.' + m.params!.entry!.level + ']', m.params!.entry!.text.slice(0, 500))
+      console.log('[log.%s]', m.params!.entry!.level, m.params!.entry!.text.slice(0, 500))
     }
   })
   const send = (method: string, params: Record<string, unknown> = {}) =>
