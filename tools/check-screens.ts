@@ -199,7 +199,15 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
         )) === true,
         'totals not zero on load',
       )
-      await sleep(3000)
+      const field = `JSON.stringify([__cw.G.lives, __cw.G.gold, __cw.G.mons.map((m) => [m.s, m.x, m.z])])`
+      await sleep(1000)
+      const f0 = await a.ev<string>(field)
+      a.ck(JSON.parse(f0)[2].length > 0, 'no monsters to watch on load')
+      await sleep(9000)
+      a.ck(
+        (await a.ev<string>(field)) === f0,
+        'monsters, lives or gold moved under the start screen',
+      )
       const s1 = await state(a)
       a.ck(s1.k === 0, 'a wave started under the start screen')
       a.ck(s1.nextIn === s0.nextIn, 'wave timer ran under the start screen')
@@ -217,8 +225,15 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
     }),
     group('click', 'screens=1', {}, async (a) => {
       const r = await a.start()
+      const d0 = await a.ev<string>(`JSON.stringify(__cw.G.mons.map((m) => [m.s, m.x, m.z]))`)
       await a.click(r.x + r.w / 2, r.y + r.h / 2)
       await started(a, 'click')
+      a.ck(
+        (await a.ev<string>(
+          `JSON.stringify(__cw.G.mons.map((m) => [m.s, m.x, m.z]).slice(0, ${JSON.parse(d0).length}))`,
+        )) !== d0,
+        'monsters did not move after Start',
+      )
       await a.ev('__cw.build(0, __cw.TOWER_KINDS[0], 0); 1')
       const g = await a.ev<number>('__cw.totals.gold'),
         gold = await a.ev<number>('__cw.G.gold')

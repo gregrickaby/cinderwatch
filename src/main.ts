@@ -198,10 +198,11 @@ function step(rdt: number) {
   if (live) {
     updateWaves(dt)
     aiThink(dt)
-    for (const t of G.towers) if (t.alive) t.update(dt)
-    if (!screenUp(SCREEN)) updateUnits(dt)
+    const hold = screenUp(SCREEN)
+    if (!hold) for (const t of G.towers) if (t.alive) t.update(dt)
+    if (!hold) updateUnits(dt)
     for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i]!.dead) swapRemove(G.mons, i)
-    updateProjectiles(dt)
+    if (!hold) updateProjectiles(dt)
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
     if (G.phase === 'play') {
