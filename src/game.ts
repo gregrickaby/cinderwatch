@@ -19,6 +19,7 @@ import {
   waveNumber,
 } from './waves'
 import { UI } from './ui'
+import { showNameEntry } from './leaderboard-view'
 import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
@@ -258,6 +259,7 @@ export function setPhase(p: Phase) {
   }
   if (p === 'defeat') {
     UI.banner('The beacon is out', 4.2, true)
+    showNameEntry(waveNumber())
     UI.closeMenu()
     sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2)
     fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, 0.8)

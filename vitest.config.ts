@@ -16,6 +16,7 @@ export default defineConfig({
         'src/economy.ts',
         'src/combat.ts',
         'src/leaderboard.ts',
+        'src/leaderboard-rows.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

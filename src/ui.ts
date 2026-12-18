@@ -10,6 +10,7 @@ import { AU } from './audio'
 import { CAM } from './cam-state'
 import { camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo } from './camera'
 import { sfx } from './sfx'
+import { setTitleVisible } from './leaderboard-view'
 import type {
   Pad,
   PlateOpts,
@@ -1779,6 +1780,7 @@ export const UI = (() => {
       plate(xx, yy, w, LH + pad * 2 - s, { bd: COLR.bdHi })
       text(l, xx + pad, yy + pad - s, COLR.tx)
     }
+    setTitleVisible(U.titleT < 7 && !U.menu)
     if (U.titleT < 7 && !U.menu) {
       const a = sat(Math.min((U.titleT - 0.4) * 1.5, (6.6 - U.titleT) * 1.2))
       if (a > 0) {
