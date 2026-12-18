@@ -1,10 +1,14 @@
+// Opens the game in headless Chrome, runs the steps you give it, and prints console output and errors.
+// Usage: node tools/cdp.ts "seed=4&ff=30" [WIDTH,HEIGHT] wait:2000 shot:name eval:<js> click:x,y ...   (shots land in tools/shots/)
+// It starts its own Vite dev server. PAGE=<full address> opens that page instead and starts no server.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpTarget } from './devtools.ts'
+import { servePage, trackChrome, type Served } from './serve.ts'
 const SP = import.meta.dirname
-const ROOT = path.dirname(import.meta.dirname)
+let srv: Served | undefined
 fs.mkdirSync(path.join(SP, 'shots'), { recursive: true })
 const args = process.argv.slice(2)
 const hash = args.shift()
@@ -29,6 +33,7 @@ const chrome = spawn(
   ],
   { stdio: 'ignore' },
 )
+const untrack = trackChrome(chrome, prof)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 ;(async () => {
   let ws: WebSocket | null = null
@@ -108,10 +113,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
     await sleep(hold)
     await touch('touchEnd', [])
   }
-  await send('Page.navigate', {
-    url: process.env.PAGE || 'file://' + ROOT + '/dist/index.html#' + hash,
-  })
-  await sleep(600)
+  if (!process.env.PAGE) srv = await servePage()
+  await send('Page.navigate', { url: process.env.PAGE || srv!.url + '#' + hash })
+  let ready = false
+  for (let i = 0; i < 80 && !ready; i++) {
+    await sleep(250)
+    const r = await send('Runtime.evaluate', {
+      expression: '!!(window.__cw && __cw.G.B)',
+      returnByValue: true,
+    })
+    ready = r.result?.result.value === true
+  }
+  if (!ready && !process.env.PAGE) throw new Error('the game page did not load at ' + srv!.url)
   for (const op of args) {
     const k = op.slice(0, op.indexOf(':')),
       v = op.slice(op.indexOf(':') + 1)
@@ -256,5 +269,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
   try {
     fs.rmSync(prof, { recursive: true, force: true })
   } catch {}
+  untrack()
+  await srv?.close()
   process.exit(0)
-})()
+})().catch(async (e) => {
+  console.error(e instanceof Error ? e.message : e)
+  await srv?.close()
+  process.exit(1)
+})

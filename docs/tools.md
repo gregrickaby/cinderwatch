@@ -1,10 +1,12 @@
 # Tools
 
-Most scripts in `tools/` drive headless Chrome and load `dist/index.html`, so run `npm run build` first. Set `CHROME` if Chrome is not in the default macOS location, and `FFMPEG` if `ffmpeg` is not on your path.
+Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev server on a free local port and stops it when it finishes, so no build and no `npm run dev` are needed. `URL=<address>` uses a page that is already served instead. Set `CHROME` if Chrome is not in the default macOS location, and `FFMPEG` if `ffmpeg` is not on your path.
 
 ## Checks
 
-Each `tools/check-*.ts` script prints `ok` or what failed. `check-dist.ts` reads the built file without Chrome. `check-leaderboard.ts` and `check-share.ts` need `npm run dev` running instead of a build.
+`npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Run one `qa` at a time: each check picks a random Chrome debugging port, and two runs can attach to the same Chrome and hang.
+
+Each `tools/check-*.ts` script also runs alone and prints `ok` or what failed. `FILE=<built page>` makes `camera`, `costs`, `input`, `level-label`, `progress`, `render` and `upgrade-cue` check that file instead of the dev server. `check-leaderboard.ts` and `check-share.ts` ignore `FILE`. `check-dist.ts` is the only script that needs a build: it reads `dist/index.html` without Chrome.
 
 ## Play and screenshot
 
@@ -12,7 +14,7 @@ Each `tools/check-*.ts` script prints `ok` or what failed. `check-dist.ts` reads
 node tools/cdp.ts "seed=4&ff=30" wait:2000 shot:battle eval:"__cw.G.lives"
 ```
 
-`cdp.ts` runs the game in real time and accepts `wait`, `shot`, `eval`, `click`, `move` and `key` steps. Screenshots go to `tools/shots/`. `PAGE=http://localhost:5173/` loads a running page instead of the built file. With `MOBILE=1` (and `DPR=3` for a phone's pixel density) it emulates a touch screen of the given size and also accepts `tap`, `drag`, `pinch`, `rotate` and `safe` steps:
+`cdp.ts` runs the game in real time and accepts `wait`, `shot`, `eval`, `click`, `move` and `key` steps. Screenshots go to `tools/shots/`. `PAGE=<full address>` loads that page instead and starts no server. With `MOBILE=1` (and `DPR=3` for a phone's pixel density) it emulates a touch screen of the given size and also accepts `tap`, `drag`, `pinch`, `rotate` and `safe` steps:
 
 ```bash
 MOBILE=1 DPR=3 node tools/cdp.ts "seed=4" 390,844 wait:2000 tap:195,500 shot:phone rotate:844,390 shot:phone-wide
@@ -21,10 +23,10 @@ MOBILE=1 DPR=3 node tools/cdp.ts "seed=4" 390,844 wait:2000 tap:195,500 shot:pho
 ## README screenshots
 
 ```bash
-URL=http://localhost:5173/ node tools/shots.ts
+node tools/shots.ts
 ```
 
-`shots.ts` writes `media/screenshot.jpg`, `biomes.jpg`, `game-over.jpg` and `leaderboard.jpg`. It needs `npm run dev` running, Chrome (`CHROME`) and ImageMagick (`MAGICK`, default `magick`). `QUALITY` sets the JPEG quality (default 88) and `BATTLE` the URL flags of the battle shot. The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API.
+`shots.ts` writes `media/screenshot.jpg`, `biomes.jpg`, `game-over.jpg` and `leaderboard.jpg`. It needs Chrome (`CHROME`) and ImageMagick (`MAGICK`, default `magick`). `QUALITY` sets the JPEG quality (default 88) and `BATTLE` the URL flags of the battle shot. The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API.
 
 ## Record video
 
@@ -33,7 +35,7 @@ node tools/record.ts scan 4 200
 node tools/record.ts capture 4 5130-5490,9870-10230 out.mp4
 ```
 
-`record.ts` steps the game at a fixed 1/60 s, so a seed always replays the same way. `scan` logs what happens when, `stills` saves frames, and `capture` writes a video of the given frame ranges with the game's own audio.
+`record.ts` steps the game at a fixed 1/60 s, so a seed always replays the same way. `scan <seed> <seconds>` logs what happens when, `stills` saves frames, and `capture` writes a video of the given frame ranges with the game's own audio.
 
 ## Balance runs
 
@@ -48,7 +50,7 @@ node tools/balance.ts 1-8 60 level=5
 - the damage each tower deals at level 3 and on each level 4 path
 - for every battlefield, the lives lost to regular waves and to the boss, the unspent gold, and the share of towers at level 3 or higher
 
-`B=1` adds a line per battlefield and `V=1` a line per wave. `FILE=other.html` tests another build, and `LCAP=14` splits the later battlefields further. `score-balance.ts baseline.txt run.txt` compares two runs battlefield by battlefield.
+`B=1` adds a line per battlefield and `V=1` a line per wave. `FILE=other.html` tests a built page, `URL=<address>` a page that is already served, and `LCAP=14` splits the later battlefields further. `score-balance.ts baseline.txt run.txt` compares two runs battlefield by battlefield.
 
 On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`.
 
@@ -56,7 +58,7 @@ With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` kee
 
 ## URL flags
 
-Add them after `#`, as in `dist/index.html#seed=4&fps=1`.
+Add them after `#`, as in `http://localhost:5173/#seed=4&fps=1` from `npm run dev`.
 
 | Flag               | Effect                                                                         |
 | ------------------ | ------------------------------------------------------------------------------ |
