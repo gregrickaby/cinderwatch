@@ -44,3 +44,6 @@
 - 2026-12-18 [USER] Leaderboard rows: "prune". The Worker keeps only the top 10 rows.
 - 2026-12-18 [USER] Blocklist: "please create a reasonable blocklist". 33 three-letter words, the same list in the client and the Worker.
 - 2026-12-18 [USER] Leaderboard label: "It should read 'Leaderboard' not top ten. Think classic arcade game".
+- 2026-12-18 [USER] Leaderboard button placement: "Below the plate (Recommended)". The Leaderboard button sits directly under the top-right commander plate and overlaps no other HUD element.
+- 2026-12-18 [USER] Leaderboard rebuild: "Arcade initials (Rec.)". Everything is drawn on the HUD canvas with the pixel font and plates; each of the 3 letters is picked with up/down, no text input and no on-screen keyboard.
+- 2026-12-18 [USER] Player defeat: "It should feel like a classic big box arcade game. The game fades out and you see a \"game over\" and leaderboard screen with an option to play again ya know?" After the death beat the battlefield fades to dark, then a GAME OVER screen shows the result, the initials entry if the run makes the top 10 (then the Leaderboard), and Play again. The run does not restart on its own for a player. AI defeats still restart at 4.4 s with no screen.
