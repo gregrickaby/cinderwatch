@@ -1,20 +1,24 @@
 # Cinderwatch
 
-A 3D tower defense that plays itself until you take over.
+Monsters are marching up the road to put out your beacon. Build towers, stop them, and see how many waves you can last.
 
-A start screen comes first. Press Start and an AI commander defends the keep's beacon for you. Click or tap a round stone pad to take over at any time. Every model and texture, and every sound but the Start sting, is generated in code, and the whole game is one HTML file. The start and cleared screens have their own dark music. It begins at your first click, tap or key press (browsers keep pages silent until then) and fades out when the battlefield starts. Start itself sounds a 1.5 s military snare roll, even as your first gesture. The recording is the one sound not generated in code: it is inlined into the page, and a generated sting plays if it cannot be decoded. Its source is `fronbondi_skegs-perc-military-snare-drum-sound-effect-502886.mp3`, supplied by the project owner, trimmed to its first 1.5 s (`src/assets/snare-roll.mp3`), and used under the Pixabay Content License (no attribution required). `M` mutes it.
+Cinderwatch is a free tower defense game for your browser, phone or tablet. Press Start and a computer commander plays for you. Watch the battle, or tap a stone pad to take over whenever you like.
 
 **[Play it in your browser](https://gregrickaby.github.io/cinderwatch/)** or [watch 20 seconds of gameplay](https://gregrickaby.github.io/cinderwatch/media/gameplay-20s.mp4).
 
+This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch). See [what's changed since the original](https://github.com/gregrickaby/cinderwatch/releases/tag/v1.0.0), or [all releases](https://github.com/gregrickaby/cinderwatch/releases) for what came after.
+
 ![Archer and bombard towers fight a Bone Giant on Ashen Pass, with the beacon tower burning at the top right](media/screenshot.jpg)
 
-## The game
+## How to play
 
-- There are four towers: archer tower, bombard, storm spire and guard post. Each has four levels, and you pick one of two paths at the fourth.
+- Build towers on the round stone pads beside the road. Every monster you kill earns gold for more towers and upgrades.
+- You start with 20 lives. Each monster that reaches the beacon takes at least one, and the game ends when they run out.
+- There are four towers: archer tower, bombard, storm spire and guard post. At the fourth and last level, you choose one of two special versions of each. An archer tower can become a crossbow tower or venom archers.
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
-- Every seventh wave is a boss. After it a cleared screen shows the battlefield's monsters slain, lives lost, gold earned and time. Press Start and the battlefield crumbles, and a new one with a different road rises in the next of five lands. If the AI is in command, the next one starts by itself after 10 seconds.
-- The game has no end. Reach the top 10 and you can put three letters on the shared leaderboard. It stores only those letters and the wave you reached.
-- After a defeat, Share score sends a link with your initials and wave, and Invite sends a plain link to the game. Where the browser has no share sheet, the link is copied. Anyone who opens a challenge link sees the wave to beat, and the game says so when they pass it.
+- Every seventh wave is a boss. Survive it and you move on to a new battlefield with a different road, in the next of five lands.
+- The waves never stop coming. Reach the top 10 and you can put your three initials on the leaderboard that all players share.
+- When you lose, you can send a friend a link that challenges them to beat your wave.
 
 ![The game over screen with the leaderboard and the Play again, Share score and Invite buttons](media/game-over.jpg)
 
@@ -37,31 +41,21 @@ A start screen comes first. Press Start and an AI commander defends the keep's b
 | Pause, speed, mute                     | `P`, `Tab`, `M`                                      | The buttons along the bottom |
 | Share score, invite (game over screen) | `S`, `I`                                             | The buttons on the screen    |
 
-With a gamepad, the stick or D-pad selects a pad, A confirms, B closes, X upgrades and Y calls the next wave. This has not been tested on real hardware.
+You can also play with a gamepad. The stick or D-pad picks a pad, A confirms, B closes, X upgrades and Y calls the next wave. Nobody has tested this with a real gamepad yet.
 
 ## Install it
 
-[Releases](https://github.com/gregrickaby/cinderwatch/releases) have an Android APK and an unsigned iOS app. See [android/README.md](android/README.md) and [ios/README.md](ios/README.md) for how to install or build them.
+You don't have to install anything to play in your browser. If you want the app, download it from [Releases](https://github.com/gregrickaby/cinderwatch/releases):
 
-## Develop
-
-You need the Node version in `.nvmrc`.
-
-```bash
-npm ci
-npm run dev      # play it with hot reload
-npm run check    # types, lint, tests and formatting
-npm run build    # write dist/index.html
-```
-
-The built `dist/index.html` opens straight from disk. Only the leaderboard needs a network connection.
-
-[docs/tools.md](docs/tools.md) covers the browser checks, balance runs, video capture and URL flags.
+- Android: follow the [Android steps](android/README.md). The leaderboard doesn't work in this app.
+- iPhone and iPad: you have to sign the app yourself before it installs. Follow the [iOS steps](ios/README.md).
 
 ## Credits
 
-This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo). Niko Keurulainen added the first Android and iOS apps, the fourth tower level and the balance harness.
+This game was forked from [kevintngo/cinderwatch](https://github.com/kevintngo/cinderwatch), the original Cinderwatch by [kevintngo](https://github.com/kevintngo). Niko Keurulainen added the first Android and iOS apps, the fourth tower level, and the tool that tests how hard the game is.
 
 ## License
 
 [MIT](LICENSE). The build includes [three.js](https://threejs.org), also MIT.
+
+Want to work on the code? Start with [docs/tools.md](docs/tools.md).

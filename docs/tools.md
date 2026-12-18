@@ -2,6 +2,19 @@
 
 Most scripts in `tools/` drive headless Chrome. Each starts its own Vite dev server on a free local port and stops it when it finishes, so no build and no `npm run dev` are needed. `URL=<address>` uses a page that is already served instead. Set `CHROME` if Chrome is not in the default macOS location, and `FFMPEG` if `ffmpeg` is not on your path.
 
+## Develop
+
+You need the Node version in `.nvmrc`.
+
+```bash
+npm ci
+npm run dev      # play it with hot reload
+npm run check    # types, lint, tests and formatting
+npm run build    # write dist/index.html
+```
+
+The built `dist/index.html` opens straight from disk. Only the leaderboard needs a network connection.
+
 ## Checks
 
 `npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the Chrome launcher's tests; `npm test` and `npm run check` don't.
@@ -59,6 +72,12 @@ node tools/balance.ts 1-8 60 level=5
 On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`.
 
 With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land with its usual boss. Other values pair them differently from a real run.
+
+## release.ts
+
+`node tools/release.ts status` prints the last published GitHub release (read with `gh`, so it needs `gh auth login`), the version in `package.json`, and the non-merge commits since that release's tag, grouped as `feat`, `fix` and `other`. It stops with one line if `gh` fails or the tag is missing locally (run `git fetch --tags`).
+
+`node tools/release.ts bump 1.2.0` sets that version in `package.json`, `package-lock.json`, `android/app/build.gradle.kts` and the iOS project file, and adds 1 to the Android `versionCode` and the iOS `CURRENT_PROJECT_VERSION`. It writes nothing if the new version is not plain `x.y.z` and higher than the current one, or if the four files disagree on the current version or build number.
 
 ## URL flags
 
