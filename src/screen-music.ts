@@ -135,21 +135,83 @@ export function due(
   return { events, next: n }
 }
 
+export type StingVoice = 'kick' | 'snare'
+
 export interface StingHit {
   at: number
+  voice: StingVoice
   vel: number
 }
 
+export const STING_STEP = 0.18
 export const STING_HITS: StingHit[] = [
-  { at: 0, vel: 0.55 },
-  { at: 0.35, vel: 0.75 },
-  { at: 0.7, vel: 1.15 },
+  { at: 0, voice: 'kick', vel: 0.75 },
+  { at: STING_STEP, voice: 'kick', vel: 0.85 },
+  { at: 2 * STING_STEP, voice: 'kick', vel: 1.2 },
+  { at: 2 * STING_STEP - 0.03, voice: 'snare', vel: 0.4 },
+  { at: 2 * STING_STEP, voice: 'snare', vel: 1.2 },
 ]
-export const STING_SWELL = { at: 0.2, len: 1.5, note: 38, peak: 0.3 }
-export const STING_BOOM_AT = 0.7
-export const STING_LEN = 2
+export const STING_LEN = 0.7
 export const STING_WAIT = 1
+export const SONG_LEVEL: Record<MusicKind, number> = { start: 0.375, cleared: 0.25 }
 
 export function stingPending(asked: number, now: number): boolean {
   return asked >= 0 && now - asked <= STING_WAIT
+}
+
+export interface CrackleEvent {
+  time: number
+  kind: 'pop' | 'snap'
+  freq: number
+  q: number
+  gain: number
+  pan: number
+  len: number
+}
+
+export interface CrackleState {
+  t: number
+  burstEnd: number
+  nextBurst: number
+}
+
+export const CRACKLE_GAP = 0.12
+export const CRACKLE_DENSITY: Record<MusicKind, number> = { start: 1, cleared: 1.6 }
+
+export function newCrackle(t0: number): CrackleState {
+  return { t: t0, burstEnd: t0, nextBurst: t0 + 0.3 }
+}
+
+// Poisson pops (exponential gaps) inside bursts 0.5 to 1.5 s long, a burst every 1 to 3 s.
+export function crackleEvents(
+  now: number,
+  horizon: number,
+  rng: () => number,
+  density: number,
+  st: CrackleState,
+): CrackleEvent[] {
+  const out: CrackleEvent[] = [],
+    mean = CRACKLE_GAP / density
+  while (st.t < now + horizon) {
+    if (st.t >= st.burstEnd) {
+      st.t = Math.max(st.t, st.nextBurst)
+      st.burstEnd = st.t + 0.5 + rng()
+      st.nextBurst = st.burstEnd + 1 + 2 * rng()
+      if (st.t >= now + horizon) break
+    }
+    if (st.t >= now) {
+      const snap = rng() < 0.05
+      out.push({
+        time: st.t,
+        kind: snap ? 'snap' : 'pop',
+        freq: 2000 + 4000 * rng(),
+        q: 0.7 + 3.3 * rng(),
+        gain: snap ? 0.8 + 0.2 * rng() : 0.2 + 0.6 * rng(),
+        pan: 1.6 * rng() - 0.8,
+        len: snap ? 0.02 + 0.005 * rng() : 0.005 + 0.02 * rng(),
+      })
+    }
+    st.t += -Math.log(1 - rng()) * mean
+  }
+  return out
 }

@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CRACKLE_DENSITY,
+  CRACKLE_GAP,
   FADE_LEN,
   HORIZON,
   SONGS,
-  STING_BOOM_AT,
+  SONG_LEVEL,
   STING_HITS,
   STING_LEN,
-  STING_SWELL,
+  STING_STEP,
+  crackleEvents,
   due,
   fadeGain,
+  newCrackle,
   stepLen,
   stingPending,
+  type CrackleEvent,
 } from './screen-music'
 
 describe('stepLen', () => {
@@ -101,21 +106,115 @@ describe('fadeGain', () => {
 })
 
 describe('sting', () => {
-  it('is three drum hits about 0.35 s apart, the last the biggest', () => {
-    expect(STING_HITS.length).toBe(3)
-    for (let i = 1; i < STING_HITS.length; i++) {
-      expect(STING_HITS[i]!.at - STING_HITS[i - 1]!.at).toBeCloseTo(0.35)
-      expect(STING_HITS[i]!.vel).toBeGreaterThan(STING_HITS[i - 1]!.vel)
+  it('is a steady march: kick, kick, then kick and snare layered and loudest', () => {
+    const kicks = STING_HITS.filter((h) => h.voice === 'kick')
+    expect(kicks.length).toBe(3)
+    for (let i = 1; i < kicks.length; i++) {
+      const gap = kicks[i]!.at - kicks[i - 1]!.at
+      expect(gap).toBeGreaterThanOrEqual(0.16)
+      expect(gap).toBeLessThanOrEqual(0.2)
+      expect(gap).toBeCloseTo(STING_STEP)
+      expect(kicks[i]!.vel).toBeGreaterThan(kicks[i - 1]!.vel)
     }
+    const loud = Math.max(...STING_HITS.map((h) => h.vel)),
+      last = STING_HITS.filter((h) => h.vel === loud)
+    expect(last.map((h) => h.voice).sort()).toEqual(['kick', 'snare'])
+    expect(last[0]!.at).toBe(last[1]!.at)
   })
-  it('fits in two seconds with the boom on the last hit', () => {
-    expect(STING_BOOM_AT).toBe(STING_HITS[2]!.at)
-    expect(STING_SWELL.at + STING_SWELL.len).toBeLessThanOrEqual(STING_LEN)
-    expect(STING_LEN).toBeLessThanOrEqual(2)
+  it('ends with a quick flam before the last snare and stays under 0.8 s', () => {
+    const snares = STING_HITS.filter((h) => h.voice === 'snare'),
+      main = snares[snares.length - 1]!,
+      grace = snares[0]!
+    expect(snares.length).toBe(2)
+    expect(main.at - grace.at).toBeGreaterThan(0.01)
+    expect(main.at - grace.at).toBeLessThan(0.06)
+    expect(grace.vel).toBeLessThan(main.vel)
+    expect(STING_LEN).toBeLessThanOrEqual(0.8)
+    for (const h of STING_HITS) expect(h.at).toBeLessThan(STING_LEN)
+  })
+  it('plays the start song 50% louder than the cleared song', () => {
+    expect(SONG_LEVEL.start / SONG_LEVEL.cleared).toBeCloseTo(1.5)
   })
   it('waits for the context for one second at most', () => {
     expect(stingPending(-1, 0)).toBe(false)
     expect(stingPending(5, 5.5)).toBe(true)
     expect(stingPending(5, 6.5)).toBe(false)
+  })
+})
+
+function seeded(seed: number) {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function run(kind: 'start' | 'cleared', seconds: number, seed = 1): CrackleEvent[] {
+  const rng = seeded(seed),
+    st = newCrackle(0),
+    out: CrackleEvent[] = []
+  for (let now = 0; now < seconds; now += 0.05)
+    out.push(...crackleEvents(now, HORIZON, rng, CRACKLE_DENSITY[kind], st))
+  return out
+}
+
+describe('crackleEvents', () => {
+  it('schedules only events inside the window', () => {
+    const st = newCrackle(10),
+      ev = crackleEvents(10, 3, seeded(2), 1, st)
+    expect(ev.length).toBeGreaterThan(0)
+    for (const e of ev) {
+      expect(e.time).toBeGreaterThanOrEqual(10)
+      expect(e.time).toBeLessThan(13)
+    }
+  })
+  it('averages near the mean gap inside bursts', () => {
+    const ev = run('start', 600),
+      gaps: number[] = []
+    for (let i = 1; i < ev.length; i++) {
+      const g = ev[i]!.time - ev[i - 1]!.time
+      if (g < 0.8) gaps.push(g)
+    }
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length
+    expect(mean).toBeGreaterThan(CRACKLE_GAP * 0.75)
+    expect(mean).toBeLessThan(CRACKLE_GAP * 1.1)
+  })
+  it('clusters pops into bursts with quiet gaps between', () => {
+    const ev = run('start', 120),
+      long = ev.filter((e, i) => i > 0 && e.time - ev[i - 1]!.time > 0.8)
+    expect(long.length).toBeGreaterThan(10)
+    expect(long.length).toBeLessThan(ev.length / 3)
+  })
+  it('never repeats an event across consecutive windows', () => {
+    const ev = run('cleared', 60),
+      seen = new Set(ev.map((e) => e.time))
+    expect(seen.size).toBe(ev.length)
+    for (let i = 1; i < ev.length; i++) expect(ev[i]!.time).toBeGreaterThan(ev[i - 1]!.time)
+  })
+  it('keeps every field in bounds and makes some snaps', () => {
+    const ev = run('start', 300)
+    for (const e of ev) {
+      expect(e.freq).toBeGreaterThanOrEqual(2000)
+      expect(e.freq).toBeLessThanOrEqual(6000)
+      expect(e.q).toBeGreaterThanOrEqual(0.7)
+      expect(e.q).toBeLessThanOrEqual(4)
+      expect(e.gain).toBeGreaterThan(0)
+      expect(e.gain).toBeLessThanOrEqual(1)
+      expect(Math.abs(e.pan)).toBeLessThanOrEqual(0.8)
+      expect(e.len).toBeGreaterThanOrEqual(0.005)
+      expect(e.len).toBeLessThanOrEqual(0.025)
+    }
+    expect(ev.some((e) => e.kind === 'snap')).toBe(true)
+    expect(ev.some((e) => e.kind === 'pop')).toBe(true)
+  })
+  it('is deterministic for a seeded rng', () => {
+    expect(run('start', 30, 7)).toEqual(run('start', 30, 7))
+    expect(run('start', 30, 7)).not.toEqual(run('start', 30, 8))
+  })
+  it('is denser in the cleared song', () => {
+    expect(run('cleared', 300).length).toBeGreaterThan(run('start', 300).length * 1.3)
   })
 })

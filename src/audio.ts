@@ -1,14 +1,18 @@
 import type { AuVoice, Chord, SfxFn, WebkitWin } from './types'
 import {
+  CRACKLE_DENSITY,
+  SONG_LEVEL,
   FADE_LEN,
   HORIZON,
   SONGS,
+  crackleEvents,
   due,
+  newCrackle,
   fadeGain,
-  STING_BOOM_AT,
   STING_HITS,
-  STING_SWELL,
   stingPending,
+  type CrackleEvent,
+  type CrackleState,
   type MusicKind,
   type ScreenEvent,
 } from './screen-music'
@@ -1247,8 +1251,37 @@ export const AU = (function () {
     next: number
     fadeAt: number
     fading: boolean
+    crackle: CrackleState
+    hiss: AudioScheduledSourceNode[]
   }
   let sc: ScreenSong | null = null
+  let crackleCount = 0
+  function scPop(bus: AudioNode, e: CrackleEvent) {
+    const v = voice(e.pan, 1, 0.1, bus)
+    V = v
+    const hp = flt(v.out, 'highpass', e.freq, e.q),
+      env = gn(hp)
+    noi(e.time, e.len, env)
+    ad(env.gain, e.time, (e.kind === 'snap' ? 0.1 : 0.05) * e.gain, 0.0008, e.len)
+    if (e.kind === 'snap') {
+      const th = gn(v.out)
+      osc('sine', 60 + (e.freq - 2000) * 0.015, e.time, 0.04, th)
+      ad(th.gain, e.time, 0.12, 0.002, 0.04)
+    }
+    finishVoice(v)
+  }
+  function scHiss(bus: AudioNode, t: number): AudioScheduledSourceNode[] {
+    V = null
+    const out = gn(bus, 0.012),
+      bp = flt(out, 'bandpass', rr(400, 900), 0.8),
+      lfo = ctx.createOscillator(),
+      depth = gn(out.gain, 0.006),
+      src = noi(t, 3600, bp, bufPink)
+    lfo.frequency.value = rr(0.1, 0.25)
+    lfo.connect(depth)
+    lfo.start(t)
+    return [src, lfo]
+  }
   function scDrone(bus: AudioNode, t: number, m: number, dur: number) {
     const v = voice(0, 1, 0.5, bus)
     V = v
@@ -1333,6 +1366,7 @@ export const AU = (function () {
     try {
       sc.lvl.disconnect()
       sc.rev.disconnect()
+      for (const h of sc.hiss) h.stop()
     } catch {}
     sc = null
   }
@@ -1342,7 +1376,7 @@ export const AU = (function () {
     if (kind) {
       if (sc && !sc.fading && sc.kind === kind) return
       endScreen()
-      const lvl = gn(nMute, 0.25)
+      const lvl = gn(nMute, SONG_LEVEL[kind])
       sc = {
         kind,
         lvl,
@@ -1352,7 +1386,10 @@ export const AU = (function () {
         next: 0,
         fadeAt: 0,
         fading: false,
+        crackle: newCrackle(now + 0.15),
+        hiss: [],
       }
+      sc.hiss = scHiss(sc.bus, now + 0.15)
     } else if (sc && !sc.fading) {
       sc.fading = true
       sc.fadeAt = now
@@ -1366,30 +1403,36 @@ export const AU = (function () {
   let stingAsked = -1,
     stingCount = 0
   function playSting(t: number) {
-    for (const h of STING_HITS) timp(t + h.at, 0.9 * h.vel, nSfx)
-    const bn = gn(nSfx),
-      bo = osc('sine', 48, t + STING_BOOM_AT, 1.6, bn)
-    sw(bo.frequency, t + STING_BOOM_AT, 62, 38, 1.2)
-    ad(bn.gain, t + STING_BOOM_AT, 0.9, 0.01, 1.5)
-    const nz = gn(nSfx),
-      nf = flt(nz, 'lowpass', 220)
-    noi(t + STING_BOOM_AT, 0.25, nf)
-    ad(nz.gain, t + STING_BOOM_AT, 0.5, 0.004, 0.2)
-    const s = STING_SWELL,
-      v = voice(0, 1, 0.7, nSfx)
-    V = v
-    const env = gn(v.out),
-      lp = flt(env, 'lowpass', 260, 0.7),
-      f = mtof(s.note)
-    lp.frequency.setValueAtTime(200, t + s.at)
-    lp.frequency.linearRampToValueAtTime(520, t + s.at + s.len * 0.7)
-    for (const c of [-14, 0, 13])
-      osc('sawtooth', f, t + s.at, s.len + 0.4, gn(lp, 0.12)).detune.value = c
-    osc('sawtooth', f * 1.5, t + s.at, s.len + 0.4, gn(lp, 0.04)).detune.value = 9
-    env.gain.setValueAtTime(0.0001, t + s.at)
-    env.gain.linearRampToValueAtTime(s.peak, t + s.at + s.len * 0.75)
-    env.gain.linearRampToValueAtTime(0.0001, t + s.at + s.len)
-    finishVoice(v)
+    for (const h of STING_HITS) {
+      const v = voice(0, 1, 0.05, nSfx),
+        at = t + h.at
+      V = v
+      if (h.voice === 'kick') {
+        const g = gn(v.out),
+          o = osc('sine', 150, at, 0.35, g)
+        sw(o.frequency, at, 150, 45, 0.08)
+        ad(g.gain, at, 1.0 * h.vel, 0.002, 0.3)
+        const b = gn(v.out)
+        osc('sine', 62, at, 0.4, b)
+        ad(b.gain, at, 0.55 * h.vel, 0.004, 0.35)
+        const c = gn(v.out),
+          cf = flt(c, 'bandpass', 3200, 0.8)
+        noi(at, 0.02, cf)
+        ad(c.gain, at, 0.35 * h.vel, 0.001, 0.012)
+      } else {
+        const g = gn(v.out)
+        osc('triangle', 190, at, 0.14, g)
+        ad(g.gain, at, 0.4 * h.vel, 0.001, 0.07)
+        const n = gn(v.out),
+          nf = flt(n, 'bandpass', 2200, 0.9)
+        noi(at, 0.12, nf)
+        ad(n.gain, at, 0.75 * h.vel, 0.001, 0.09)
+        const r = gn(v.out)
+        osc('square', 1650, at, 0.02, r)
+        ad(r.gain, at, 0.12 * h.vel, 0.0005, 0.012)
+      }
+      finishVoice(v)
+    }
     stingCount++
   }
   function sting() {
@@ -1419,6 +1462,9 @@ export const AU = (function () {
     revTo = sc.rev
     try {
       for (const e of r.events) playScreen(e, sc.bus)
+      const cr = crackleEvents(now, HORIZON, Math.random, CRACKLE_DENSITY[sc.kind], sc.crackle)
+      for (const e of cr) scPop(sc.bus, e)
+      crackleCount += cr.length
     } finally {
       revTo = null
     }
@@ -1430,6 +1476,7 @@ export const AU = (function () {
       gain: sc ? (sc.fading ? fadeGain(ctx.currentTime, sc.fadeAt, FADE_LEN) : 1) : 0,
       steps: sc ? sc.next : 0,
       sting: stingCount,
+      crackle: crackleCount,
     }
   }
 

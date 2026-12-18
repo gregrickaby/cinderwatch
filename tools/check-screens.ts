@@ -24,12 +24,43 @@ interface Opts {
   phone?: boolean
 }
 
+// A page that reloads itself after a lost WebGL context (several Chromes share one GPU) loses its state, so that attempt is thrown away and run once more.
+const SLOTS = 5
+let busy = 0
+const waiting: (() => void)[] = []
+async function slot<T>(f: () => Promise<T>): Promise<T> {
+  if (busy >= SLOTS) await new Promise<void>((r) => waiting.push(r))
+  busy++
+  try {
+    return await f()
+  } finally {
+    busy--
+    waiting.shift()?.()
+  }
+}
+
 async function group(
   name: string,
   hash: string,
   opts: Opts,
   body: (api: Api) => Promise<void>,
 ): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    const r = await slot(() => tryGroup(name, hash, opts, body))
+    if (r.reloaded && attempt < 1) continue
+    fails.push(...r.mine)
+    return
+  }
+}
+
+async function tryGroup(
+  name: string,
+  hash: string,
+  opts: Opts,
+  body: (api: Api) => Promise<void>,
+): Promise<{ mine: string[]; reloaded: boolean }> {
+  const mine: string[] = []
+  let reloaded = false
   const page = await launchChrome({
     flags: GL.concat([
       '--window-size=' + (opts.phone ? '390,844' : '1440,900'),
@@ -113,15 +144,18 @@ async function group(
         throw new Error('no START button on screen')
       },
       ck: (c, m) => {
-        if (!c) fails.push(name + ': ' + m)
+        if (!c) mine.push(name + ': ' + m)
       },
     }
     await body(api)
   } catch (e) {
-    fails.push(name + ': ' + (e instanceof Error ? e.message : String(e)))
+    const msg = e instanceof Error ? e.message : String(e)
+    if (msg.includes('__cw is not defined')) reloaded = true
+    mine.push(name + ': ' + msg)
   } finally {
     await page.close()
   }
+  return { mine, reloaded }
 }
 
 const STATE = `JSON.stringify({ kind: __cw.screen.kind, k: __cw.G.k, nextIn: +__cw.G.nextIn.toFixed(2), manual: __cw.UI.manual, towers: __cw.G.towers.length, phase: __cw.G.phase, cam: [__cw.CAM.zoom, __cw.CAM.mzoom, __cw.CAM.man, __cw.CAM.mx, __cw.CAM.mz] })`
@@ -210,6 +244,7 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
         )) === true,
         'totals not zero on load',
       )
+      const c0 = await a.ev<number>('__cw.audio.crackle')
       const field = `JSON.stringify([__cw.G.lives, __cw.G.gold, __cw.G.mons.map((m) => [m.s, m.x, m.z])])`
       await sleep(1000)
       const f0 = await a.ev<string>(field)
@@ -220,6 +255,11 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
         'monsters, lives or gold moved under the start screen',
       )
       const s1 = await state(a)
+      if (await a.ev<boolean>('__cw.audio.ready'))
+        a.ck(
+          (await a.ev<number>('__cw.audio.crackle')) > c0,
+          'no crackle scheduled while the start song played',
+        )
       a.ck(s1.k === 0, 'a wave started under the start screen')
       a.ck(s1.nextIn === s0.nextIn, 'wave timer ran under the start screen')
       a.ck(s1.towers === 0, 'a tower was built under the start screen')
@@ -245,12 +285,11 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
         )) !== d0,
         'monsters did not move after Start',
       )
-      await a.ev('__cw.build(0, __cw.TOWER_KINDS[0], 0); 1')
-      const g = await a.ev<number>('__cw.totals.gold'),
-        gold = await a.ev<number>('__cw.G.gold')
-      await a.ev('__cw.sellTower(__cw.G.towers[0]); 1')
-      a.ck((await a.ev<number>('__cw.G.gold')) > gold, 'sell paid nothing')
-      a.ck((await a.ev<number>('__cw.totals.gold')) === g, 'a sell raised gold earned')
+      const sold = await a.ev<{ ok: boolean; paid: number; earned: number }>(
+        `(() => { __cw.build(0, __cw.TOWER_KINDS[0], 0); const t = __cw.G.towers[0], g0 = __cw.totals.gold, gold0 = __cw.G.gold; const ok = __cw.sellTower(t); return { ok, paid: __cw.G.gold - gold0, earned: __cw.totals.gold - g0 } })()`,
+      )
+      a.ck(sold.ok && sold.paid > 0, 'sell paid nothing')
+      a.ck(sold.earned === 0, 'a sell raised gold earned by ' + sold.earned)
     }),
     group('enter', 'screens=1', {}, async (a) => {
       await a.key('Enter')
