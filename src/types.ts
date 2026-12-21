@@ -1549,6 +1549,42 @@ export interface AuVoice {
   lastT: number
 }
 
+export interface AudioState {
+  ready: boolean
+  muted: boolean
+}
+
+export interface NoiseBuffers {
+  white: AudioBuffer
+  pink: AudioBuffer
+  brown: AudioBuffer
+}
+
+export interface BedNodes {
+  windG: GainNode
+  gustG: GainNode
+  windLP: BiquadFilterNode[]
+  whG: GainNode
+  whF: BiquadFilterNode
+  fireG: GainNode
+  popBus: GainNode
+  droneG: GainNode
+  droneLP: BiquadFilterNode
+}
+
+export interface MixNodes {
+  mute: GainNode
+  sfx: GainNode
+  amb: GainNode
+  music: GainNode
+  revIn: GainNode
+}
+
+export interface AudioGraph extends MixNodes, NoiseBuffers {
+  ctx: AudioContext
+  bed: BedNodes
+}
+
 export type SfxFn = (d: AudioNode, t: number, p: number) => void
 
 export interface Chord {

@@ -52,7 +52,7 @@ import {
   takeDone,
   tickScreen,
 } from './screens'
-import { AU } from './audio'
+import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
 import './flora'
@@ -332,7 +332,7 @@ function step(rdt: number) {
   endParts()
   endFX()
   UI.update(rdt)
-  if (AU.ready) {
+  if (AU.state.ready) {
     let lit = 0
     for (const t of G.towers) if (t.alive && t.em.on > 0.5 && t.kind !== 'spire') lit++
     AU.setAmbience(
@@ -369,7 +369,7 @@ function frame(now: number) {
     _screenDone = SCREEN.done
     if (_screenDone) AU.sting()
   }
-  _readyT = AU.ready ? _readyT + rdt : 0
+  _readyT = AU.state.ready ? _readyT + rdt : 0
   AU.screenMusic(
     SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
   )

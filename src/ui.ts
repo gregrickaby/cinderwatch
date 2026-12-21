@@ -25,7 +25,7 @@ import {
 } from './screens'
 import { biomeFor } from './biome'
 import { PX } from './pixelfont'
-import { AU } from './audio'
+import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo } from './camera'
 import { sfx } from './sfx'
@@ -425,7 +425,7 @@ export const UI = (() => {
     if (window.visualViewport)
       for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom)
     try {
-      if (localStorage.getItem('cinderwatch.muted') === '1') AU.muted = true
+      if (localStorage.getItem('cinderwatch.muted') === '1') AU.state.muted = true
       G.best = +localStorage.getItem('cinderwatch.best7')! || 0
     } catch {}
     window.addEventListener('keyup', (e) => {
@@ -488,7 +488,7 @@ export const UI = (() => {
       } else if (k === '0') {
         camReset()
       } else if (k === 'm' || k === 'M') {
-        setMute(!AU.muted)
+        setMute(!AU.state.muted)
       } else if (k === '+' || k === '=') {
         camZoomBy(1.4)
       } else if (k === '-' || k === '_') {
@@ -520,7 +520,7 @@ export const UI = (() => {
     sfx('uiClick', CAM.x, CAM.z, 0.6)
   }
   function soundTap() {
-    if (AU.ready && U.sndArmed) setMute(!AU.muted)
+    if (AU.state.ready && U.sndArmed) setMute(!AU.state.muted)
   }
   U.sawMonster = (type) => {
     if (G.seen[type]) return
@@ -627,7 +627,7 @@ export const UI = (() => {
     } else sfx('uiDeny', CAM.x, CAM.z, 0.5)
   }
   function audioGesture() {
-    if (!AU.ready) AU.unlock()
+    if (!AU.state.ready) AU.unlock()
   }
   function touchInput() {
     U.idle = 0
@@ -948,7 +948,7 @@ export const UI = (() => {
       U.s = sc
     }
     U.panning = !!(U.gest && U.gest.mode === 'pan')
-    if (AU.ready && !U.ptrs.size) U.sndArmed = true
+    if (AU.state.ready && !U.ptrs.size) U.sndArmed = true
     if (U.keys.size) {
       let kx = 0,
         ky = 0
@@ -1376,19 +1376,19 @@ export const UI = (() => {
     )
     xl += zb + g3
     {
-      const on = AU.ready && !AU.muted,
+      const on = AU.state.ready && !AU.state.muted,
         icn = on ? 'sound' : 'mute',
         k = Math.max(s, Math.floor(zb / 14)),
         [iw2, ih2] = PX.iconSize(icn),
         lbl = tch ? 'Tap for sound' : 'Click for sound',
         wl = iw2! * s + 3 * s + tw(lbl) + pad * 2
-      const wide = !AU.ready && xl + wl + g3 + rightW + 5 * s + iR <= W
+      const wide = !AU.state.ready && xl + wl + g3 + rightW + 5 * s + iR <= W
       U.soundRect = sq(
         'sound',
         xl,
         wide ? wl : zb,
         soundTap,
-        AU.ready ? (AU.muted ? 'Sound is off (M)' : 'Sound is on (M)') : 'Sound',
+        AU.state.ready ? (AU.state.muted ? 'Sound is off (M)' : 'Sound is on (M)') : 'Sound',
         (x: number, y: number) => {
           if (wide) {
             PX.icon(c, icn, x + pad, y + Math.round((zb - ih2! * s) / 2), s, 0.85)
@@ -1400,10 +1400,10 @@ export const UI = (() => {
               x + Math.round((zb - iw2! * k) / 2),
               y + Math.round((zb - ih2! * k) / 2),
               k,
-              AU.ready ? 1 : 0.8,
+              AU.state.ready ? 1 : 0.8,
             )
         },
-        !AU.ready,
+        !AU.state.ready,
       )
       xl += (wide ? wl : zb) + g3
     }
