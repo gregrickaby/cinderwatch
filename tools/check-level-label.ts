@@ -11,11 +11,11 @@ const GL =
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, out = { phase: null, world: [], menu: {}, w: UI.ctx.canvas.width, h: UI.ctx.canvas.height };
   UI.setManual(true); G.B.pads.forEach(p => { if (p.tower) p.tower.sell(); }); G.towers.length = 0; c.build(0, 'archer', 2); c.build(1, 'archer', 0); c.tick(1 / 30, false); out.phase = G.phase;
-  const orig = c.PX.text, oicon = c.PX.icon, seen = [], pos = {}; c.PX.text = function (ctx, str, x) { seen.push(String(str)); return orig.apply(this, arguments); };
-  c.PX.icon = function (ctx, name, x) { if (/^star/.test(name) && pos.star0 === undefined) pos.star0 = x; return oicon.apply(this, arguments); };
+  const seen = [], icons = [], pos = {}; c.REC.on = { text: str => { seen.push(String(str)); }, icon: (name, x) => { icons.push(name); if (/^star/.test(name) && pos.star0 === undefined) pos.star0 = x; } };
+  c.PX.icon(UI.ctx, 'coin', 0, 0, 1); out.iconSeen = icons.includes('coin');
   UI.menu = null; seen.length = 0; c.tick(1 / 30, false); out.world = seen.filter(x => x.endsWith('/4'));
   for (const [name, i] of [['lvl3', 0], ['lvl1', 1]]) { seen.length = 0; delete pos.star0; const pad = G.B.pads[i]; UI.menu = { pad, tower: pad.tower, t: 1, focus: 0, sel: null, psel: null, sellArm: false }; c.tick(1 / 30, false); out.menu[name] = seen.slice(); out.menu[name + 'Stars'] = pos.star0 !== undefined; }
-  UI.menu = null; c.PX.text = orig; c.PX.icon = oicon; return out; })()`
+  UI.menu = null; c.REC.on = null; return out; })()`
 interface Menu {
   lvl3: string[]
   lvl1: string[]
@@ -27,6 +27,7 @@ interface Out {
   phase: string
   world: string[]
   menu: Menu
+  iconSeen: boolean
 }
 async function run(hash: string, size: string) {
   const page = await launchChrome({
@@ -74,6 +75,8 @@ async function run(hash: string, size: string) {
       fails.push('phase was ' + r.phase + tag)
       continue
     }
+    if (!r.iconSeen)
+      fails.push('icon recorder did not fire, so the star check proves nothing' + tag)
     if (r.world.length)
       fails.push('N/4 drawn over towers with no menu open: ' + r.world.join(',') + tag)
     if (!r.menu.lvl3.includes('Lv 3/4')) fails.push('path menu lacks "Lv 3/4"' + tag)

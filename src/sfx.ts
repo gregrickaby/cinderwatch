@@ -1,10 +1,10 @@
 import { clamp } from './util'
 import { R } from './post'
-import { AU } from './audio'
+import * as AU from './audio'
 import { CAM } from './cam-state'
 
 export function sfx(name: string, x: number, z: number, gain = 1, p = 0) {
-  if (!AU.ready) return
+  if (!AU.state.ready) return
   const dx = x - CAM.x,
     dz = z - CAM.z,
     u = dx * Math.cos(CAM.yaw) - dz * Math.sin(CAM.yaw)

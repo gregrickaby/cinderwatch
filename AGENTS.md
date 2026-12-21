@@ -9,7 +9,8 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 - `worker/` is the leaderboard API, a Cloudflare Worker with a D1 database. No workflow deploys it. Its blocklist must match the one in `src/leaderboard.ts`.
 - `android/` and `ios/` are thin web view apps around `dist/index.html`. The Android app has no internet permission, so it can't reach the leaderboard.
 - `tools/*.ts` are strict TypeScript ES modules that plain `node` runs by stripping the types, so imports need the `.ts` extension. [docs/tools.md](docs/tools.md) covers their usage and the `#key=value` URL flags (`HASH` in `src/util.ts`).
-- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `step`, `tick`).
+- `window.__cw` is the page test API (`G`, `R`, `CAM`, `UI`, `REC`, `step`, `tick`).
+- Modules export functions and typed state objects, never IIFE namespaces ([ADR 0001](docs/adr/0001-modules-not-iife-namespaces.md)).
 
 ## Checks
 

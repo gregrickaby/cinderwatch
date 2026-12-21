@@ -21,7 +21,7 @@ import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatt
 import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './bestiary'
 import { G, type Tower, _ap, _tm, _tq, _ts, _tv } from './towers'
 import { hitMonster } from './combat'
-import { UI } from './ui'
+import * as UI from './ui'
 import { CAM } from './cam-state'
 import { sfx } from './sfx'
 import { TOTALS, addGold, addSlain } from './screens'
@@ -709,7 +709,7 @@ function dropCoins(x: number, y: number, z: number, bounty: number, n: number) {
       { coin: rr(0.5, 0.8), bounce: 0.5 },
     )
     if (d) d.value = each
-    else UI.goldShown += each
+    else UI.state.goldShown += each
   }
 }
 function blastAround(m: Monster, ex: NonNullable<MonDef['explode']>) {
@@ -1947,7 +1947,7 @@ function leak(m: Monster) {
   G.waveLeaks++
   G.leakTypes[m.type] = (G.leakTypes[m.type] || 0) + n
   LT.beaconGutter = 1
-  UI.hurt = 1
+  UI.state.hurt = 1
   if (m.fly) {
     fxSparks(m.x, m.y, m.z, 14, 5, 3, 1.4, 0.4)
     fxSmoke(m.x, m.y, m.z, 0, 1, 0, 1.2, 0.5, 0.8, 0.2, 0.2, 0.2, 0.6)

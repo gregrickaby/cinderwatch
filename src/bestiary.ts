@@ -106,13 +106,12 @@ function golemKit(cap: number) {
   return k
 }
 
-export function initBestiary() {
-  const I = KIT.item,
-    cloth = C(0x3b3048),
+export function initBestiary(I: Kit) {
+  const cloth = C(0x3b3048),
     clothL = C(0x6a4a78),
     wrap = C(0xcdbf9a),
     N = { rad: 0.2, shadow: false }
-  KIT.golem = golemKit(8)
+  const golem = golemKit(8)
   I.hood = new PartBatch(
     (S: Soup) => {
       S.add(gDome(8, 4), { s: [0.2, 0.17, 0.21], p: [0, 0.19, -0.03], c: cloth, l: L_CLOTH })
@@ -309,7 +308,7 @@ export function initBestiary() {
     { rad: 0.1, shadow: false },
   )
 
-  KIT.spider = {
+  const spider: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         const c: RGB = [0.3, 0.27, 0.27],
@@ -339,7 +338,7 @@ export function initBestiary() {
       { rad: 0.05, shadow: false },
     ),
   }
-  KIT.wolf = {
+  const wolf: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         const f: RGB = [0.3, 0.3, 0.33],
@@ -381,7 +380,7 @@ export function initBestiary() {
       { rad: 0.05, shadow: false },
     ),
   }
-  KIT.wraith = {
+  const wraith: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         const c: RGB = [0.2, 0.25, 0.32],
@@ -435,7 +434,7 @@ export function initBestiary() {
       { rad: 0.08, shadow: false },
     ),
   }
-  KIT.garg = {
+  const garg: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         const st: RGB = [0.3, 0.31, 0.35],
@@ -481,7 +480,7 @@ export function initBestiary() {
       { rad: 0.15, shadow: false },
     ),
   }
-  KIT.wisp = {
+  const wisp: Kit = {
     core: new PartBatch(
       (S: Soup) => {
         S.ico(0.07, 0, 0, 0, [0.5, 0.5, 0.5], { d: 1, emis: 0.45, jit: 0 })
@@ -503,7 +502,7 @@ export function initBestiary() {
       40,
       { rad: 0.1, shadow: false },
     )
-  KIT.toad = {
+  const toad: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         S.ico(0.27, 0, 0.17, -0.02, tc, {
@@ -534,6 +533,7 @@ export function initBestiary() {
     legR: toadLeg(1),
     legL: toadLeg(-1),
   }
+  return { golem, spider, wolf, wraith, garg, wisp, toad }
 }
 
 export function rigSpider(e: RigEntity) {

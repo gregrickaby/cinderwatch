@@ -837,9 +837,19 @@ export function buildKeep(B: Board) {
     const a = ((k + 0.5) / 8) * TAU,
       h = rng.range(0.2, 1.3)
     if (rng() < 0.3) continue
-    mas(TG, 0.9, h, 0.4, 2.4 + Math.cos(a) * 1.2, 2.4 + h / 2, -4.2 + Math.sin(a) * 1.2, null!, {
-      r: [0, -a + HPI, 0],
-    })
+    mas(
+      TG,
+      0.9,
+      h,
+      0.4,
+      2.4 + Math.cos(a) * 1.2,
+      2.4 + h / 2,
+      -4.2 + Math.sin(a) * 1.2,
+      undefined,
+      {
+        r: [0, -a + HPI, 0],
+      },
+    )
   }
   const bx = -2.6,
     bz = -0.95,
@@ -853,7 +863,7 @@ export function buildKeep(B: Board) {
   for (let k = 0; k < 8; k++) {
     const a = ((k + 0.5) / 8) * TAU
     if (k === 1) continue
-    mas(TT, 0.6, 0.5, 0.32, bx + Math.cos(a) * 1.6, bh + 0.58, bz + Math.sin(a) * 1.6, null!, {
+    mas(TT, 0.6, 0.5, 0.32, bx + Math.cos(a) * 1.6, bh + 0.58, bz + Math.sin(a) * 1.6, undefined, {
       r: [0, -a + HPI, 0],
     })
   }

@@ -19,7 +19,7 @@ import {
   waveMenu,
   waveNumber,
 } from './waves'
-import { UI } from './ui'
+import * as UI from './ui'
 import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
 import {
   SCREEN,
@@ -70,7 +70,7 @@ function startWave() {
 export function updateWaves(dt: number) {
   if (beatenPending) {
     if (G.phase !== 'play' || !UI.playerActive()) beatenPending = false
-    else if (!UI.msg) {
+    else if (!UI.state.msg) {
       beatenPending = false
       beatenShown = true
       UI.banner(beatenText(CHALLENGE!), 4, false)
@@ -139,7 +139,7 @@ export function buildTower(pad: Pad, kind: string, byPlayer: boolean) {
   const def = TOWER[kind]
   if (pad.tower || G.gold < def!.cost[0]! || G.phase !== 'play') return null
   G.gold -= def!.cost[0]!
-  UI.goldShown = Math.min(UI.goldShown, G.gold)
+  UI.state.goldShown = Math.min(UI.state.goldShown, G.gold)
   const t = new Tower(pad, kind, G.B.pads.indexOf(pad))
   G.towers.push(t)
   UI.ping(pad.x, pad.y, pad.z, byPlayer)
@@ -155,7 +155,7 @@ export function upgradeTower(
   const c = upgradeCost(t, pi)
   if (G.gold < c!) return false
   G.gold -= c!
-  UI.goldShown = Math.min(UI.goldShown, G.gold)
+  UI.state.goldShown = Math.min(UI.state.goldShown, G.gold)
   t.upgrade(pi)
   UI.ping(t.x, t.y, t.z, byPlayer)
   return true
@@ -338,7 +338,7 @@ function startCrumble() {
   G.fields.length = 0
   for (const t of G.towers) {
     t.em.alive = false
-    LT.emitters[t.idx] = null!
+    LT.emitters[t.idx] = null
     removeFlame(t.flame)
     removeFlame(t.flame2)
     t.flame = t.flame2 = null
@@ -380,7 +380,7 @@ function startRise() {
     clearDebris()
     disposeBoard(G.B)
   }
-  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null!
+  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null
   const B = (G.B = buildBoard(G.boardSeed!++, G.boardIndex!++))
   R.scene.add(B.group)
   activateBoard(B, false)
@@ -436,7 +436,7 @@ export function beginBattle(first: boolean) {
   G.bountyMul = 1 + 0.15 * Math.min(G.level, 9) + 0.06 * Math.max(0, G.level - 9)
   G.dmgMul = 1.55 + 0.2 * G.level
   G.press = lerp(G.press, 1, 0.5)
-  UI.goldShown = G.gold
+  UI.state.goldShown = G.gold
   G.k = 0
   resetTotals(TOTALS)
   G.leaks = 0

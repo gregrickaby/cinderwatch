@@ -22,7 +22,7 @@ import {
 } from './fx'
 import { createLoader, paintGap } from './loading'
 import { initWeather } from './weather'
-import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
+import { PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
 import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './towers'
 import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './monsters'
 import {
@@ -38,9 +38,9 @@ import {
   updateWaves,
   upgradeTower,
 } from './game'
-import { PX } from './pixelfont'
-import { UI } from './ui'
-import { loadBoard } from './leaderboard-hud'
+import * as PX from './pixelfont'
+import * as UI from './ui'
+import { lbState, loadBoard } from './leaderboard-hud'
 import type { MusicKind } from './screen-music'
 import {
   SCREEN,
@@ -52,7 +52,7 @@ import {
   takeDone,
   tickScreen,
 } from './screens'
-import { AU } from './audio'
+import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
 import './flora'
@@ -207,7 +207,7 @@ function step(rdt: number) {
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
     if (G.phase === 'play') {
-      const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.manual ? 1.25 : 1)
+      const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.state.manual ? 1.25 : 1)
       for (let i = 0; i < B.pads.length; i++) {
         const p = B.pads[i]
         if (p!.tower) continue
@@ -216,7 +216,7 @@ function step(rdt: number) {
           _mq.setFromAxisAngle(_upv, p!.face + Math.sin(G.t * 1.3 + i * 2.1) * 0.3),
           _ms,
         )
-        KIT.marker.put(_mm, 0, null)
+        marker.put(_mm, 0, null)
         const w = 0.5 + 0.5 * Math.sin(G.t * 2.1 + i * 1.7),
           sz = 3.7 + 0.25 * w,
           a = (0.55 + 0.45 * w) * k0
@@ -332,7 +332,7 @@ function step(rdt: number) {
   endParts()
   endFX()
   UI.update(rdt)
-  if (AU.ready) {
+  if (AU.state.ready) {
     let lit = 0
     for (const t of G.towers) if (t.alive && t.em.on > 0.5 && t.kind !== 'spire') lit++
     AU.setAmbience(
@@ -362,14 +362,14 @@ function frame(now: number) {
   _last = now
   R.frameDt = rdt
   const up = screenUp(SCREEN)
-  if (up && !_screenWas) UI.keys.clear()
+  if (up && !_screenWas) UI.state.keys.clear()
   _screenWas = up
   if (!G.paused && !document.hidden) tickScreen(SCREEN, rdt, !UI.playerActive())
   if (SCREEN.done !== _screenDone) {
     _screenDone = SCREEN.done
     if (_screenDone) AU.sting()
   }
-  _readyT = AU.ready ? _readyT + rdt : 0
+  _readyT = AU.state.ready ? _readyT + rdt : 0
   AU.screenMusic(
     SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
   )
@@ -485,8 +485,9 @@ function bootInterface() {
   UI.init()
   loadBoard()
 }
+let marker: PartBatch
 function bootMarker() {
-  KIT.marker = new PartBatch(
+  marker = new PartBatch(
     (S) => {
       const gold = mulC(COL.gold, 0.85),
         amber = C(0xc9682a)
@@ -589,7 +590,13 @@ function bootBattle() {
     G,
     R,
     CAM,
-    UI,
+    UI: Object.assign(UI.state, {
+      proj: UI.proj,
+      setManual: UI.setManual,
+      banner: UI.banner,
+      closeMenu: UI.closeMenu,
+      lbState,
+    }),
     screen: SCREEN,
     totals: TOTALS,
     get audio() {
@@ -599,6 +606,7 @@ function bootBattle() {
     FX,
     AI,
     PX,
+    REC: PX.REC,
     MON,
     step,
     setPhase,

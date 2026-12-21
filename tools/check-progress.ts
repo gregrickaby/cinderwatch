@@ -9,10 +9,10 @@ const GL =
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, seen = [], ys = [], orig = c.PX.text; c.PX.text = function (ctx, str, x, y) { seen.push(String(str)); ys.push(y); return orig.apply(this, arguments); };
+const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, seen = [], ys = []; c.REC.on = { text: (str, x, y) => { seen.push(String(str)); ys.push(y); } };
   const nameInPanel = () => { const i = seen.findIndex(x => / · Wave /.test(x)), lh = c.PX.LINE * UI.s; return i >= 0 && seen.some((x, j) => x === G.B.bio.name && ys[i] - ys[j] > 0 && ys[i] - ys[j] < 3 * lh); };
   c.tick(1 / 30, false); const texts = seen.slice(), inPanel = nameInPanel(), cv = UI.ctx.canvas, out = { phase: G.phase, name: G.B.bio.name, level: G.level, k: G.k, texts, inPanel, W: cv.width, plates: UI.hud.map(h => [h.id, h.x, h.x + h.w]) };
-  c.setPhase('defeat'); for (let i = 0; i < 400 && G.phase !== 'crumble'; i++) c.step(1 / 30); seen.length = 0; ys.length = 0; c.tick(1 / 30, false); out.crumble = seen.filter(x => / · Wave /.test(x)); out.crumbleName = nameInPanel(); c.PX.text = orig; return out; })()`
+  c.setPhase('defeat'); for (let i = 0; i < 400 && G.phase !== 'crumble'; i++) c.step(1 / 30); seen.length = 0; ys.length = 0; c.tick(1 / 30, false); out.crumble = seen.filter(x => / · Wave /.test(x)); out.crumbleName = nameInPanel(); c.REC.on = null; return out; })()`
 interface Out {
   phase: string
   name: string
