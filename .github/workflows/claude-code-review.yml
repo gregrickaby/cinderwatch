@@ -41,6 +41,7 @@ jobs:
           done
           gh api "$REPO/pulls/$NUMBER/comments" --paginate --jq '.[] | select(.user.login == "claude[bot]" or .author_association == "OWNER") | {id, in_reply_to_id, author: .user.login, path, line, original_line, body}' > review-threads.jsonl
           gh api "$REPO/issues/$NUMBER/comments" --paginate --jq '.[] | select(.user.login == "claude[bot]" or .author_association == "OWNER") | {id, author: .user.login, body}' >> review-threads.jsonl
+          gh api "$REPO/pulls/$NUMBER/reviews" --paginate --jq '.[] | select((.user.login == "claude[bot]" or .author_association == "OWNER") and .body != "") | {id, author: .user.login, state, body}' >> review-threads.jsonl
 
       - name: Run Claude Code Review
         id: claude-review
