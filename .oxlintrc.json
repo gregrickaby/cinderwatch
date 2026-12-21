@@ -21,6 +21,11 @@
   },
   "overrides": [
     {
+      "files": ["src/**/*.ts"],
+      "excludeFiles": ["src/**/*.test.ts"],
+      "rules": { "max-lines-per-function": ["error", { "max": 150 }] }
+    },
+    {
       "files": ["tools/**/*.ts"],
       "env": { "node": true },
       "rules": { "no-console": "off" }
