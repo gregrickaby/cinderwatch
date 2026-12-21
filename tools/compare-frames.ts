@@ -102,6 +102,13 @@ const PRELUDE = `(() => {
     live() { return __cw.G.mons.filter((m) => !m.dead) },
     boss() { return __cw.G.mons.find((m) => m.def.boss && !m.dead && m.vis) },
     frame() { __cw.tick(0.0001, true) },
+    texts() {
+      const out = []
+      __cw.REC.on = { text: (str) => out.push(str) }
+      __cw.tick(0.0001, false)
+      __cw.REC.on = null
+      return out
+    },
     digest() {
       const G = __cw.G, R = __cw.R, geo = new Set()
       let objects = 0, visible = 0
@@ -270,6 +277,16 @@ function menus(view: View): Scene {
 }
 
 function hud(view: View): Scene {
+  const label = view === 'desk' ? 'Reset view' : 'Follow the fight'
+  // The armed tooltip follows a mouse pointer, so touch never draws it.
+  const armed: [string, string][] = [
+    [
+      'armed',
+      `__sc.pointer('pointermove', __cw.R.dw * 0.5, __cw.R.dh * 0.3); __sc.tick(2)
+       window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' })); __sc.tick(2)
+       ${need(`__sc.texts().some((t) => t.endsWith(': click a pad'))`, `'no armed tooltip, armed ' + __cw.UI.armed`)}`,
+    ],
+  ]
   return {
     name: `hud-${view}`,
     view,
@@ -288,6 +305,12 @@ function hud(view: View): Scene {
         `__cw.G.paused = false; __cw.UI.setManual(true); __cw.G.speed = 3; __cw.UI.banner('Wave banner', 4, true); __sc.tick(20)
          const r = __cw.UI.hud.find((q) => q.id === 'zin'); __sc.pointer('pointermove', r.x + r.w / 2, r.y + r.h / 2); __sc.tick(2); return null`,
       ],
+      [
+        'follow',
+        `const bad = __sc.click('zin'); if (bad) return bad; __sc.tick(45)
+         ${need(`__sc.texts().includes('${label}')`, `'no ${label} button'`)}`,
+      ],
+      ...(view === 'desk' ? armed : []),
     ],
   }
 }
