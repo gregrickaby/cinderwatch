@@ -20,6 +20,12 @@ export interface HudDraw {
   s: number
   W: number
   H: number
+  /** pad, LH, g3 and mp are canvas pixels scaled by s. Wr is the right edge of the safe area. */
+  pad: number
+  LH: number
+  Wr: number
+  g3: number
+  mp: number
   safe: number[]
   touch: boolean
   dpr: number

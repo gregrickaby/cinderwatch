@@ -52,10 +52,10 @@ import type {
   SoupOpts,
   Struct,
   Vec3,
+  Rng,
   XZ,
 } from './types'
 
-type Rng = ReturnType<typeof makeRng>
 type Fields = ReturnType<typeof measureFields>
 type Grid = ReturnType<typeof buildGrid>
 

@@ -1081,9 +1081,8 @@ function drawUpgradeCues(c: CanvasRenderingContext2D, s: number, W: number, H: n
       state.cues.push({ idx: t.idx })
     }
 }
-function drawHealthBars(c: CanvasRenderingContext2D, s: number, W: number, H: number) {
-  const pix = Math.max(1, Math.round(R.dh / R.ih)),
-    LH = PX.LINE * s
+function drawHealthBars(c: CanvasRenderingContext2D, W: number, H: number, LH: number) {
+  const pix = Math.max(1, Math.round(R.dh / R.ih))
   for (const b of G.hbars) {
     const p = proj(b.x, b.y, b.z),
       w = (b.boss ? 34 : b.man ? 8 : 9) * pix,
@@ -1110,9 +1109,7 @@ function drawStats(
   hS: number,
   goldPos: { x: number; y: number },
 ) {
-  const { c, s, plate, text } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s
+  const { c, s, plate, text, pad, LH } = hd
   plate(x0, y0, wS, hS, state.hurt > 0 ? { bd: COLR.red } : {})
   state.plates.push({ id: 'stats', x: x0, y: y0, w: wS, h: hS })
   let x = x0 + pad
@@ -1141,9 +1138,7 @@ function drawWavePlate(
   sub: string,
   frac: number,
 ) {
-  const { c, s, W, plate, text, over, touch: tch } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
+  const { c, s, W, plate, text, over, touch: tch, pad, LH } = hd,
     bw = PX.iconSize('banner')[0]! * s
   const hotW = callable && over(xw, yw, wW, hV)
   state.waveRect = callable
@@ -1182,9 +1177,7 @@ function drawCommandPlate(
   ct: string,
   cs: string,
 ) {
-  const { c, s, plate, text, over } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
+  const { c, s, plate, text, over, pad, LH } = hd,
     ic = you ? 'hand' : 'helm',
     icw = PX.iconSize(ic)[0]! * s
   const hotC = over(xc, yc, cW, hW)
@@ -1205,10 +1198,7 @@ function drawWaveAndCommand(
   wS: number,
   hS: number,
 ) {
-  const { s, W, over, touch: tch } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    Wr = W - R.safe[2]
+  const { s, W, over, touch: tch, pad, LH, Wr, g3 } = hd
   const wn = G.B.bio.name,
     wp = progressLabel(),
     callable = G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > 0.4
@@ -1265,7 +1255,6 @@ function drawWaveAndCommand(
     icw = PX.iconSize(ic)[0]! * s,
     cW = Math.max(icw + 3 * s + tw(ct), tw(cs)) + pad * 2 + 2 * s,
     xc = Wr - cW - 5 * s,
-    g3 = 3 * s,
     hCol = hW + (lbSz ? g3 + lbSz.h : 0)
   const xw = Math.round(W / 2 - wW / 2)
   let yc = y0,
@@ -1296,8 +1285,7 @@ function drawTopBar(
   lbSz: ReturnType<typeof buttonSize> | null,
   goldPos: { x: number; y: number },
 ) {
-  const { s } = hd,
-    pad = 5 * s,
+  const { s, pad } = hd,
     [iL, iT] = R.safe
   const stats = [
     ['flame', '' + G.lives, state.hurt > 0 ? COLR.red : COLR.tx],
@@ -1391,10 +1379,7 @@ function fullScreenCorners(c: CanvasRenderingContext2D, zb: number) {
 }
 /** Returns the x after the sound button, which is wide until audio is unlocked. */
 function drawSoundButton(hd: HudDraw, sq: SquareButton, xl: number, zb: number, rightW: number) {
-  const { c, s, W, text, touch: tch } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    g3 = 3 * s,
+  const { c, s, W, text, touch: tch, pad, LH, g3 } = hd,
     iR = R.safe[2]
   const on = AU.state.ready && !AU.state.muted,
     icn = on ? 'sound' : 'mute',
@@ -1438,10 +1423,7 @@ function drawFollowButton(
   xr: number,
   play: boolean,
 ) {
-  const { s, W, plate, text, over } = hd,
-    pad = 5 * s,
-    g3 = 3 * s,
-    Wr = W - R.safe[2]
+  const { s, plate, text, over, pad, g3, Wr } = hd
   let yUp = yB - g3
   if (CAM.man && play) {
     const lbl = isDesktop() ? 'Reset view' : 'Follow the fight',
@@ -1473,21 +1455,10 @@ function drawFollowButton(
 }
 /** Draws the bottom buttons and returns the y above them and their tooltip. */
 function drawButtonRow(hd: HudDraw, yB: number, zb: number, hB: number) {
-  const { c, s, W, plate, text, over, touch: tch } = hd,
-    pad = 5 * s,
-    g3 = 3 * s,
-    [iL, , iR] = R.safe,
-    Wr = W - iR
+  const { c, s, plate, text, over, touch: tch, pad, g3, Wr } = hd,
+    [iL] = R.safe
   let tipB = null as { x: number; tip: string } | null
-  const sq = (
-    id: string,
-    x: number,
-    w: number,
-    fn: () => void,
-    tip: string,
-    icon: (x: number, y: number, hot: boolean) => void,
-    on?: boolean,
-  ) => {
+  const sq: SquareButton = (id, x, w, fn, tip, icon, on) => {
     const r: UiRect = { id, x, y: yB, w, h: zb, fn, hud: true },
       hot = over(x, yB, w, zb),
       down = state.press === id,
@@ -1581,9 +1552,7 @@ function wrap(str: string, maxW: number) {
   return out
 }
 function drawPausedPlate(hd: HudDraw, yUp: number) {
-  const { c, s, W, plate } = hd,
-    pad = 5 * s,
-    g3 = 3 * s
+  const { c, s, W, plate, pad, g3 } = hd
   if (G.paused) {
     const k = s + 1,
       t1 = 'Paused',
@@ -1601,11 +1570,8 @@ function drawMonsterTip(
   yUp: number,
   boxW: number,
 ) {
-  const { c, s, W, plate, text } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    [iL, , iR] = R.safe,
-    Wr = W - iR
+  const { c, s, plate, text, pad, LH, Wr } = hd,
+    [iL] = R.safe
   const d = MON[tipState.type],
     a = sat(Math.min(tipState.t * 4, (5.2 - tipState.t) * 2)),
     head = (d!.boss ? 'Boss: ' : 'New: ') + d!.name,
@@ -1623,11 +1589,8 @@ function drawMonsterTip(
   c.globalAlpha = 1
 }
 function drawControlsHint(hd: HudDraw, yUp: number, boxW: number) {
-  const { c, s, W, plate, text, touch: tch } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    [iL, , iR] = R.safe,
-    Wr = W - iR
+  const { c, s, plate, text, touch: tch, pad, LH, Wr } = hd,
+    [iL] = R.safe
   const first = state.titleT < 16,
     a = tch
       ? sat(
@@ -1700,10 +1663,8 @@ function drawCoins(c: CanvasRenderingContext2D, s: number, goldPos: { x: number;
   }
 }
 function drawBanner(hd: HudDraw, hudEnd: number) {
-  const { c, s, W, H, plate } = hd,
-    pad = 5 * s,
-    [iL, , iR] = R.safe,
-    Wr = W - iR
+  const { c, s, W, H, plate, pad, Wr } = hd,
+    [iL] = R.safe
   if (state.msg) {
     const m = state.msg
     m.t += R.frameDt!
@@ -1758,9 +1719,8 @@ function placeMenu(
   wP: number,
   hP: number,
 ) {
-  const { s, W, H } = hd,
-    [iL, , iR, iB] = R.safe,
-    Wr = W - iR,
+  const { s, H, Wr } = hd,
+    [iL, , , iB] = R.safe,
     Hb = H - iB
   const below = p.y - hP - 7 * s < hudEnd + 2 * s && p.y + 26 * s + hP < Hb - 4 * s
   return [
@@ -1775,9 +1735,7 @@ function placeMenu(
   ]
 }
 function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudEnd: number) {
-  const { c, s, plate, text, touch: tch } = hd,
-    LH = PX.LINE * s,
-    mp = 6 * s
+  const { c, s, plate, text, touch: tch, LH, mp } = hd
   const bwid = 31 * s,
     bh = 35 * s,
     gapb = 3 * s,
@@ -1856,9 +1814,7 @@ function drawTowerPlate(
   contentW: number,
   rowsH: number,
 ) {
-  const { s, plate, text } = hd,
-    LH = PX.LINE * s,
-    mp = 6 * s,
+  const { s, plate, text, LH, mp } = hd,
     d = t.def,
     st = statLine(d, t.lvl, t.kind),
     lvl = 'Lv ' + (t.lvl + 1) + '/4'
@@ -1880,9 +1836,7 @@ function drawPathMenu(
   p: { x: number; y: number },
   hudEnd: number,
 ) {
-  const { c, s, text, touch: tch } = hd,
-    LH = PX.LINE * s,
-    mp = 6 * s
+  const { c, s, text, touch: tch, LH, mp } = hd
   const P = TOWER_PATHS[t.kind],
     refund = Math.round(t.spent * 0.6),
     ready = t.state === 'active',
@@ -1981,9 +1935,7 @@ function drawUpgradeMenu(
   p: { x: number; y: number },
   hudEnd: number,
 ) {
-  const { c, s, text, touch: tch } = hd,
-    LH = PX.LINE * s,
-    mp = 6 * s
+  const { c, s, text, touch: tch, LH, mp } = hd
   const d = t.def,
     maxed = t.lvl >= 3,
     upc = upgradeCost(t),
@@ -2051,9 +2003,7 @@ function drawMenu(hd: HudDraw, hudEnd: number) {
   }
 }
 function drawArmedTip(hd: HudDraw, armed: string) {
-  const { s, W, H, plate, text } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s
+  const { s, W, H, plate, text, pad, LH } = hd
   const l = TOWER[armed]!.name + ': click a pad',
     w = tw(l) + pad * 2
   const xx = clamp(state.mx + 10 * s, 2 * s, W - w - 2 * s),
@@ -2062,11 +2012,8 @@ function drawArmedTip(hd: HudDraw, armed: string) {
   text(l, xx + pad, yy + pad - s, COLR.tx)
 }
 function drawTitle(hd: HudDraw, zb: number) {
-  const { c, s, W, H, plate, text } = hd,
-    pad = 5 * s,
-    LH = PX.LINE * s,
-    [iL, , iR, iB] = R.safe,
-    Wr = W - iR,
+  const { c, s, W, H, plate, text, pad, LH, Wr } = hd,
+    [iL, , , iB] = R.safe,
     Hb = H - iB
   const a = sat(Math.min((state.titleT - 0.4) * 1.5, (6.6 - state.titleT) * 1.2))
   if (a > 0) {
@@ -2116,7 +2063,7 @@ export function draw() {
   state.btns.length = 0
   hotMenuButton = null
   drawUpgradeCues(c, s, W, H)
-  drawHealthBars(c, s, W, H)
+  drawHealthBars(c, W, H, LH)
   const [iL, , iR, iB] = R.safe,
     Wr = W - iR,
     Hb = H - iB,
@@ -2129,6 +2076,11 @@ export function draw() {
     s,
     W,
     H,
+    pad,
+    LH,
+    Wr,
+    g3: 3 * s,
+    mp: 6 * s,
     safe: R.safe,
     touch: tch,
     dpr: R.dpr || 1,
@@ -2181,7 +2133,7 @@ export function draw() {
     yB = Hb - zb - 5 * s
   let yUp = drawButtonRow(hd, yB, zb, hB)
   const boxW = Wr - iL - 10 * s
-  if (G.paused) yUp = drawPausedPlate(hd, yUp)
+  yUp = drawPausedPlate(hd, yUp)
   if (state.tip && !state.menu) drawMonsterTip(hd, state.tip, yUp, boxW)
   else drawControlsHint(hd, yUp, boxW)
   drawCoins(c, s, goldPos)
