@@ -141,7 +141,7 @@ export function swapRemove<T>(arr: T[], i: number) {
   if (i < arr.length) arr[i] = last
 }
 
-export const HASH = (() => {
+function parseHash() {
   const o: Record<string, string> = {}
   try {
     for (const kv of location.hash.replace(/^#/, '').split('&')) {
@@ -151,19 +151,21 @@ export const HASH = (() => {
     }
   } catch {}
   return o
-})()
+}
+export const HASH = parseHash()
+
 let onDesktopChange: (() => void) | null = null
 export function setDesktopChangeHandler(fn: () => void) {
   onDesktopChange = fn
 }
-export const isDesktop = (() => {
-  const mq =
-    (window as Partial<Window>).matchMedia && matchMedia('(pointer: fine) and (hover: hover)')
-  let d = !!(mq && mq.matches)
-  if (mq && mq.addEventListener)
-    mq.addEventListener('change', (e) => {
-      d = e.matches
-      if (onDesktopChange) onDesktopChange()
-    })
-  return () => (HASH.desk === '0' ? false : HASH.desk === '1' ? true : d)
-})()
+const desktopQuery =
+  (window as Partial<Window>).matchMedia && matchMedia('(pointer: fine) and (hover: hover)')
+let desktopPointer = !!(desktopQuery && desktopQuery.matches)
+if (desktopQuery && desktopQuery.addEventListener)
+  desktopQuery.addEventListener('change', (e) => {
+    desktopPointer = e.matches
+    if (onDesktopChange) onDesktopChange()
+  })
+export function isDesktop() {
+  return HASH.desk === '0' ? false : HASH.desk === '1' ? true : desktopPointer
+}
