@@ -136,296 +136,312 @@ export function xf(
 }
 
 export let KIT: KitSet
+const boneOpts = () => ({ l: L_BONE, jit: 0.05 })
+function addSkeletonBody(k: Kit, G: boolean, cap: number, bone: RGB, bd: RGB) {
+  k.pelvis = new PartBatch(
+    (S: Soup) => {
+      S.box(0.27, 0.1, 0.15, 0, 0, 0, bd, boneOpts())
+      S.box(0.08, 0.13, 0.08, 0, 0.09, -0.01, bone, boneOpts())
+      if (G) {
+        for (const s of [-1, 1]) S.box(0.1, 0.16, 0.17, s * 0.14, -0.02, 0, bone, boneOpts())
+        clothPanel(S, {
+          x0: -0.13,
+          x1: 0.13,
+          yTop: -0.03,
+          len: 0.3,
+          z: 0.09,
+          col: mulC(COL.clothD, 1.4),
+          rng: makeRng(5),
+          sway: 0,
+          nx: 3,
+          ny: 4,
+        })
+      }
+    },
+    cap,
+    { rad: 0.1 },
+  )
+  k.torso = new PartBatch(
+    (S: Soup) => {
+      S.box(0.07, 0.43, 0.07, 0, 0.21, -0.03, bd, boneOpts())
+      const ribs = G ? [0.1, 0.16, 0.22, 0.28, 0.34] : [0.15, 0.24, 0.33]
+      for (const y of ribs) {
+        S.box(0.31 - (0.34 - y) * 0.25, G ? 0.04 : 0.055, 0.21, 0, y, 0.01, bone, boneOpts())
+      }
+      S.box(0.39, 0.07, 0.12, 0, 0.43, 0, bone, boneOpts())
+      S.box(0.06, 0.25, 0.03, 0, 0.25, 0.11, bone, boneOpts())
+      if (G) {
+        for (const s of [-1, 1]) {
+          S.cone(0.05, 0.16, s * 0.2, 0.52, 0, bone, { n: 4, l: L_BONE })
+          S.cone(0.04, 0.12, s * 0.13, 0.5, -0.04, bd, { n: 4, l: L_BONE })
+        }
+        for (let v = 0; v < 4; v++)
+          S.box(0.05, 0.03, 0.06, 0, 0.1 + v * 0.09, -0.08, bone, boneOpts())
+      }
+    },
+    cap,
+    { rad: 0.16 },
+  )
+  k.head = new PartBatch(
+    (S: Soup) => {
+      S.sph(0.15, 0, 0.17, 0, bone, { sc: [1, 0.95, 1.08], l: L_BONE, w: 7, h: 5, smooth: false })
+      S.box(0.17, 0.08, 0.14, 0, 0.04, 0.035, bd, boneOpts())
+      for (const s of [-1, 1])
+        S.box(0.066, 0.062, 0.05, s * 0.058, 0.185, 0.132, COL.black, { jit: 0 })
+      S.box(0.03, 0.04, 0.04, 0, 0.12, 0.152, COL.black, { jit: 0 })
+      if (G) {
+        for (const s of [-1, 1]) {
+          S.seg([s * 0.12, 0.24, 0], [s * 0.27, 0.36, 0.03], 0.05, 0.035, bd, { l: L_BONE, n: 5 })
+          S.seg([s * 0.27, 0.36, 0.03], [s * 0.3, 0.52, 0.1], 0.035, 0.008, bone, {
+            l: L_BONE,
+            n: 5,
+          })
+        }
+        for (let t = -2; t <= 2; t++)
+          S.box(0.022, 0.04, 0.02, t * 0.032, 0.005, 0.1, bone, { jit: 0 })
+      }
+    },
+    cap,
+    { rad: 0.15 },
+  )
+}
+function addSkeletonLimbs(k: Kit, limb: number, bone: RGB, bd: RGB) {
+  k.uArm = new PartBatch(
+    (S: Soup) => {
+      S.box(0.062, 0.25, 0.062, 0, -0.125, 0, bone, boneOpts())
+      S.box(0.085, 0.06, 0.085, 0, -0.26, 0, bd, boneOpts())
+    },
+    limb,
+    { rad: 0.06, shadow: false },
+  )
+  k.lArm = new PartBatch(
+    (S: Soup) => {
+      S.box(0.052, 0.25, 0.052, 0, -0.125, 0, bone, boneOpts())
+      S.box(0.08, 0.08, 0.08, 0, -0.28, 0, bd, boneOpts())
+    },
+    limb,
+    { rad: 0.06, shadow: false },
+  )
+  k.uLeg = new PartBatch(
+    (S: Soup) => {
+      S.box(0.076, 0.27, 0.076, 0, -0.135, 0, bone, boneOpts())
+      S.box(0.09, 0.06, 0.09, 0, -0.28, 0, bd, boneOpts())
+    },
+    limb,
+    { rad: 0.07, shadow: false },
+  )
+  k.lLeg = new PartBatch(
+    (S: Soup) => {
+      S.box(0.062, 0.28, 0.062, 0, -0.14, 0, bone, boneOpts())
+      S.box(0.09, 0.05, 0.19, 0, -0.295, 0.05, bd, boneOpts())
+    },
+    limb,
+    { rad: 0.07, shadow: false },
+  )
+}
+function addFootBody(k: Kit, cap: number) {
+  const mail = COL.steel,
+    cloth = mulC(COL.clothB, 1.75),
+    lea = COL.leather
+  k.pelvis = new PartBatch(
+    (S: Soup) => {
+      S.box(0.28, 0.14, 0.19, 0, 0, 0, mulC(COL.clothD, 1.6), { l: L_CLOTH })
+      S.box(0.3, 0.05, 0.2, 0, 0.06, 0, lea, {})
+    },
+    cap,
+    { rad: 0.12 },
+  )
+  k.torso = new PartBatch(
+    (S: Soup) => {
+      S.box(0.34, 0.4, 0.22, 0, 0.21, 0, cloth, { l: L_CLOTH, jit: 0 })
+      S.box(0.12, 0.34, 0.23, 0, 0.2, 0, mulC(cloth, 0.62), { l: L_CLOTH, jit: 0 })
+      S.box(0.42, 0.1, 0.25, 0, 0.4, 0, mail, { l: L_METAL, rough: 0.5 })
+      S.box(0.16, 0.08, 0.16, 0, 0.45, 0, COL.skin, {})
+    },
+    cap,
+    { rad: 0.17 },
+  )
+  k.head = new PartBatch(
+    (S: Soup) => {
+      S.box(0.19, 0.2, 0.19, 0, 0.12, 0.0, COL.skin, { jit: 0.04 })
+      S.box(0.2, 0.08, 0.1, 0, 0.06, -0.06, mulC(COL.leather, 0.7), {})
+      S.add(gDome(8, 3), {
+        s: [0.155, 0.13, 0.155],
+        p: [0, 0.19, 0],
+        c: mail,
+        l: L_METAL,
+        rough: 0.42,
+      })
+      S.cyl(0.21, 0.03, 0, 0.19, 0, mulC(mail, 0.85), { n: 8, l: L_METAL, rough: 0.42 })
+      for (const s of [-1, 1]) S.box(0.03, 0.03, 0.02, s * 0.05, 0.14, 0.098, COL.black, { jit: 0 })
+    },
+    cap,
+    { rad: 0.14 },
+  )
+}
+function addFootLimbs(k: Kit, limb: number) {
+  const mail = COL.steel,
+    lea = COL.leather
+  k.uArm = new PartBatch(
+    (S: Soup) => {
+      S.box(0.1, 0.26, 0.1, 0, -0.13, 0, mail, { l: L_METAL, rough: 0.5 })
+      S.box(0.13, 0.09, 0.13, 0, -0.03, 0, mulC(mail, 1.1), { l: L_METAL, rough: 0.45 })
+    },
+    limb,
+    { rad: 0.07, shadow: false },
+  )
+  k.lArm = new PartBatch(
+    (S: Soup) => {
+      S.box(0.085, 0.24, 0.085, 0, -0.12, 0, lea, {})
+      S.box(0.09, 0.08, 0.09, 0, -0.27, 0, COL.skin, {})
+    },
+    limb,
+    { rad: 0.07, shadow: false },
+  )
+  k.uLeg = new PartBatch(
+    (S: Soup) => {
+      S.box(0.115, 0.28, 0.115, 0, -0.14, 0, mulC(COL.clothD, 1.5), { l: L_CLOTH })
+    },
+    limb,
+    { rad: 0.08, shadow: false },
+  )
+  k.lLeg = new PartBatch(
+    (S: Soup) => {
+      S.box(0.1, 0.28, 0.1, 0, -0.14, 0, mulC(lea, 0.7), {})
+      S.box(0.11, 0.06, 0.2, 0, -0.29, 0.045, mulC(lea, 0.6), {})
+    },
+    limb,
+    { rad: 0.08, shadow: false },
+  )
+}
+function addOgreBody(k: Kit, cap: number) {
+  const sk = COL.ogre,
+    sdk = COL.ogreD
+  k.pelvis = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.2, 0, 0, 0, sdk, { sc: [1.15, 0.6, 0.95], d: 1 })
+      clothPanel(S, {
+        x0: -0.15,
+        x1: 0.15,
+        yTop: 0.02,
+        len: 0.3,
+        z: 0.17,
+        col: COL.leather,
+        rng: makeRng(3),
+        sway: 0,
+        nx: 3,
+        ny: 4,
+      })
+      clothPanel(S, {
+        x0: -0.14,
+        x1: 0.14,
+        yTop: 0.02,
+        len: 0.24,
+        z: -0.17,
+        col: mulC(COL.leather, 0.7),
+        rng: makeRng(4),
+        sway: 0,
+        nx: 3,
+        ny: 3,
+      })
+      S.box(0.44, 0.05, 0.36, 0, 0.03, 0, mulC(COL.leather, 0.6), {})
+    },
+    cap,
+    { rad: 0.2 },
+  )
+  k.torso = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.27, 0, 0.17, 0.04, sk, { sc: [1.1, 0.9, 1.05], d: 1 })
+      S.ico(0.25, 0, 0.37, -0.01, sk, { sc: [1.2, 0.75, 0.85], d: 1 })
+      for (const s of [-1, 1]) S.ico(0.11, s * 0.27, 0.45, 0, sdk, { d: 1 })
+      S.sph(0.1, -0.27, 0.5, 0, COL.iron, { l: L_METAL, w: 6, h: 4, smooth: false })
+      for (let a = 0; a < 3; a++)
+        S.cone(
+          0.03,
+          0.1,
+          -0.27 + Math.cos(a * 2.1) * 0.08,
+          0.6,
+          Math.sin(a * 2.1) * 0.08,
+          COL.ironL,
+          { n: 4, l: L_METAL },
+        )
+      S.box(0.07, 0.5, 0.03, 0.08, 0.25, 0.29, mulC(COL.leather, 0.7), { r: [0, 0, 0.5] })
+    },
+    cap,
+    { rad: 0.28 },
+  )
+  k.head = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.13, 0, 0.1, 0.02, sk, { sc: [1.05, 0.95, 1.0], d: 1 })
+      S.box(0.19, 0.07, 0.13, 0, 0.03, 0.08, sdk, { jit: 0 })
+      S.box(0.22, 0.04, 0.08, 0, 0.15, 0.09, sdk, { jit: 0 })
+      for (const s of [-1, 1]) {
+        S.cone(0.022, 0.09, s * 0.07, 0.08, 0.15, COL.bone, { n: 4, l: L_BONE })
+        S.box(0.045, 0.03, 0.03, s * 0.055, 0.125, 0.125, COL.black, { jit: 0 })
+        S.box(0.04, 0.09, 0.03, s * 0.15, 0.12, 0, sdk, { r: [0, 0, s * -0.4] })
+      }
+    },
+    cap,
+    { rad: 0.13 },
+  )
+}
+function addOgreLimbs(k: Kit, limb: number) {
+  const sk = COL.ogre,
+    sdk = COL.ogreD
+  k.uArm = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.1, 0, -0.12, 0, sk, { sc: [1, 1.5, 1], d: 1 })
+    },
+    limb,
+    { rad: 0.1, shadow: false },
+  )
+  k.lArm = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.09, 0, -0.12, 0, sk, { sc: [1, 1.5, 1], d: 1 })
+      S.ico(0.085, 0, -0.27, 0, sdk, { d: 1 })
+      S.box(0.2, 0.06, 0.2, 0, -0.18, 0, COL.leather, {})
+    },
+    limb,
+    { rad: 0.1, shadow: false },
+  )
+  k.uLeg = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.11, 0, -0.1, 0, sk, { sc: [1, 1.35, 1.05], d: 1 })
+    },
+    limb,
+    { rad: 0.1, shadow: false },
+  )
+  k.lLeg = new PartBatch(
+    (S: Soup) => {
+      S.ico(0.095, 0, -0.1, 0, sk, { sc: [1, 1.3, 1], d: 1 })
+      S.box(0.17, 0.07, 0.26, 0, -0.21, 0.05, sdk, {})
+    },
+    limb,
+    { rad: 0.1, shadow: false },
+  )
+}
 function humanKit(style: string, cap: number) {
   const k: Kit = {},
     limb = cap * 2
   if (style === 'skel' || style === 'giant') {
     const G = style === 'giant',
       bone = G ? mulC(COL.bone, 0.82) : COL.bone,
-      bd = G ? mulC(COL.boneD, 0.8) : COL.boneD,
-      o = () => ({ l: L_BONE, jit: 0.05 })
-    k.pelvis = new PartBatch(
-      (S: Soup) => {
-        S.box(0.27, 0.1, 0.15, 0, 0, 0, bd, o())
-        S.box(0.08, 0.13, 0.08, 0, 0.09, -0.01, bone, o())
-        if (G) {
-          for (const s of [-1, 1]) S.box(0.1, 0.16, 0.17, s * 0.14, -0.02, 0, bone, o())
-          clothPanel(S, {
-            x0: -0.13,
-            x1: 0.13,
-            yTop: -0.03,
-            len: 0.3,
-            z: 0.09,
-            col: mulC(COL.clothD, 1.4),
-            rng: makeRng(5),
-            sway: 0,
-            nx: 3,
-            ny: 4,
-          })
-        }
-      },
-      cap,
-      { rad: 0.1 },
-    )
-    k.torso = new PartBatch(
-      (S: Soup) => {
-        S.box(0.07, 0.43, 0.07, 0, 0.21, -0.03, bd, o())
-        const ribs = G ? [0.1, 0.16, 0.22, 0.28, 0.34] : [0.15, 0.24, 0.33]
-        for (const y of ribs) {
-          S.box(0.31 - (0.34 - y) * 0.25, G ? 0.04 : 0.055, 0.21, 0, y, 0.01, bone, o())
-        }
-        S.box(0.39, 0.07, 0.12, 0, 0.43, 0, bone, o())
-        S.box(0.06, 0.25, 0.03, 0, 0.25, 0.11, bone, o())
-        if (G) {
-          for (const s of [-1, 1]) {
-            S.cone(0.05, 0.16, s * 0.2, 0.52, 0, bone, { n: 4, l: L_BONE })
-            S.cone(0.04, 0.12, s * 0.13, 0.5, -0.04, bd, { n: 4, l: L_BONE })
-          }
-          for (let v = 0; v < 4; v++) S.box(0.05, 0.03, 0.06, 0, 0.1 + v * 0.09, -0.08, bone, o())
-        }
-      },
-      cap,
-      { rad: 0.16 },
-    )
-    k.head = new PartBatch(
-      (S: Soup) => {
-        S.sph(0.15, 0, 0.17, 0, bone, { sc: [1, 0.95, 1.08], l: L_BONE, w: 7, h: 5, smooth: false })
-        S.box(0.17, 0.08, 0.14, 0, 0.04, 0.035, bd, o())
-        for (const s of [-1, 1])
-          S.box(0.066, 0.062, 0.05, s * 0.058, 0.185, 0.132, COL.black, { jit: 0 })
-        S.box(0.03, 0.04, 0.04, 0, 0.12, 0.152, COL.black, { jit: 0 })
-        if (G) {
-          for (const s of [-1, 1]) {
-            S.seg([s * 0.12, 0.24, 0], [s * 0.27, 0.36, 0.03], 0.05, 0.035, bd, { l: L_BONE, n: 5 })
-            S.seg([s * 0.27, 0.36, 0.03], [s * 0.3, 0.52, 0.1], 0.035, 0.008, bone, {
-              l: L_BONE,
-              n: 5,
-            })
-          }
-          for (let t = -2; t <= 2; t++)
-            S.box(0.022, 0.04, 0.02, t * 0.032, 0.005, 0.1, bone, { jit: 0 })
-        }
-      },
-      cap,
-      { rad: 0.15 },
-    )
-    k.uArm = new PartBatch(
-      (S: Soup) => {
-        S.box(0.062, 0.25, 0.062, 0, -0.125, 0, bone, o())
-        S.box(0.085, 0.06, 0.085, 0, -0.26, 0, bd, o())
-      },
-      limb,
-      { rad: 0.06, shadow: false },
-    )
-    k.lArm = new PartBatch(
-      (S: Soup) => {
-        S.box(0.052, 0.25, 0.052, 0, -0.125, 0, bone, o())
-        S.box(0.08, 0.08, 0.08, 0, -0.28, 0, bd, o())
-      },
-      limb,
-      { rad: 0.06, shadow: false },
-    )
-    k.uLeg = new PartBatch(
-      (S: Soup) => {
-        S.box(0.076, 0.27, 0.076, 0, -0.135, 0, bone, o())
-        S.box(0.09, 0.06, 0.09, 0, -0.28, 0, bd, o())
-      },
-      limb,
-      { rad: 0.07, shadow: false },
-    )
-    k.lLeg = new PartBatch(
-      (S: Soup) => {
-        S.box(0.062, 0.28, 0.062, 0, -0.14, 0, bone, o())
-        S.box(0.09, 0.05, 0.19, 0, -0.295, 0.05, bd, o())
-      },
-      limb,
-      { rad: 0.07, shadow: false },
-    )
+      bd = G ? mulC(COL.boneD, 0.8) : COL.boneD
+    addSkeletonBody(k, G, cap, bone, bd)
+    addSkeletonLimbs(k, limb, bone, bd)
   } else if (style === 'foot') {
-    const mail = COL.steel,
-      cloth = mulC(COL.clothB, 1.75),
-      lea = COL.leather
-    k.pelvis = new PartBatch(
-      (S: Soup) => {
-        S.box(0.28, 0.14, 0.19, 0, 0, 0, mulC(COL.clothD, 1.6), { l: L_CLOTH })
-        S.box(0.3, 0.05, 0.2, 0, 0.06, 0, lea, {})
-      },
-      cap,
-      { rad: 0.12 },
-    )
-    k.torso = new PartBatch(
-      (S: Soup) => {
-        S.box(0.34, 0.4, 0.22, 0, 0.21, 0, cloth, { l: L_CLOTH, jit: 0 })
-        S.box(0.12, 0.34, 0.23, 0, 0.2, 0, mulC(cloth, 0.62), { l: L_CLOTH, jit: 0 })
-        S.box(0.42, 0.1, 0.25, 0, 0.4, 0, mail, { l: L_METAL, rough: 0.5 })
-        S.box(0.16, 0.08, 0.16, 0, 0.45, 0, COL.skin, {})
-      },
-      cap,
-      { rad: 0.17 },
-    )
-    k.head = new PartBatch(
-      (S: Soup) => {
-        S.box(0.19, 0.2, 0.19, 0, 0.12, 0.0, COL.skin, { jit: 0.04 })
-        S.box(0.2, 0.08, 0.1, 0, 0.06, -0.06, mulC(COL.leather, 0.7), {})
-        S.add(gDome(8, 3), {
-          s: [0.155, 0.13, 0.155],
-          p: [0, 0.19, 0],
-          c: mail,
-          l: L_METAL,
-          rough: 0.42,
-        })
-        S.cyl(0.21, 0.03, 0, 0.19, 0, mulC(mail, 0.85), { n: 8, l: L_METAL, rough: 0.42 })
-        for (const s of [-1, 1])
-          S.box(0.03, 0.03, 0.02, s * 0.05, 0.14, 0.098, COL.black, { jit: 0 })
-      },
-      cap,
-      { rad: 0.14 },
-    )
-    k.uArm = new PartBatch(
-      (S: Soup) => {
-        S.box(0.1, 0.26, 0.1, 0, -0.13, 0, mail, { l: L_METAL, rough: 0.5 })
-        S.box(0.13, 0.09, 0.13, 0, -0.03, 0, mulC(mail, 1.1), { l: L_METAL, rough: 0.45 })
-      },
-      limb,
-      { rad: 0.07, shadow: false },
-    )
-    k.lArm = new PartBatch(
-      (S: Soup) => {
-        S.box(0.085, 0.24, 0.085, 0, -0.12, 0, lea, {})
-        S.box(0.09, 0.08, 0.09, 0, -0.27, 0, COL.skin, {})
-      },
-      limb,
-      { rad: 0.07, shadow: false },
-    )
-    k.uLeg = new PartBatch(
-      (S: Soup) => {
-        S.box(0.115, 0.28, 0.115, 0, -0.14, 0, mulC(COL.clothD, 1.5), { l: L_CLOTH })
-      },
-      limb,
-      { rad: 0.08, shadow: false },
-    )
-    k.lLeg = new PartBatch(
-      (S: Soup) => {
-        S.box(0.1, 0.28, 0.1, 0, -0.14, 0, mulC(lea, 0.7), {})
-        S.box(0.11, 0.06, 0.2, 0, -0.29, 0.045, mulC(lea, 0.6), {})
-      },
-      limb,
-      { rad: 0.08, shadow: false },
-    )
+    addFootBody(k, cap)
+    addFootLimbs(k, limb)
   } else {
-    const sk = COL.ogre,
-      sdk = COL.ogreD
-    k.pelvis = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.2, 0, 0, 0, sdk, { sc: [1.15, 0.6, 0.95], d: 1 })
-        clothPanel(S, {
-          x0: -0.15,
-          x1: 0.15,
-          yTop: 0.02,
-          len: 0.3,
-          z: 0.17,
-          col: COL.leather,
-          rng: makeRng(3),
-          sway: 0,
-          nx: 3,
-          ny: 4,
-        })
-        clothPanel(S, {
-          x0: -0.14,
-          x1: 0.14,
-          yTop: 0.02,
-          len: 0.24,
-          z: -0.17,
-          col: mulC(COL.leather, 0.7),
-          rng: makeRng(4),
-          sway: 0,
-          nx: 3,
-          ny: 3,
-        })
-        S.box(0.44, 0.05, 0.36, 0, 0.03, 0, mulC(COL.leather, 0.6), {})
-      },
-      cap,
-      { rad: 0.2 },
-    )
-    k.torso = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.27, 0, 0.17, 0.04, sk, { sc: [1.1, 0.9, 1.05], d: 1 })
-        S.ico(0.25, 0, 0.37, -0.01, sk, { sc: [1.2, 0.75, 0.85], d: 1 })
-        for (const s of [-1, 1]) S.ico(0.11, s * 0.27, 0.45, 0, sdk, { d: 1 })
-        S.sph(0.1, -0.27, 0.5, 0, COL.iron, { l: L_METAL, w: 6, h: 4, smooth: false })
-        for (let a = 0; a < 3; a++)
-          S.cone(
-            0.03,
-            0.1,
-            -0.27 + Math.cos(a * 2.1) * 0.08,
-            0.6,
-            Math.sin(a * 2.1) * 0.08,
-            COL.ironL,
-            { n: 4, l: L_METAL },
-          )
-        S.box(0.07, 0.5, 0.03, 0.08, 0.25, 0.29, mulC(COL.leather, 0.7), { r: [0, 0, 0.5] })
-      },
-      cap,
-      { rad: 0.28 },
-    )
-    k.head = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.13, 0, 0.1, 0.02, sk, { sc: [1.05, 0.95, 1.0], d: 1 })
-        S.box(0.19, 0.07, 0.13, 0, 0.03, 0.08, sdk, { jit: 0 })
-        S.box(0.22, 0.04, 0.08, 0, 0.15, 0.09, sdk, { jit: 0 })
-        for (const s of [-1, 1]) {
-          S.cone(0.022, 0.09, s * 0.07, 0.08, 0.15, COL.bone, { n: 4, l: L_BONE })
-          S.box(0.045, 0.03, 0.03, s * 0.055, 0.125, 0.125, COL.black, { jit: 0 })
-          S.box(0.04, 0.09, 0.03, s * 0.15, 0.12, 0, sdk, { r: [0, 0, s * -0.4] })
-        }
-      },
-      cap,
-      { rad: 0.13 },
-    )
-    k.uArm = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.1, 0, -0.12, 0, sk, { sc: [1, 1.5, 1], d: 1 })
-      },
-      limb,
-      { rad: 0.1, shadow: false },
-    )
-    k.lArm = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.09, 0, -0.12, 0, sk, { sc: [1, 1.5, 1], d: 1 })
-        S.ico(0.085, 0, -0.27, 0, sdk, { d: 1 })
-        S.box(0.2, 0.06, 0.2, 0, -0.18, 0, COL.leather, {})
-      },
-      limb,
-      { rad: 0.1, shadow: false },
-    )
-    k.uLeg = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.11, 0, -0.1, 0, sk, { sc: [1, 1.35, 1.05], d: 1 })
-      },
-      limb,
-      { rad: 0.1, shadow: false },
-    )
-    k.lLeg = new PartBatch(
-      (S: Soup) => {
-        S.ico(0.095, 0, -0.1, 0, sk, { sc: [1, 1.3, 1], d: 1 })
-        S.box(0.17, 0.07, 0.26, 0, -0.21, 0.05, sdk, {})
-      },
-      limb,
-      { rad: 0.1, shadow: false },
-    )
+    addOgreBody(k, cap)
+    addOgreLimbs(k, limb)
   }
   return k
 }
 
-export function initKits() {
+function addHandItems(E: Kit) {
   const iron = COL.iron,
     rust = mixC(COL.ironL, C(0x7a4a2a), 0.45)
-  const skel = humanKit('skel', 96)
-  const foot = humanKit('foot', 40)
-  const giant = humanKit('giant', 2)
-  const ogre = humanKit('ogre', 30)
-  for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) giant[k]!.mesh.castShadow = true
-  const E: Kit = {}
   E.sword = new PartBatch(
     (S: Soup) => {
       S.box(0.035, 0.13, 0.035, 0, 0, 0, COL.woodD, {})
@@ -496,6 +512,9 @@ export function initKits() {
     70,
     { rad: 0.04, shadow: false },
   )
+}
+function addArmorItems(E: Kit) {
+  const iron = COL.iron
   E.ahood = new PartBatch(
     (S: Soup) => {
       const c = C(0x231c2a),
@@ -540,6 +559,9 @@ export function initKits() {
     90,
     { rad: 0.2, shadow: false },
   )
+}
+function addBowAndHeavyWeapons(E: Kit) {
+  const iron = COL.iron
   E.bow = new PartBatch(
     (S: Soup) => {
       let p: Vec3 = [0, -0.36, 0]
@@ -600,6 +622,8 @@ export function initKits() {
     2,
     { rad: 0.1 },
   )
+}
+function ratKit() {
   const fur = COL.rat,
     furD = COL.ratD
   const rat: Kit = {
@@ -632,6 +656,9 @@ export function initKits() {
       { rad: 0.04, shadow: false },
     ),
   }
+  return rat
+}
+function slimeKit() {
   const slime: Kit = {
     body: new PartBatch(
       (S: Soup) => {
@@ -654,6 +681,9 @@ export function initKits() {
       { rad: 0.3 },
     ),
   }
+  return slime
+}
+function batKit() {
   const bat: Kit = {
     body: new PartBatch(
       (S: Soup) => {
@@ -690,6 +720,9 @@ export function initKits() {
       { rad: 0.1 },
     ),
   }
+  return bat
+}
+function projectileBatches() {
   const arrow = new PartBatch(
     (S: Soup) => {
       S.box(0.022, 0.022, 0.5, 0, 0, 0, COL.woodL, { jit: 0 })
@@ -735,6 +768,9 @@ export function initKits() {
     24,
     {},
   )
+  return { arrow, bolt, rocket, shell }
+}
+function scrapBatches() {
   const coin = new PartBatch(
     (S: Soup) => {
       S.cyl(0.075, 0.022, 0, 0, 0, COL.gold, { n: 8, l: L_METAL, rough: 0.35, emis: 0.16, jit: 0 })
@@ -770,6 +806,24 @@ export function initKits() {
     100,
     { rad: 0.08 },
   )
+  return { coin, goo, rubble, plank }
+}
+
+export function initKits() {
+  const skel = humanKit('skel', 96)
+  const foot = humanKit('foot', 40)
+  const giant = humanKit('giant', 2)
+  const ogre = humanKit('ogre', 30)
+  for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) giant[k]!.mesh.castShadow = true
+  const E: Kit = {}
+  addHandItems(E)
+  addArmorItems(E)
+  addBowAndHeavyWeapons(E)
+  const rat = ratKit()
+  const slime = slimeKit()
+  const bat = batKit()
+  const projectiles = projectileBatches()
+  const scraps = scrapBatches()
   const beasts = bestiaryInit!(E)
   KIT = {
     skel,
@@ -780,14 +834,8 @@ export function initKits() {
     rat,
     slime,
     bat,
-    arrow,
-    bolt,
-    rocket,
-    shell,
-    coin,
-    goo,
-    rubble,
-    plank,
+    ...projectiles,
+    ...scraps,
     ...beasts,
   }
 }
@@ -858,118 +906,162 @@ export const RIGOUT = {
   tip: new THREE.Vector3(),
   torch: new THREE.Vector3(),
 }
-export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
-  const s = e.scale || 1,
-    mv = e.mv,
-    ph = e.ph,
-    fl = e.flash || 0,
-    tint = e.tint || null,
-    fz = e.flinch || 0
-  const sw = Math.sin(ph) * sp.stride * mv,
-    cw = Math.cos(ph)
-  let twist = Math.sin(ph) * 0.12 * mv,
-    lean = sp.lean * mv + sp.stoop,
-    lunge = 0,
-    dip = 0
-  let shR = 0.25 * sw - 0.15,
-    elR = -0.35,
-    bladeA = 0.55,
-    shL = -0.7 * sw - 0.1,
-    elL = -0.3,
-    rzR = -0.1,
-    rzL = 0.1
+interface HumanPose {
+  shR: number
+  elR: number
+  bladeA: number
+  shL: number
+  elL: number
+  rzR: number
+  rzL: number
+  twist: number
+  lean: number
+  lunge: number
+  dip: number
+}
+const POSE: HumanPose = {
+  shR: 0,
+  elR: 0,
+  bladeA: 0,
+  shL: 0,
+  elL: 0,
+  rzR: 0,
+  rzL: 0,
+  twist: 0,
+  lean: 0,
+  lunge: 0,
+  dip: 0,
+}
+function walkPose(sp: SpecDef, ph: number, mv: number, sw: number) {
+  const P = POSE
+  P.twist = Math.sin(ph) * 0.12 * mv
+  P.lean = sp.lean * mv + sp.stoop
+  P.lunge = 0
+  P.dip = 0
+  P.shR = 0.25 * sw - 0.15
+  P.elR = -0.35
+  P.bladeA = 0.55
+  P.shL = -0.7 * sw - 0.1
+  P.elL = -0.3
+  P.rzR = -0.1
+  P.rzL = 0.1
+}
+function carryPose(e: RigEntity, ph: number, sw: number) {
+  const P = POSE
   if (e.shamble) {
-    shR = -1.0 + 0.12 * Math.sin(ph)
-    elR = -0.7
-    shL = -0.75 + 0.2 * Math.sin(ph + 1)
-    elL = -0.5
-    bladeA = 0.2
+    P.shR = -1.0 + 0.12 * Math.sin(ph)
+    P.elR = -0.7
+    P.shL = -0.75 + 0.2 * Math.sin(ph + 1)
+    P.elL = -0.5
+    P.bladeA = 0.2
   }
   if (e.shield) {
-    shL = -0.55
-    elL = -1.25
-    rzL = 0.2
+    P.shL = -0.55
+    P.elL = -1.25
+    P.rzL = 0.2
   }
   if (e.torch) {
-    shL = -1.25 + 0.06 * Math.sin(ph * 2)
-    elL = -0.5
+    P.shL = -1.25 + 0.06 * Math.sin(ph * 2)
+    P.elL = -0.5
   }
   if (e.heavy) {
-    shR = -0.3 + 0.3 * sw
-    elR = -0.5
-    bladeA = 1.9
-    shL = -0.2 - 0.5 * sw
-    elL = -0.6
+    P.shR = -0.3 + 0.3 * sw
+    P.elR = -0.5
+    P.bladeA = 1.9
+    P.shL = -0.2 - 0.5 * sw
+    P.elL = -0.6
   }
   if (e.claw) {
-    shR = -1.25 + 0.45 * sw
-    elR = -0.55
-    shL = -1.25 - 0.45 * sw
-    elL = -0.55
+    P.shR = -1.25 + 0.45 * sw
+    P.elR = -0.55
+    P.shL = -1.25 - 0.45 * sw
+    P.elL = -0.55
   }
   if (e.staff) {
-    shR = -0.75
-    elR = -0.95
-    bladeA = 0.12
+    P.shR = -0.75
+    P.elR = -0.95
+    P.bladeA = 0.12
   }
+}
+// Returns the attack progress to swing by; a drawn bow has none.
+function actionPose(e: RigEntity) {
+  const P = POSE
   if (e.cast! > 0) {
     const u = easeInOut(Math.min(1, e.cast! * 1.6))
-    shR = lerp(shR, -2.7, u)
-    elR = lerp(elR, -0.25, u)
-    shL = lerp(shL, -2.3, u)
-    elL = lerp(elL, -0.4, u)
+    P.shR = lerp(P.shR, -2.7, u)
+    P.elR = lerp(P.elR, -0.25, u)
+    P.shL = lerp(P.shL, -2.3, u)
+    P.elL = lerp(P.elL, -0.4, u)
   }
   if (e.drum) {
     const b = Math.sin(e.beat || 0)
-    shR = -0.95 - 0.5 * Math.max(0, b)
-    elR = -1.15
-    shL = -0.95 - 0.5 * Math.max(0, -b)
-    elL = -1.15
-    bladeA = 0.9
+    P.shR = -0.95 - 0.5 * Math.max(0, b)
+    P.elR = -1.15
+    P.shL = -0.95 - 0.5 * Math.max(0, -b)
+    P.elL = -1.15
+    P.bladeA = 0.9
   }
   let atk = e.atk
   if (e.bow) {
     const d = e.draw || 0
-    shL = -HPI + (e.pitch || 0)
-    elL = -0.05
-    rzL = 0.05
-    shR = -HPI + (e.pitch || 0) + 0.1
-    elR = -0.2 - d * 1.9
-    twist = 0.2 + d * 0.25
+    P.shL = -HPI + (e.pitch || 0)
+    P.elL = -0.05
+    P.rzL = 0.05
+    P.shR = -HPI + (e.pitch || 0) + 0.1
+    P.elR = -0.2 - d * 1.9
+    P.twist = 0.2 + d * 0.25
     atk = -1
   }
+  return atk
+}
+function swingPose(atk: RigEntity['atk']) {
+  const P = POSE
   if (atk! >= 0) {
     const t = atk
     if (t! < 0.38) {
       const u = easeInOut(t! / 0.38)
-      shR = lerp(shR, -3.35, u)
-      elR = lerp(elR, -0.95, u)
-      bladeA = lerp(bladeA, -2.95, u)
-      twist = lerp(twist, -0.42, u)
-      lean = lerp(lean, -0.12, u)
+      P.shR = lerp(P.shR, -3.35, u)
+      P.elR = lerp(P.elR, -0.95, u)
+      P.bladeA = lerp(P.bladeA, -2.95, u)
+      P.twist = lerp(P.twist, -0.42, u)
+      P.lean = lerp(P.lean, -0.12, u)
     } else if (t! < 0.52) {
       const u = easeIn((t! - 0.38) / 0.14)
-      shR = lerp(-3.35, -0.85, u)
-      elR = lerp(-0.95, -0.12, u)
-      bladeA = lerp(-2.95, 1.75, u)
-      twist = lerp(-0.42, 0.42, u)
-      lean = lerp(-0.12, 0.26, u)
-      lunge = 0.14 * u
-      dip = 0.05 * u
+      P.shR = lerp(-3.35, -0.85, u)
+      P.elR = lerp(-0.95, -0.12, u)
+      P.bladeA = lerp(-2.95, 1.75, u)
+      P.twist = lerp(-0.42, 0.42, u)
+      P.lean = lerp(-0.12, 0.26, u)
+      P.lunge = 0.14 * u
+      P.dip = 0.05 * u
     } else {
       const u = easeOut((t! - 0.52) / 0.48)
-      shR = lerp(-0.85, shR, u)
-      elR = lerp(-0.12, elR, u)
-      bladeA = lerp(1.75, bladeA, u)
-      twist = lerp(0.42, twist, u)
-      lean = lerp(0.26, lean, u)
-      lunge = 0.14 * (1 - u)
-      dip = 0.05 * (1 - u)
+      P.shR = lerp(-0.85, P.shR, u)
+      P.elR = lerp(-0.12, P.elR, u)
+      P.bladeA = lerp(1.75, P.bladeA, u)
+      P.twist = lerp(0.42, P.twist, u)
+      P.lean = lerp(0.26, P.lean, u)
+      P.lunge = 0.14 * (1 - u)
+      P.dip = 0.05 * (1 - u)
     }
   }
+}
+function placeTrunk(
+  kit: Kit,
+  sp: SpecDef,
+  e: RigEntity,
+  sw: number,
+  fl: number,
+  tint: RGB | null,
+  fz: number,
+) {
+  const P = POSE,
+    s = e.scale || 1,
+    mv = e.mv,
+    ph = e.ph
   const bob =
     -sp.uLeg * (1 - Math.cos(sw)) -
-    dip +
+    P.dip +
     (e.heavy ? Math.abs(Math.sin(ph)) * 0.035 * mv : Math.abs(Math.sin(ph)) * 0.02 * mv)
   const M0 = xf(_M[0]!, null, e.x, e.y, e.z, 0, e.yaw, 0, s, s, s)
   const M1 = xf(
@@ -977,13 +1069,13 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
     M0,
     0,
     sp.hip + sp.uLeg * 0 + bob,
-    lunge - fz * 0.06,
-    lean * 0.4 - fz * 0.18,
-    twist * 0.5,
+    P.lunge - fz * 0.06,
+    P.lean * 0.4 - fz * 0.18,
+    P.twist * 0.5,
     e.shamble ? Math.sin(ph) * 0.05 * mv : 0,
   )
   kit.pelvis!.put(M1, fl, tint)
-  const M2 = xf(_M[2]!, M1, 0, sp.pelvisH, 0, lean * 0.6 - fz * 0.4, twist, 0)
+  const M2 = xf(_M[2]!, M1, 0, sp.pelvisH, 0, P.lean * 0.6 - fz * 0.4, P.twist, 0)
   kit.torso!.put(M2, fl, tint)
   const M3 = xf(
     _M[3]!,
@@ -991,24 +1083,33 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
     0,
     sp.torsoH,
     0,
-    -lean * 0.6 - fz * 0.35 + (e.shamble ? Math.sin(ph * 2) * 0.05 : 0),
-    -twist * 0.8,
+    -P.lean * 0.6 - fz * 0.35 + (e.shamble ? Math.sin(ph * 2) * 0.05 : 0),
+    -P.twist * 0.8,
     e.shamble ? Math.sin(ph) * 0.1 * mv : 0,
   )
   kit.head!.put(M3, fl, tint)
-  const M4 = xf(_M[4]!, M2, sp.shX, sp.shY, 0, shL + fz * 0.5, 0, rzL + fz * 0.3),
-    M5 = xf(_M[5]!, M4, 0, -sp.uArm, 0, elL, 0, 0)
+}
+function placeArms(kit: Kit, sp: SpecDef, fl: number, tint: RGB | null, fz: number) {
+  const P = POSE,
+    M2 = _M[2]!
+  const M4 = xf(_M[4]!, M2, sp.shX, sp.shY, 0, P.shL + fz * 0.5, 0, P.rzL + fz * 0.3),
+    M5 = xf(_M[5]!, M4, 0, -sp.uArm, 0, P.elL, 0, 0)
   kit.uArm!.put(M4, fl, tint)
   kit.lArm!.put(M5, fl, tint)
-  const M6 = xf(_M[6]!, M2, -sp.shX, sp.shY, 0, shR + fz * 0.4, 0, rzR - fz * 0.3),
-    M7 = xf(_M[7]!, M6, 0, -sp.uArm, 0, elR, 0, 0)
+  const M6 = xf(_M[6]!, M2, -sp.shX, sp.shY, 0, P.shR + fz * 0.4, 0, P.rzR - fz * 0.3),
+    M7 = xf(_M[7]!, M6, 0, -sp.uArm, 0, P.elR, 0, 0)
   kit.uArm!.put(M6, fl, tint)
   kit.lArm!.put(M7, fl, tint)
   RIGOUT.handR.set(0, -sp.lArm, 0).applyMatrix4(M7)
   RIGOUT.handL.set(0, -sp.lArm, 0).applyMatrix4(M5)
+}
+function placeHeld(sp: SpecDef, e: RigEntity, fl: number, fz: number) {
+  const P = POSE,
+    M5 = _M[5]!,
+    M7 = _M[7]!
   const I = KIT.item,
-    psiR = shR + elR + fz * 0.4,
-    psiL = shL + elL + fz * 0.5
+    psiR = P.shR + P.elR + fz * 0.4,
+    psiL = P.shL + P.elL + fz * 0.5
   if (e.weapon) {
     const M8 = xf(
       _M[8]!,
@@ -1016,7 +1117,7 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
       0,
       -sp.lArm,
       0,
-      bladeA - psiR,
+      P.bladeA - psiR,
       0,
       0,
       e.wScale || 1,
@@ -1039,6 +1140,11 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
     const M9 = xf(_M[9]!, M5, 0, -sp.lArm, 0, HPI + 0.0, 0, 0)
     I.bow!.put(M9, fl, null)
   }
+}
+function placeWorn(e: RigEntity, fl: number) {
+  const I = KIT.item,
+    M2 = _M[2]!,
+    M3 = _M[3]!
   if (e.helm) I.helm!.put(M3, fl, null)
   if (e.plate) I.plate!.put(M2, fl, null)
   if (e.hood) I.hood!.put(M3, fl, null)
@@ -1052,6 +1158,11 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
     I.wrapHead!.put(M3, fl, null)
   }
   if (e.crown) I.crown!.put(M3, fl, null)
+}
+function placeLegs(kit: Kit, sp: SpecDef, e: RigEntity, sw: number, fl: number, tint: RGB | null) {
+  const mv = e.mv,
+    cw = Math.cos(e.ph),
+    M1 = _M[1]!
   const kL = Math.max(0, cw) * 1.0 * mv,
     kR = Math.max(0, -cw) * 1.0 * mv
   const M10 = xf(_M[10]!, M1, sp.hipX, 0, 0, -sw - kL * 0.25, 0, 0),
@@ -1062,7 +1173,23 @@ export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
   kit.lLeg!.put(M11, fl, tint)
   kit.uLeg!.put(M12, fl, tint)
   kit.lLeg!.put(M13, fl, tint)
-  return M3
+}
+export function rigHuman(kit: Kit, sp: SpecDef, e: RigEntity) {
+  const mv = e.mv,
+    ph = e.ph,
+    fl = e.flash || 0,
+    tint = e.tint || null,
+    fz = e.flinch || 0
+  const sw = Math.sin(ph) * sp.stride * mv
+  walkPose(sp, ph, mv, sw)
+  carryPose(e, ph, sw)
+  swingPose(actionPose(e))
+  placeTrunk(kit, sp, e, sw, fl, tint, fz)
+  placeArms(kit, sp, fl, tint, fz)
+  placeHeld(sp, e, fl, fz)
+  placeWorn(e, fl)
+  placeLegs(kit, sp, e, sw, fl, tint)
+  return _M[3]!
 }
 export function rigRat(e: RigEntity) {
   const K = KIT.rat,
@@ -1145,8 +1272,8 @@ export function rigBat(e: RigEntity, K: Kit = KIT.bat, wx = 0.06, wy = 0.02) {
 }
 
 const DEB: Debris[] = []
-export const _dq = new THREE.Quaternion(),
-  _ds = new THREE.Vector3(),
+const _dq = new THREE.Quaternion()
+export const _ds = new THREE.Vector3(),
   _dm = new THREE.Matrix4()
 export function addDebris(
   batch: PartBatch,
