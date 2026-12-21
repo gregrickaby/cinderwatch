@@ -30,8 +30,10 @@ import type {
   SpecDef,
   Vec3,
 } from './types'
-let bestiaryInit: (() => void) | null = null
-export function setBestiaryInit(fn: () => void) {
+type BestiaryKits = Pick<KitSet, 'golem' | 'spider' | 'wolf' | 'wraith' | 'garg' | 'wisp' | 'toad'>
+type BestiaryInit = (item: Kit) => BestiaryKits
+let bestiaryInit: BestiaryInit | null = null
+export function setBestiaryInit(fn: BestiaryInit) {
   bestiaryInit = fn
 }
 
@@ -133,7 +135,7 @@ export function xf(
   return out
 }
 
-export const KIT = {} as KitSet
+export let KIT: KitSet
 function humanKit(style: string, cap: number) {
   const k: Kit = {},
     limb = cap * 2
@@ -418,12 +420,12 @@ function humanKit(style: string, cap: number) {
 export function initKits() {
   const iron = COL.iron,
     rust = mixC(COL.ironL, C(0x7a4a2a), 0.45)
-  KIT.skel = humanKit('skel', 96)
-  KIT.foot = humanKit('foot', 40)
-  KIT.giant = humanKit('giant', 2)
-  KIT.ogre = humanKit('ogre', 30)
-  for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) KIT.giant[k]!.mesh.castShadow = true
-  const E = (KIT.item = {} as Kit)
+  const skel = humanKit('skel', 96)
+  const foot = humanKit('foot', 40)
+  const giant = humanKit('giant', 2)
+  const ogre = humanKit('ogre', 30)
+  for (const k of ['uArm', 'lArm', 'uLeg', 'lLeg']) giant[k]!.mesh.castShadow = true
+  const E: Kit = {}
   E.sword = new PartBatch(
     (S: Soup) => {
       S.box(0.035, 0.13, 0.035, 0, 0, 0, COL.woodD, {})
@@ -600,7 +602,7 @@ export function initKits() {
   )
   const fur = COL.rat,
     furD = COL.ratD
-  KIT.rat = {
+  const rat: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         S.ico(0.2, 0, 0.02, 0, fur, { sc: [0.75, 0.7, 1.45], d: 1 })
@@ -630,7 +632,7 @@ export function initKits() {
       { rad: 0.04, shadow: false },
     ),
   }
-  KIT.slime = {
+  const slime: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         S.add(gDome(10, 5), {
@@ -652,7 +654,7 @@ export function initKits() {
       { rad: 0.3 },
     ),
   }
-  KIT.bat = {
+  const bat: Kit = {
     body: new PartBatch(
       (S: Soup) => {
         S.ico(0.11, 0, 0, 0, COL.bat, { sc: [0.9, 0.9, 1.4], d: 1 })
@@ -688,7 +690,7 @@ export function initKits() {
       { rad: 0.1 },
     ),
   }
-  KIT.arrow = new PartBatch(
+  const arrow = new PartBatch(
     (S: Soup) => {
       S.box(0.022, 0.022, 0.5, 0, 0, 0, COL.woodL, { jit: 0 })
       S.cone(0.035, 0.09, 0, 0, 0.29, COL.ember, { n: 4, r: [HPI, 0, 0], emis: 0.9, jit: 0 })
@@ -698,7 +700,7 @@ export function initKits() {
     120,
     { shadow: false },
   )
-  KIT.bolt = new PartBatch(
+  const bolt = new PartBatch(
     (S: Soup) => {
       S.box(0.035, 0.035, 0.9, 0, 0, 0, COL.woodL, { jit: 0 })
       S.cone(0.06, 0.18, 0, 0, 0.52, COL.steel, { n: 4, r: [HPI, 0, 0], l: L_METAL, jit: 0 })
@@ -708,7 +710,7 @@ export function initKits() {
     40,
     { shadow: false },
   )
-  KIT.rocket = new PartBatch(
+  const rocket = new PartBatch(
     (S: Soup) => {
       S.cyl(0.06, 0.5, 0, 0, 0, COL.clothR, { n: 6, r: [HPI, 0, 0], l: L_WOOD, jit: 0 })
       S.cone(0.065, 0.16, 0, 0, 0.33, COL.iron, { n: 6, r: [HPI, 0, 0], l: L_METAL, jit: 0 })
@@ -719,7 +721,7 @@ export function initKits() {
     40,
     { shadow: false },
   )
-  KIT.shell = new PartBatch(
+  const shell = new PartBatch(
     (S: Soup) => {
       S.sph(0.12, 0, 0, 0, mulC(COL.iron, 0.8), {
         l: L_METAL,
@@ -733,7 +735,7 @@ export function initKits() {
     24,
     {},
   )
-  KIT.coin = new PartBatch(
+  const coin = new PartBatch(
     (S: Soup) => {
       S.cyl(0.075, 0.022, 0, 0, 0, COL.gold, { n: 8, l: L_METAL, rough: 0.35, emis: 0.16, jit: 0 })
       S.cyl(0.05, 0.026, 0, 0, 0, mulC(COL.gold, 1.3), {
@@ -747,28 +749,47 @@ export function initKits() {
     160,
     { shadow: false, rad: 0.05 },
   )
-  KIT.goo = new PartBatch(
+  const goo = new PartBatch(
     (S: Soup) => {
       S.ico(0.08, 0, 0, 0, COL.slime, { d: 1, rough: 0.3, emis: 0.08 })
     },
     200,
     { shadow: false, rad: 0.06 },
   )
-  KIT.rubble = new PartBatch(
+  const rubble = new PartBatch(
     (S: Soup) => {
       S.rock(0.14, 0, 0, 0, COL.stone, {})
     },
     160,
     { rad: 0.1 },
   )
-  KIT.plank = new PartBatch(
+  const plank = new PartBatch(
     (S: Soup) => {
       S.box(0.12, 0.6, 0.05, 0, 0, 0, COL.wood, { l: L_WOOD })
     },
     100,
     { rad: 0.08 },
   )
-  bestiaryInit!()
+  const beasts = bestiaryInit!(E)
+  KIT = {
+    skel,
+    foot,
+    giant,
+    ogre,
+    item: E,
+    rat,
+    slime,
+    bat,
+    arrow,
+    bolt,
+    rocket,
+    shell,
+    coin,
+    goo,
+    rubble,
+    plank,
+    ...beasts,
+  }
 }
 
 export const SPEC: Record<string, SpecDef> = {

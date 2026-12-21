@@ -338,7 +338,7 @@ function startCrumble() {
   G.fields.length = 0
   for (const t of G.towers) {
     t.em.alive = false
-    LT.emitters[t.idx] = null!
+    LT.emitters[t.idx] = null
     removeFlame(t.flame)
     removeFlame(t.flame2)
     t.flame = t.flame2 = null
@@ -380,7 +380,7 @@ function startRise() {
     clearDebris()
     disposeBoard(G.B)
   }
-  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null!
+  for (let i = 0; i < LT.emitters.length; i++) LT.emitters[i] = null
   const B = (G.B = buildBoard(G.boardSeed!++, G.boardIndex!++))
   R.scene.add(B.group)
   activateBoard(B, false)

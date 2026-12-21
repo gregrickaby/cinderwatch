@@ -110,9 +110,6 @@ export interface RState {
   exposure: number
   rt: RTargets
   mats: RMats
-  fsScene: THREE.Scene
-  fsCam: THREE.OrthographicCamera
-  fsMesh: THREE.Mesh
   NL: number
   lightPos: THREE.Vector3[]
   lightCol: THREE.Vector3[]
@@ -521,7 +518,7 @@ export interface LightState {
   beaconGutter: number
   beaconOn: number
   cold: number
-  emitters: Emitter[]
+  emitters: (Emitter | null)[]
   spotTimer: number
 }
 
@@ -835,7 +832,6 @@ export interface KitSet {
   wraith: Kit
   wisp: Kit
   toad: Kit
-  marker: PartBatch
   arrow: PartBatch
   bolt: PartBatch
   rocket: PartBatch

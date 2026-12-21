@@ -4,11 +4,7 @@ import { SH } from './gfx'
 import { R } from './post'
 import type { WeatherDef } from './types'
 
-export const WX = {
-  mesh: null!,
-  u: null!,
-  fade: 1,
-} as {
+export let WX: {
   mesh: THREE.Mesh
   u: Record<string, THREE.IUniform>
   fade: number
@@ -34,7 +30,7 @@ export function initWeather() {
   const v2 = () => ({ value: new THREE.Vector2() }),
     v3 = () => ({ value: new THREE.Vector3() }),
     v4 = () => ({ value: new THREE.Vector4() })
-  const u = (WX.u = {
+  const u = {
     uTime: SH.uTime,
     uLightPos: { value: R.lightPos },
     uLightCol: { value: R.lightCol },
@@ -53,7 +49,7 @@ export function initWeather() {
     uAlB: v3(),
     uYA: v2(),
     uYB: v2(),
-  })
+  }
   const m = new THREE.ShaderMaterial({
     uniforms: u,
     transparent: true,
@@ -87,10 +83,11 @@ void main(){
     fragmentShader: `precision highp float; varying vec4 vCol; varying vec2 vUv; varying float vAdd;
 void main(){ float a = smoothstep(1.0, 0.25, length(vUv)) * vCol.a; gl_FragColor = vec4(vCol.rgb * a, a * (1.0 - vAdd)); }`,
   })
-  WX.mesh = new THREE.Mesh(g, m)
-  WX.mesh.frustumCulled = false
-  WX.mesh.renderOrder = 4
-  R.scene.add(WX.mesh)
+  const mesh = new THREE.Mesh(g, m)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 4
+  R.scene.add(mesh)
+  WX = { mesh, u, fade: 1 }
 }
 export function setWeather(w: WeatherDef, instant: boolean) {
   const u = WX.u

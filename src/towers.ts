@@ -58,15 +58,11 @@ import { baseUpgradeCost, upgradeCost } from './economy'
 import { sfx } from './sfx'
 import type {
   Archer,
-  Arrow,
   BasicMesh,
-  Board,
   Emitter,
-  Field,
   Flame,
   Footman,
   GameState,
-  Hbar,
   Monster,
   Mounts,
   Pad,
@@ -76,7 +72,6 @@ import type {
   Rng,
   Shell,
   SoupOpts,
-  Stuck,
   TowerDef,
   TowerPath,
   Idx,
@@ -89,8 +84,8 @@ import type {
 
 export { baseUpgradeCost, upgradeCost }
 
-export const G = {
-  B: null! as Board,
+export const G: GameState = {
+  B: null!,
   t: 0,
   gold: 0,
   lives: 20,
@@ -99,17 +94,15 @@ export const G = {
   slain: 0,
   level: 0,
   run: 1,
-  towers: [] as Tower[],
-  mons: [] as Monster[],
-  men: [] as Footman[],
-  arrows: [] as Arrow[],
-  shells: [] as Shell[],
-  stuck: [] as Stuck[],
-  fields: [] as Field[],
-  hbars: [] as Hbar[],
+  towers: [],
+  mons: [],
+  men: [],
+  arrows: [],
+  shells: [],
+  stuck: [],
+  fields: [],
+  hbars: [],
   phase: 'play',
-} as GameState
-Object.assign(G, {
   press: 1,
   bountyMul: 1,
   dmgMul: 1,
@@ -136,7 +129,7 @@ Object.assign(G, {
   speed: 1,
   best: 0,
   seen: {},
-})
+}
 export const TOWER: Record<string, TowerDef> = {
   archer: {
     name: 'Archer tower',
@@ -1706,7 +1699,7 @@ export class Tower {
     this.alive = false
     this.em.alive = false
     this.em.on = 0
-    LT.emitters[this.idx] = null!
+    LT.emitters[this.idx] = null
     this.pad.tower = null
     for (let i = 0; i < 14; i++) {
       _tm.compose(
@@ -2349,7 +2342,7 @@ export class Tower {
   dispose() {
     this.alive = false
     this.em.alive = false
-    LT.emitters[this.idx] = null!
+    LT.emitters[this.idx] = null
     this.clearModel(false)
     R.scene.remove(this.group)
     this.pad.tower = null

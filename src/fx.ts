@@ -20,37 +20,14 @@ import type {
   Vec3,
 } from './types'
 
-export const LT = {
-  hemi: null!,
-  moon: null!,
-  fill: null!,
-  beacon: null!,
-  spots: [],
-  towers: [],
-  flashes: [],
-  torches: [],
-  env: [],
-  envSrc: [],
-  envK: 0,
-  beaconBase: 1500,
-  beaconMul: 1,
-  beaconLevel: 1,
-  bp: new THREE.Vector3(),
-  tick: 0,
-  shadowsAt: -1,
-  beaconGutter: 0,
-  beaconOn: 1,
-  cold: 0,
-  emitters: [],
-  spotTimer: 0,
-} as LightState
+export let LT: LightState
 export function initLights() {
   const S = R.scene
-  LT.hemi = new THREE.HemisphereLight(0x6d83bd, 0x1c1f2a, 1.15)
-  S.add(LT.hemi)
+  const hemi = new THREE.HemisphereLight(0x6d83bd, 0x1c1f2a, 1.15)
+  S.add(hemi)
   const sm =
     (window as Partial<Window>).matchMedia && matchMedia('(pointer: coarse)').matches ? 0.75 : 1
-  const moon = (LT.moon = new THREE.DirectionalLight(0xa9c0f6, 1.55))
+  const moon = new THREE.DirectionalLight(0xa9c0f6, 1.55)
   moon.castShadow = true
   moon.shadow.mapSize.set(2048 * sm, 2048 * sm)
   const sc = moon.shadow.camera
@@ -64,10 +41,10 @@ export function initLights() {
   moon.shadow.normalBias = 0.06
   S.add(moon)
   S.add(moon.target)
-  LT.fill = new THREE.DirectionalLight(0x4a5f96, 0.3)
-  LT.fill.position.set(30, 14, 34)
-  S.add(LT.fill)
-  const b = (LT.beacon = new THREE.PointLight(0xff8a3a, 0, 80, 2))
+  const fill = new THREE.DirectionalLight(0x4a5f96, 0.3)
+  fill.position.set(30, 14, 34)
+  S.add(fill)
+  const b = new THREE.PointLight(0xff8a3a, 0, 80, 2)
   b.castShadow = true
   b.shadow.mapSize.set(1024 * sm, 1024 * sm)
   b.shadow.camera.near = 0.5
@@ -75,6 +52,30 @@ export function initLights() {
   b.shadow.bias = -0.004
   b.shadow.normalBias = 0.05
   S.add(b)
+  LT = {
+    hemi,
+    moon,
+    fill,
+    beacon: b,
+    spots: [],
+    towers: [],
+    flashes: [],
+    torches: [],
+    env: [],
+    envSrc: [],
+    envK: 0,
+    beaconBase: 1500,
+    beaconMul: 1,
+    beaconLevel: 1,
+    bp: new THREE.Vector3(),
+    tick: 0,
+    shadowsAt: -1,
+    beaconGutter: 0,
+    beaconOn: 1,
+    cold: 0,
+    emitters: [],
+    spotTimer: 0,
+  }
   for (let i = 0; i < 3; i++) {
     const s = new THREE.SpotLight(0xff9646, 0, 17, 1.12, 0.85, 2)
     s.castShadow = true
@@ -172,7 +173,7 @@ export function updateLights(dt: number, t: number, focusX: number, focusZ: numb
   LT.spotTimer -= dt
   if (LT.spotTimer <= 0) {
     LT.spotTimer = 0.4
-    const lit = LT.emitters.filter((e) => e && e.alive && e.on > 0.5 && e.spot)
+    const lit = LT.emitters.filter((e): e is Emitter => !!e && e.alive && e.on > 0.5 && !!e.spot)
     const key = (e: Emitter) => dist2(e.x, e.z, focusX, focusZ) - (e._spot > 0.2 ? 12 : 0)
     lit.sort((a, b) => key(a) - key(b))
     const want = lit.slice(0, 3)
@@ -697,7 +698,7 @@ interface FxState {
   shakeY: number
   groundAt: (x: number, z: number) => number
 }
-export const FX = {
+export const FX: FxState = {
   add: null!,
   alpha: null!,
   segs: null!,
@@ -712,7 +713,7 @@ export const FX = {
   shakeX: 0,
   shakeY: 0,
   groundAt: () => 0,
-} as FxState
+}
 export function initFX() {
   FX.add = new SpriteBatch(2600, false)
   FX.alpha = new SpriteBatch(700, true)

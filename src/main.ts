@@ -22,7 +22,7 @@ import {
 } from './fx'
 import { createLoader, paintGap } from './loading'
 import { initWeather } from './weather'
-import { KIT, PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
+import { PartBatch, beginParts, endParts, initKits, updateDebris } from './rig'
 import { G, TOWER, TOWER_KINDS, TOWER_PATHS, updateProjectiles, upgradeCost } from './towers'
 import { MON, drawFootman, drawMonster, hitMonster, spawnMonster, updateUnits } from './monsters'
 import {
@@ -216,7 +216,7 @@ function step(rdt: number) {
           _mq.setFromAxisAngle(_upv, p!.face + Math.sin(G.t * 1.3 + i * 2.1) * 0.3),
           _ms,
         )
-        KIT.marker.put(_mm, 0, null)
+        marker.put(_mm, 0, null)
         const w = 0.5 + 0.5 * Math.sin(G.t * 2.1 + i * 1.7),
           sz = 3.7 + 0.25 * w,
           a = (0.55 + 0.45 * w) * k0
@@ -485,8 +485,9 @@ function bootInterface() {
   UI.init()
   loadBoard()
 }
+let marker: PartBatch
 function bootMarker() {
-  KIT.marker = new PartBatch(
+  marker = new PartBatch(
     (S) => {
       const gold = mulC(COL.gold, 0.85),
         amber = C(0xc9682a)

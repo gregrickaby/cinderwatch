@@ -34,13 +34,14 @@ export const R: RState = {
   exposure: 1.0,
   rt: {} as RTargets,
   mats: {} as RMats,
-  fsScene: null!,
-  fsCam: null!,
-  fsMesh: null!,
   NL: 12,
   lightPos: [],
   lightCol: [],
 }
+
+let fsScene: THREE.Scene
+let fsCam: THREE.OrthographicCamera
+let fsMesh: THREE.Mesh
 
 const FS_VERT =
   'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
@@ -91,11 +92,8 @@ export function initRenderer() {
     new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
   )
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
-  R.fsScene = new THREE.Scene()
-  R.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  R.fsMesh = new THREE.Mesh(g, null!)
-  R.fsMesh.frustumCulled = false
-  R.fsScene.add(R.fsMesh)
+  fsScene = new THREE.Scene()
+  fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
   const M = R.mats
   M.atmo = fsMat(
@@ -288,6 +286,10 @@ void main(){
       uSeed: { value: 0 },
     },
   )
+
+  fsMesh = new THREE.Mesh(g, M.atmo)
+  fsMesh.frustumCulled = false
+  fsScene.add(fsMesh)
 }
 
 export function resizeRenderer() {
@@ -373,9 +375,9 @@ export function resizeRenderer() {
 }
 
 function fsPass(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) {
-  R.fsMesh.material = mat
+  fsMesh.material = mat
   R.renderer.setRenderTarget(target)
-  R.renderer.render(R.fsScene, R.fsCam)
+  R.renderer.render(fsScene, fsCam)
 }
 
 const _ivp = new THREE.Matrix4()

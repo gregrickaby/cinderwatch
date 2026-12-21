@@ -54,26 +54,29 @@ import type {
   XZ,
 } from './types'
 
-export const MAT = {} as MatSet
+export let MAT: MatSet
 export function initMaterials() {
   const tex = makeDetailTextures()
   SH.uTexA.value = tex.albedo
   SH.uTexH.value = tex.height
-  MAT.world = litMaterial('world')
-  MAT.inst = litMaterial('inst')
-  MAT.water = litMaterial('water', { color: new THREE.Color(0.012, 0.02, 0.03), roughness: 0.1 })
-  MAT.dark = new THREE.MeshBasicMaterial({
+  const world = litMaterial('world')
+  const inst = litMaterial('inst')
+  const water = litMaterial('water', {
+    color: new THREE.Color(0.012, 0.02, 0.03),
+    roughness: 0.1,
+  })
+  const dark = new THREE.MeshBasicMaterial({
     color: 0x000000,
     transparent: true,
     opacity: 0.5,
     depthWrite: false,
   })
-  MAT.caster = new THREE.MeshBasicMaterial({
+  const caster = new THREE.MeshBasicMaterial({
     colorWrite: false,
     depthWrite: false,
     depthTest: false,
   })
-  MAT.fall = new THREE.ShaderMaterial({
+  const fall = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -112,6 +115,7 @@ void main(){
   vec3 col = mix(uFA, uFB, foam * 0.85 + 0.06 * s3);
   gl_FragColor = vec4(col, clamp(edge * body * fade * (0.62 + 0.3 * foam) * uFP.z, 0.0, 1.0)); }`,
   })
+  MAT = { world, inst, water, dark, caster, fall }
 }
 
 export function* buildBoardSteps(seed: number, index: number): Generator<void, Board, void> {
