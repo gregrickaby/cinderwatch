@@ -58,6 +58,7 @@ import { baseUpgradeCost, upgradeCost } from './economy'
 import { sfx } from './sfx'
 import type {
   Archer,
+  Arrow,
   BasicMesh,
   Emitter,
   Flame,
@@ -335,11 +336,865 @@ for (const kind of TOWER_KINDS)
     d.cost = b.cost.concat([p.cost])
     PATH_DEF[p.key] = d
   }
+type AddPiece = (id: string, order: number, fn: (S: Soup) => void) => void
+type AddBrazier = (S: Soup, x: number, y: number, z: number, bs: number) => void
+const corners: [number, number][] = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+]
+
+function archerFrame(piece: AddPiece, lvl: number, bH: number, H: number, W: number) {
+  const w = COL.wood,
+    wd = COL.woodD,
+    wl = COL.woodL,
+    st = COL.stone,
+    sdk = COL.stoneD,
+    sl = COL.stoneL
+  piece('base', 0, (S: Soup) => {
+    if (lvl === 0) {
+      S.box(1.6, 0.25, 1.6, 0, 0.125, 0, sdk, { l: L_MASON })
+      for (const [a, b] of corners)
+        S.box(0.3, 0.32, 0.3, a! * 0.66, 0.16, b! * 0.66, sl, { l: L_MASON })
+    } else {
+      S.box(1.8, 0.3, 1.8, 0, 0.15, 0, sdk, { l: L_MASON })
+      S.cyl(1.02, bH - 0.3, 0, 0.3 + (bH - 0.3) / 2, 0, st, {
+        n: 4,
+        l: L_MASON,
+        rt: 0.9,
+        r: [0, PI / 4, 0],
+      })
+      S.box(1.42, 0.14, 1.42, 0, bH - 0.04, 0, sl, { l: L_MASON })
+      S.box(0.3, 0.5, 0.06, 0, 0.56, 0.71, COL.black, { jit: 0 })
+      if (lvl === 2) {
+        for (const [a, b] of corners)
+          for (let q = 0; q < 3; q++)
+            S.box(
+              0.22,
+              0.2,
+              0.22,
+              a! * (0.7 - q * 0.025),
+              0.5 + q * 0.5,
+              b! * (0.7 - q * 0.025),
+              sl,
+              { l: L_MASON },
+            )
+        for (const sg of [-1, 1]) S.box(0.06, 0.5, 0.12, sg * 0.7, 1.1, 0, COL.black, { jit: 0 })
+      }
+    }
+  })
+  piece('posts', 1, (S: Soup) => {
+    for (const [a, b] of corners)
+      S.seg([a! * 0.62, bH, b! * 0.62], [a! * (W - 0.1), H, b! * (W - 0.1)], 0.085, 0.075, wd, {
+        l: L_WOOD,
+      })
+    const ym = (bH + H) / 2,
+      r = lerp(0.62, W - 0.1, 0.5)
+    for (let k = 0; k < 4; k++) {
+      const [a, b] = corners[k]!,
+        [c, d] = corners[(k + 1) % 4]!
+      S.seg([a! * r, ym, b! * r], [c! * r, ym, d! * r], 0.05, 0.05, w, { l: L_WOOD, n: 4 })
+    }
+  })
+  piece('brace', 2, (S: Soup) => {
+    for (let k = 0; k < 4; k++) {
+      const [a, b] = corners[k]!,
+        [c, d] = corners[(k + 1) % 4]!
+      S.seg(
+        [a! * 0.62, bH + 0.1, b! * 0.62],
+        [c! * (W - 0.12), H - 0.15, d! * (W - 0.12)],
+        0.035,
+        0.035,
+        w,
+        { l: L_WOOD, n: 4 },
+      )
+      S.seg(
+        [c! * 0.62, bH + 0.1, d! * 0.62],
+        [a! * (W - 0.12), H - 0.15, b! * (W - 0.12)],
+        0.035,
+        0.035,
+        wl,
+        { l: L_WOOD, n: 4 },
+      )
+    }
+  })
+}
+
+function archerDeck(piece: AddPiece, lvl: number, H: number, W: number) {
+  const w = COL.wood,
+    wd = COL.woodD,
+    wl = COL.woodL
+  piece('deck', 3, (S: Soup) => {
+    S.box(W * 2 + 0.16, 0.1, W * 2 + 0.16, 0, H + 0.05, 0, w, { l: L_WOOD })
+    for (const sg of [-1, 1])
+      S.box(W * 2 + 0.3, 0.09, 0.1, 0, H - 0.04, sg * (W - 0.1), wd, { l: L_WOOD })
+    for (const sg of [-1, 1])
+      S.box(0.1, 0.09, W * 2 + 0.3, sg * (W - 0.1), H - 0.04, 0, wd, { l: L_WOOD })
+    if (lvl >= 1)
+      for (const [a, b] of corners)
+        S.seg(
+          [a! * (W - 0.1), H - 0.55, b! * (W - 0.1)],
+          [a! * (W + 0.06), H - 0.02, b! * (W + 0.06)],
+          0.04,
+          0.04,
+          wd,
+          { l: L_WOOD, n: 4 },
+        )
+  })
+  piece('rail', 4, (S: Soup) => {
+    const y0 = H + 0.1
+    for (let k = 0; k < 4; k++) {
+      const ang = k * HPI,
+        cs = Math.cos(ang),
+        sn = Math.sin(ang)
+      for (let j = 0; j < 5; j++) {
+        if (k === 2 && (j === 1 || j === 2)) continue
+        const u = (j - 2) * W * 0.42,
+          hh = j & 1 ? 0.34 : 0.5,
+          x = u * cs + (W + 0.02) * sn,
+          z = -u * sn + (W + 0.02) * cs
+        S.box(W * 0.4, hh, 0.06, x, y0 + hh / 2, z, j & 1 ? w : wl, {
+          l: L_WOOD,
+          r: [0, ang, 0],
+        })
+      }
+    }
+    for (const [a, b] of corners)
+      S.box(0.1, 0.66, 0.1, a! * (W + 0.02), y0 + 0.33, b! * (W + 0.02), wd, { l: L_WOOD })
+    if (lvl >= 1)
+      for (const u of lvl === 2 ? [-0.5, 0, 0.5] : [-0.35, 0.35]) {
+        S.cyl(0.2, 0.04, u, y0 + 0.22, W + 0.08, lvl === 2 ? COL.ironL : COL.clothB, {
+          n: 8,
+          r: [HPI, 0, 0],
+          l: lvl === 2 ? L_METAL : L_WOOD,
+        })
+        S.sph(0.05, u, y0 + 0.22, W + 0.11, COL.ironL, { l: L_METAL, w: 5, h: 3, smooth: false })
+      }
+    if (lvl === 2)
+      for (const sg of [-1, 1])
+        S.cyl(0.2, 0.04, sg * (W + 0.08), y0 + 0.22, 0.1, COL.clothR, {
+          n: 8,
+          r: [0, 0, HPI],
+          l: L_WOOD,
+        })
+  })
+  piece('ladder', 5, (S: Soup) => {
+    for (const sg of [-1, 1])
+      S.seg([sg * 0.17, 0, -W - 0.5], [sg * 0.17, H + 0.15, -W - 0.06], 0.035, 0.035, wd, {
+        l: L_WOOD,
+        n: 4,
+      })
+    for (let y = 0.3; y < H; y += 0.34) {
+      const u = y / (H + 0.15)
+      S.box(0.36, 0.04, 0.05, 0, y, lerp(-W - 0.5, -W - 0.06, u), wl, { l: L_WOOD })
+    }
+  })
+}
+
+function archerPath(
+  piece: AddPiece,
+  mounts: Mounts,
+  path: string | null | undefined,
+  H: number,
+  W: number,
+) {
+  const iron = COL.iron,
+    rng = soupRng
+  const banners = (S: Soup, col: RGB, col2: RGB, rag: number) => {
+    for (const sg of [-1, 1]) {
+      const T = new Soup()
+      clothPanel(T, {
+        x0: -0.2,
+        x1: 0.2,
+        yTop: 0,
+        len: 1.05,
+        z: 0,
+        col,
+        col2,
+        rng,
+        nx: 2,
+        ny: 4,
+        rag,
+        sway: 0.3,
+      })
+      S.merge(T, { p: [sg * 0.5, H - 0.08, W + 0.15], ao: null })
+    }
+  }
+  if (path === 'crossbow') {
+    piece('plates', 8, (S: Soup) => {
+      for (let k = 0; k < 4; k++) {
+        if (k === 2) continue
+        const ang = k * HPI,
+          cs = Math.cos(ang),
+          sn = Math.sin(ang)
+        for (const u of [-0.45, 0.45]) {
+          const x = u * cs + (W + 0.1) * sn,
+            z = -u * sn + (W + 0.1) * cs
+          S.box(0.4, 0.38, 0.05, x, H + 0.32, z, iron, {
+            l: L_METAL,
+            r: [0, ang, 0],
+            rough: 0.5,
+          })
+          S.sph(0.045, x + sn * 0.03, H + 0.32, z + cs * 0.03, COL.ironL, {
+            l: L_METAL,
+            w: 5,
+            h: 3,
+            smooth: false,
+          })
+        }
+      }
+      banners(S, COL.clothR, mulC(COL.gold, 0.6), 0.05)
+    })
+    mounts.archers = []
+    mounts.ballista = [0.12, H + 0.1, 0.26]
+    mounts.crew = [-0.42, H + 0.1, -0.38]
+    mounts.flameSize = 0.5
+  }
+  if (path === 'venom') {
+    const vx = 0.58,
+      vz = -0.6
+    piece('vat', 8, (S: Soup) => {
+      for (let k = 0; k < 3; k++) {
+        const a = (k * TAU) / 3
+        S.seg(
+          [vx + Math.cos(a) * 0.24, H + 0.1, vz + Math.sin(a) * 0.24],
+          [vx + Math.cos(a) * 0.16, H + 0.3, vz + Math.sin(a) * 0.16],
+          0.03,
+          0.03,
+          iron,
+          { l: L_METAL, n: 4 },
+        )
+      }
+      S.cyl(0.22, 0.24, vx, H + 0.38, vz, iron, { n: 8, l: L_METAL, rt: 0.82, rough: 0.55 })
+      S.cyl(0.19, 0.03, vx, H + 0.5, vz, C(0x5adf3a), { n: 8, emis: 0.75, jit: 0 })
+      banners(S, C(0x2f5a2a), C(0x16240f), 0.35)
+      PROP.skull(S, 0, H + 0.74, W + 0.05, 0.09, 0)
+    })
+    mounts.flameCol = [0.42, 1, 0.3]
+    mounts.vat = [vx, H + 0.55, vz]
+  }
+}
+
+function archerBlueprint(
+  piece: AddPiece,
+  brazier: AddBrazier,
+  mounts: Mounts,
+  lvl: number,
+  path: string | null | undefined,
+) {
+  const wd = COL.woodD,
+    sdk = COL.stoneD,
+    rng = soupRng
+  const bH = [0.25, 1.0, 1.9][lvl]!,
+    H = [2.0, 2.7, 3.35][lvl]!,
+    W = [0.75, 0.85, 0.93][lvl]!,
+    bs = [0.5, 0.62, 0.8][lvl]!
+  archerFrame(piece, lvl, bH, H, W)
+  archerDeck(piece, lvl, H, W)
+  const bx = -W + 0.34,
+    bz = -W + 0.36,
+    by = H + 0.1 + (lvl === 2 ? 0.35 : 0)
+  piece('brazier', 6, (S: Soup) => {
+    if (lvl === 2) S.cyl(0.2, 0.38, bx, H + 0.29, bz, sdk, { n: 6, l: L_MASON })
+    brazier(S, bx, by, bz, bs)
+  })
+  if (lvl >= 1)
+    piece('flag', 7, (S: Soup) => {
+      S.seg([W - 0.08, H + 0.1, -W + 0.08], [W - 0.08, H + 1.75, -W + 0.08], 0.035, 0.025, wd, {
+        l: L_WOOD,
+        n: 4,
+      })
+      const T = new Soup()
+      clothPanel(T, {
+        x0: 0,
+        x1: 0.62,
+        yTop: 0,
+        len: 0.36,
+        z: 0,
+        col: COL.clothR,
+        rng,
+        nx: 3,
+        ny: 2,
+        rag: 0,
+        sway: 1.2,
+      })
+      S.merge(T, { p: [W - 0.06, H + 1.7, -W + 0.08], ao: null })
+    })
+  mounts.flame = [bx, by + bs * 0.7, bz]
+  mounts.flameSize = bs
+  mounts.top = H + 1.7
+  mounts.archers = [
+    [[0.12, H + 0.1, 0.28]],
+    [
+      [-0.3, H + 0.1, 0.42],
+      [0.42, H + 0.1, 0.1],
+    ],
+    [
+      [-0.35, H + 0.1, 0.5],
+      [0.5, H + 0.1, 0.3],
+      [0.25, H + 0.1, -0.4],
+    ],
+  ][lvl]
+  archerPath(piece, mounts, path, H, W)
+}
+
+function bombardDrum(piece: AddPiece, lvl: number, Rr: number, H: number) {
+  const st = COL.stone,
+    sdk = COL.stoneD,
+    sl = COL.stoneL,
+    iron = COL.iron,
+    rng = soupRng
+  piece('plinth', 0, (S: Soup) => {
+    S.cyl(Rr + 0.22, 0.26, 0, 0.13, 0, sdk, { n: 10, l: L_MASON })
+    if (lvl === 2) S.cyl(Rr + 0.12, 0.2, 0, 0.36, 0, st, { n: 10, l: L_MASON })
+  })
+  piece('drum', 1, (S: Soup) => {
+    S.cyl(Rr, H, 0, H / 2, 0, st, { n: 10, l: L_MASON, rt: 0.93, jit: 0.03 })
+    for (let c = 0; c < 2 + lvl; c++)
+      S.cyl(
+        Rr * (1 - (0.05 * (0.5 + c)) / (2 + lvl)) + 0.012,
+        0.16,
+        0,
+        0.35 + (c * (H - 0.5)) / (1.5 + lvl),
+        0,
+        mixC(sdk, sl, rng()),
+        { n: 10, l: L_MASON },
+      )
+    S.box(0.34, 0.55, 0.1, 0, 0.3, Rr * 0.97, COL.black, { jit: 0 })
+  })
+  if (lvl >= 1)
+    piece('butt', 2, (S: Soup) => {
+      for (let k = 0; k < 4; k++) {
+        const a = k * HPI + PI / 4
+        S.box(
+          0.36,
+          H * 0.8,
+          0.5,
+          Math.cos(a) * (Rr + 0.06),
+          H * 0.36,
+          Math.sin(a) * (Rr + 0.06),
+          sdk,
+          { l: L_MASON, r: [0, -a + HPI, 0] },
+        )
+        S.box(0.4, 0.12, 0.56, Math.cos(a) * (Rr + 0.06), H * 0.78, Math.sin(a) * (Rr + 0.06), sl, {
+          l: L_MASON,
+          r: [0, -a + HPI, 0],
+        })
+      }
+    })
+  if (lvl >= 1)
+    piece('bands', 3, (S: Soup) => {
+      for (const y of lvl === 2 ? [H * 0.45, H * 0.8] : [H * 0.65])
+        S.cyl(Rr * 0.965 + 0.02, 0.07, 0, y, 0, iron, { n: 10, l: L_METAL, rough: 0.55 })
+    })
+}
+
+function bombardBlueprint(
+  piece: AddPiece,
+  mounts: Mounts,
+  lvl: number,
+  path: string | null | undefined,
+) {
+  const w = COL.wood,
+    sdk = COL.stoneD,
+    sl = COL.stoneL,
+    iron = COL.iron,
+    rng = soupRng
+  const Rr = [1.0, 1.08, 1.15][lvl]!,
+    H = [1.1, 1.5, 1.9][lvl]!
+  bombardDrum(piece, lvl, Rr, H)
+  piece('deck', 4, (S: Soup) => {
+    S.cyl(Rr * 0.93 + 0.14, 0.16, 0, H + 0.02, 0, sl, { n: 10, l: L_MASON })
+    S.cyl(Rr * 0.8, 0.06, 0, H + 0.12, 0, w, { n: 10, l: L_WOOD })
+  })
+  piece('rim', 5, (S: Soup) => {
+    for (let k = 0; k < 10; k++) {
+      if (k % 5 === 0) continue
+      const a = ((k + 0.5) / 10) * TAU + HPI
+      S.box(
+        0.46,
+        0.34,
+        0.22,
+        Math.cos(a) * Rr * 0.96,
+        H + 0.27,
+        Math.sin(a) * Rr * 0.96,
+        lvl === 2 && k & 1 ? iron : mixC(sdk, sl, rng()),
+        { l: lvl === 2 && k & 1 ? L_METAL : L_MASON, r: [0, -a + HPI, 0] },
+      )
+    }
+  })
+  if (path === 'rocket')
+    piece('ammo', 6, (S: Soup) => {
+      for (const [x, z, a] of [
+        [-0.5, -0.52, 0.2],
+        [-0.3, -0.6, -0.1],
+        [0.42, -0.55, 0.15],
+      ]) {
+        S.box(0.34, 0.12, 0.26, x!, H + 0.17, z!, w, { l: L_WOOD, r: [0, a!, 0] })
+        for (let i = 0; i < 3; i++)
+          S.cyl(0.045, 0.36, x! + (i - 1) * 0.1, H + 0.27, z!, COL.clothR, {
+            n: 6,
+            r: [HPI, a!, 0],
+            l: L_WOOD,
+          })
+      }
+    })
+  else
+    piece('ammo', 6, (S: Soup) => {
+      for (const [x, z] of [
+        [-0.42, -0.5],
+        [-0.24, -0.52],
+        [-0.33, -0.36],
+      ])
+        S.sph(0.09, x!, H + 0.22, z!, mulC(iron, 0.8), { l: L_METAL, w: 6, h: 4, smooth: false })
+      S.sph(0.09, -0.33, H + 0.36, -0.46, mulC(iron, 0.8), {
+        l: L_METAL,
+        w: 6,
+        h: 4,
+        smooth: false,
+      })
+      PROP.barrel(S, 0.45, H + 0.13, -0.5, 0.75, rng)
+    })
+  const lx = -Rr * 0.78,
+    lz = 0.2,
+    lh = H + 1.25 + lvl * 0.12
+  piece('lantern', 7, (S: Soup) => {
+    for (const sg of lvl === 2 ? [-1, 1] : [1]) {
+      const x = lx * sg
+      S.seg([x, H + 0.1, lz], [x, lh, lz], 0.04, 0.035, iron, { l: L_METAL, n: 4 })
+      S.seg([x, lh, lz], [x - sg * -0.0, lh, lz + 0.32], 0.03, 0.03, iron, { l: L_METAL, n: 4 })
+      S.box(0.2, 0.05, 0.2, x, lh - 0.08, lz + 0.32, iron, { l: L_METAL })
+      S.box(0.16, 0.2, 0.16, x, lh - 0.22, lz + 0.32, COL.ember, { emis: 0.8, jit: 0 })
+      S.box(0.2, 0.04, 0.2, x, lh - 0.34, lz + 0.32, iron, { l: L_METAL })
+      for (const [a, b] of corners)
+        S.box(0.025, 0.22, 0.025, x + a! * 0.09, lh - 0.22, lz + 0.32 + b! * 0.09, iron, {
+          l: L_METAL,
+        })
+    }
+  })
+  mounts.flame = [lx, lh - 0.3, lz + 0.32]
+  mounts.flameSize = 0.26 + lvl * 0.05
+  mounts.flame2 = lvl === 2 ? [-lx, lh - 0.3, lz + 0.32] : null
+  mounts.top = H + 1.6
+  mounts.gun = [0, H + 0.15, 0.05]
+  mounts.gunLen = [0.95, 1.12, 1.25][lvl]
+  mounts.gunR = [0.15, 0.18, 0.215][lvl]
+  if (path === 'rocket') mounts.launcher = true
+  if (path === 'cannon') {
+    piece('bastion', 8, (S: Soup) => {
+      S.cyl(Rr + 0.36, 0.3, 0, 0.15, 0, sdk, { n: 10, l: L_MASON })
+      for (let k = 0; k < 10; k++) {
+        const a = ((k + 0.5) / 10) * TAU
+        S.box(
+          0.14,
+          H * 0.72,
+          0.12,
+          Math.cos(a) * (Rr + 0.03),
+          0.3 + H * 0.36,
+          Math.sin(a) * (Rr + 0.03),
+          iron,
+          { l: L_METAL, r: [0, -a + HPI, 0], rough: 0.5 },
+        )
+      }
+    })
+    mounts.gunLen = 1.7
+    mounts.gunR = 0.3
+  }
+}
+
+function spirePath(
+  piece: AddPiece,
+  mounts: Mounts,
+  path: string | null | undefined,
+  H: number,
+  cu: RGB,
+) {
+  const rng = soupRng
+  const rr2 = (r: Rng, a: number, b: number) => a + (b - a) * r()
+  if (path === 'thunder') {
+    piece('roots', 8, (S: Soup) => {
+      for (let k = 0; k < 8; k++) {
+        let a = (k / 8) * TAU + rng() * 0.5,
+          r = 0.62,
+          y = 0.05,
+          x0 = Math.cos(a) * r,
+          z0 = Math.sin(a) * r
+        for (let j = 0; j < 4; j++) {
+          a += rr2(rng, -0.45, 0.45)
+          r += rr2(rng, 0.22, 0.38)
+          const x1 = Math.cos(a) * r,
+            z1 = Math.sin(a) * r
+          S.seg(
+            [x0, y, z0],
+            [x1, 0.02, z1],
+            0.045 - j * 0.008,
+            0.035 - j * 0.008,
+            j ? COL.crystal : cu,
+            { n: 4, emis: j ? 0.55 : 0, l: j ? undefined : L_METAL, jit: 0 },
+          )
+          if (j === 1) {
+            const b = a + (rng() < 0.5 ? 0.7 : -0.7)
+            S.seg(
+              [x1, 0.02, z1],
+              [x1 + Math.cos(b) * 0.3, 0.02, z1 + Math.sin(b) * 0.3],
+              0.025,
+              0.015,
+              COL.crystal,
+              { n: 3, emis: 0.55, jit: 0 },
+            )
+          }
+          x0 = x1
+          z0 = z1
+          y = 0.02
+        }
+      }
+      for (const u of [0.18, 0.46, 0.7])
+        S.cyl(lerp(0.62, 0.32, u) + 0.05, 0.05, 0, 0.42 + u * (H - 0.42), 0, cu, {
+          n: 4,
+          l: L_METAL,
+          r: [0, PI / 4, 0],
+          rough: 0.4,
+        })
+    })
+    mounts.roots = true
+  }
+  if (path === 'plasma') {
+    piece('prongs', 8, (S: Soup) => {
+      for (let k = 0; k < 4; k++) {
+        const a = k * HPI,
+          cs = Math.cos(a),
+          sn = Math.sin(a)
+        S.seg([cs * 0.42, H - 0.35, sn * 0.42], [cs * 0.66, H + 0.45, sn * 0.66], 0.055, 0.04, cu, {
+          l: L_METAL,
+          n: 4,
+        })
+        S.seg([cs * 0.66, H + 0.45, sn * 0.66], [cs * 0.42, H + 1.05, sn * 0.42], 0.04, 0.014, cu, {
+          l: L_METAL,
+          n: 4,
+        })
+        S.ico(0.06, cs * 0.42, H + 1.08, sn * 0.42, C(0xd890ff), { d: 0, emis: 0.85, jit: 0 })
+      }
+    })
+    mounts.crystalS = 0.34
+    mounts.plasma = true
+    mounts.top = H + 1.4
+  }
+}
+
+function spireBlueprint(
+  piece: AddPiece,
+  mounts: Mounts,
+  lvl: number,
+  path: string | null | undefined,
+) {
+  const H = [2.7, 3.4, 4.1][lvl]!,
+    bas = COL.basalt,
+    basL = COL.basaltL,
+    cu = C(0x8a5a3a)
+  piece('plinth', 0, (S: Soup) => {
+    S.box(1.55, 0.22, 1.55, 0, 0.11, 0, basL, { l: L_ROCK })
+    S.box(1.18, 0.2, 1.18, 0, 0.32, 0, bas, { l: L_ROCK })
+    if (lvl >= 1)
+      for (const [a, b] of corners)
+        S.cone(0.16, 0.5, a! * 0.62, 0.5, b! * 0.62, basL, { n: 4, l: L_ROCK })
+  })
+  piece('shaft', 1, (S: Soup) => {
+    S.cyl(0.62, H - 0.42, 0, 0.42 + (H - 0.42) / 2, 0, bas, {
+      n: 4,
+      l: L_ROCK,
+      rt: 0.52,
+      r: [0, PI / 4, 0],
+      jit: 0.03,
+    })
+    for (let k = 0; k < 4; k++) {
+      const a = k * HPI,
+        n = 3 + lvl
+      for (let j = 0; j < n; j++) {
+        const u = (j + 0.7) / (n + 0.6),
+          y = 0.42 + u * (H - 0.42),
+          rr2 = lerp(0.62, 0.32, u) * 0.7072 + 0.012
+        S.box(0.07, 0.2, 0.02, Math.sin(a) * rr2, y, Math.cos(a) * rr2, COL.crystal, {
+          emis: 0.5,
+          jit: 0,
+          r: [-0.12, a, 0],
+          ro: 'YXZ',
+        })
+      }
+    }
+  })
+  if (lvl >= 1)
+    piece('bands', 2, (S: Soup) => {
+      for (const u of lvl === 2 ? [0.3, 0.58, 0.82] : [0.4, 0.75])
+        S.cyl(lerp(0.62, 0.32, u) + 0.03, 0.09, 0, 0.42 + u * (H - 0.42), 0, cu, {
+          n: 4,
+          l: L_METAL,
+          r: [0, PI / 4, 0],
+          rough: 0.45,
+        })
+    })
+  piece('claws', 3, (S: Soup) => {
+    for (let k = 0; k < 4; k++) {
+      const a = k * HPI + PI / 4,
+        cs = Math.cos(a),
+        sn = Math.sin(a)
+      S.seg([cs * 0.22, H - 0.12, sn * 0.22], [cs * 0.46, H + 0.26, sn * 0.46], 0.06, 0.045, basL, {
+        l: L_ROCK,
+        n: 4,
+      })
+      S.seg(
+        [cs * 0.46, H + 0.26, sn * 0.46],
+        [cs * 0.26, H + 0.74, sn * 0.26],
+        0.045,
+        0.012,
+        lvl ? cu : basL,
+        { l: lvl ? L_METAL : L_ROCK, n: 4 },
+      )
+    }
+    S.cyl(0.34, 0.12, 0, H - 0.02, 0, basL, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] })
+  })
+  mounts.crystal = [0, H + 0.42, 0]
+  mounts.crystalS = [0.2, 0.24, 0.29][lvl]
+  mounts.shards = [0, 2, 4][lvl]
+  mounts.rings = lvl === 2
+  mounts.top = H + 1.2
+  mounts.flame = null
+  mounts.lightAt = [0, H + 0.45, 0]
+  spirePath(piece, mounts, path, H, cu)
+}
+
+function guardHouse(piece: AddPiece, lvl: number, W: number, D: number, wh: number) {
+  const wd = COL.woodD,
+    st = COL.stone,
+    sdk = COL.stoneD
+  const stoneWalls = lvl === 2
+  piece('floor', 0, (S: Soup) => {
+    S.box(W + 0.5, 0.16, D + 0.7, 0, 0.08, 0.1, sdk, { l: L_MASON })
+    S.box(0.7, 0.1, 0.4, 0, 0.05, D / 2 + 0.55, st, { l: L_MASON })
+  })
+  piece('walls', 1, (S: Soup) => {
+    const wc = stoneWalls ? st : C(0x8f8468),
+      wlay = stoneWalls ? L_MASON : L_PLAIN
+    if (lvl === 1) S.box(W + 0.04, 0.5, D + 0.04, 0, 0.41, 0, st, { l: L_MASON })
+    S.box(W, wh, D, 0, 0.16 + wh / 2, 0, wc, { l: wlay, jit: 0.03 })
+    if (!stoneWalls) {
+      for (const [a, b] of corners)
+        S.box(0.12, wh + 0.04, 0.12, (a! * W) / 2, 0.16 + wh / 2, (b! * D) / 2, wd, {
+          l: L_WOOD,
+        })
+      for (const sg of [-1, 1]) {
+        S.box(W, 0.1, 0.08, 0, 0.16 + wh * 0.55, (sg * D) / 2, wd, { l: L_WOOD })
+        S.seg(
+          [sg * W * 0.5, 0.2, D / 2 + 0.01],
+          [sg * W * 0.22, 0.16 + wh, D / 2 + 0.01],
+          0.04,
+          0.04,
+          wd,
+          { l: L_WOOD, n: 4 },
+        )
+      }
+      S.box(0.08, 0.1, D, W / 2, 0.16 + wh * 0.55, 0, wd, { l: L_WOOD })
+      S.box(0.08, 0.1, D, -W / 2, 0.16 + wh * 0.55, 0, wd, { l: L_WOOD })
+    }
+    S.box(0.5, 0.82, 0.12, 0, 0.57, D / 2, COL.black, { jit: 0 })
+    S.box(0.66, 0.1, 0.16, 0, 1.02, D / 2 + 0.02, wd, { l: L_WOOD })
+    for (const sg of [-1, 1])
+      S.box(0.09, 0.86, 0.16, sg * 0.29, 0.59, D / 2 + 0.02, wd, { l: L_WOOD })
+    S.box(0.24, 0.24, 0.08, W * 0.32, 0.16 + wh * 0.62, D / 2 + 0.01, COL.black, { jit: 0 })
+    S.box(0.08, 0.3, 0.3, W / 2 + 0.01, 0.16 + wh * 0.6, 0, COL.black, { jit: 0 })
+  })
+  piece('roof', 2, (S: Soup) => {
+    const rl = lvl === 0 ? L_THATCH : L_SLATE,
+      rc = lvl === 0 ? COL.thatch : COL.slate,
+      y0 = 0.16 + wh,
+      rh = [0.75, 0.85, 0.9][lvl],
+      sl2 = Math.atan2(rh!, D / 2 + 0.2),
+      len = Math.hypot(rh!, D / 2 + 0.2) + 0.12
+    for (const sg of [-1, 1])
+      S.box(W + 0.36, 0.09, len, 0, y0 + rh! / 2 - 0.02, sg * (D / 4 + 0.1), rc, {
+        l: rl,
+        r: [sg * sl2, 0, 0],
+      })
+    for (const sg of [-1, 1]) {
+      const T: Vec3[] = [
+        [(sg * W) / 2, y0, -D / 2],
+        [(sg * W) / 2, y0, D / 2],
+        [(sg * W) / 2, y0 + rh!, 0],
+      ]
+      const gc = stoneWalls ? st : C(0x8f8468)
+      if (sg > 0) S.tri(T[0]!, T[2]!, T[1]!, gc, stoneWalls ? L_MASON : L_PLAIN, 0.95)
+      else S.tri(T[0]!, T[1]!, T[2]!, gc, stoneWalls ? L_MASON : L_PLAIN, 0.95)
+    }
+    S.box(W + 0.44, 0.1, 0.14, 0, y0 + rh! + 0.02, 0, wd, { l: L_WOOD })
+    S.box(0.26, 0.5, 0.26, -W * 0.3, y0 + rh! * 0.7 + 0.1, -D * 0.2, sdk, { l: L_MASON })
+  })
+}
+
+function guardPath(
+  piece: AddPiece,
+  path: string | null | undefined,
+  W: number,
+  D: number,
+  wh: number,
+) {
+  const wd = COL.woodD,
+    rng = soupRng
+  if (path === 'knights')
+    piece('banners', 8, (S: Soup) => {
+      for (const sg of [-1, 1]) {
+        const x = sg * 0.55,
+          z = D / 2 + 0.14
+        S.seg([x, 0.16, z], [x, 2.35, z], 0.04, 0.03, wd, { l: L_WOOD, n: 4 })
+        S.cone(0.05, 0.16, x, 2.43, z, COL.gold, { n: 4, l: L_METAL })
+        S.seg([x - 0.22, 2.24, z + 0.03], [x + 0.22, 2.24, z + 0.03], 0.02, 0.02, wd, {
+          l: L_WOOD,
+          n: 3,
+        })
+        const T = new Soup()
+        clothPanel(T, {
+          x0: -0.21,
+          x1: 0.21,
+          yTop: 0,
+          len: 0.95,
+          z: 0,
+          col: COL.clothR,
+          col2: mulC(COL.gold, 0.6),
+          rng,
+          nx: 2,
+          ny: 4,
+          rag: 0,
+          sway: 0.5,
+        })
+        S.merge(T, { p: [x, 2.22, z + 0.05], ao: null })
+      }
+    })
+  if (path === 'assassins')
+    piece('shade', 8, (S: Soup) => {
+      const dk = C(0x2a2032)
+      S.box(1.0, 0.06, 0.55, 0, 1.22, D / 2 + 0.22, dk, { l: L_CLOTH, r: [0.35, 0, 0] })
+      for (const sg of [-1, 1])
+        S.seg([sg * 0.48, 0.16, D / 2 + 0.46], [sg * 0.48, 1.12, D / 2 + 0.46], 0.03, 0.03, wd, {
+          l: L_WOOD,
+          n: 4,
+        })
+      const T = new Soup()
+      clothPanel(T, {
+        x0: -0.5,
+        x1: 0.5,
+        yTop: 0,
+        len: 0.3,
+        z: 0,
+        col: dk,
+        col2: C(0x4a3058),
+        rng,
+        nx: 5,
+        ny: 2,
+        rag: 0.5,
+        sway: 0.2,
+      })
+      S.merge(T, { p: [0, 1.12, D / 2 + 0.48], ao: null })
+      for (const sg of [-1, 1])
+        S.box(0.16, 0.24, 0.04, sg * W * 0.32, 0.16 + wh * 0.62, D / 2 + 0.03, C(0x6a4a8a), {
+          emis: 0.25,
+          jit: 0,
+        })
+    })
+}
+
+function guardBlueprint(
+  piece: AddPiece,
+  brazier: AddBrazier,
+  mounts: Mounts,
+  lvl: number,
+  path: string | null | undefined,
+) {
+  const w = COL.wood,
+    wd = COL.woodD,
+    wl = COL.woodL,
+    st = COL.stone,
+    sdk = COL.stoneD,
+    sl = COL.stoneL,
+    iron = COL.iron,
+    rng = soupRng
+  const W = [1.5, 1.7, 1.9][lvl]!,
+    D = [1.3, 1.4, 1.5][lvl]!,
+    wh = [1.05, 1.25, 1.5][lvl]!
+  guardHouse(piece, lvl, W, D, wh)
+  piece('rack', 3, (S: Soup) => {
+    const x = -W / 2 - 0.28
+    S.box(0.06, 0.7, 0.06, x, 0.5, -0.3, wd, { l: L_WOOD })
+    S.box(0.06, 0.7, 0.06, x, 0.5, 0.3, wd, { l: L_WOOD })
+    S.box(0.05, 0.05, 0.7, x, 0.78, 0, w, { l: L_WOOD })
+    for (const z of [-0.2, 0, 0.2]) {
+      S.seg([x + 0.06, 0.12, z], [x - 0.04, 1.5, z], 0.018, 0.018, wl, { l: L_WOOD, n: 4 })
+      S.cone(0.035, 0.14, x - 0.045, 1.56, z, COL.steel, { n: 4, l: L_METAL })
+    }
+    if (lvl >= 1) {
+      S.cyl(0.2, 0.04, W / 2 + 0.03, 0.75, -0.25, COL.clothB, {
+        n: 8,
+        r: [0, 0, HPI],
+        l: L_WOOD,
+      })
+    }
+  })
+  if (lvl === 2)
+    piece('turret', 4, (S: Soup) => {
+      const x = W / 2 - 0.2,
+        z = -D / 2 + 0.2,
+        th = 2.7
+      S.box(0.8, th, 0.8, x, th / 2 + 0.16, z, st, { l: L_MASON })
+      S.box(0.94, 0.16, 0.94, x, th + 0.2, z, sl, { l: L_MASON })
+      for (const [a, b] of corners)
+        S.box(0.24, 0.26, 0.24, x + a! * 0.35, th + 0.4, z + b! * 0.35, mixC(sdk, sl, rng()), {
+          l: L_MASON,
+        })
+      S.box(0.1, 0.4, 0.06, x, th * 0.7, z + 0.41, COL.black, { jit: 0 })
+    })
+  const fx = W / 2 + 0.12,
+    fz = D / 2 + 0.5,
+    bs = [0.34, 0.46, 0.6][lvl]!
+  piece('fire', 5, (S: Soup) => {
+    if (lvl === 0) {
+      S.seg([fx, 0, fz], [fx, 1.05, fz], 0.04, 0.035, wd, { l: L_WOOD, n: 4 })
+      S.cyl(0.07, 0.12, fx, 1.1, fz, iron, { n: 6, l: L_METAL, rt: 1.4 })
+    } else brazier(S, fx, 0.08, fz, bs + 0.1)
+  })
+  guardPath(piece, path, W, D, wh)
+  const flagC = path === 'assassins' ? C(0x2a2032) : path === 'knights' ? COL.clothR : COL.clothB
+  piece('flag', 6, (S: Soup) => {
+    const x = lvl === 2 ? W / 2 - 0.2 : -W / 2 + 0.1,
+      z = lvl === 2 ? -D / 2 + 0.2 : -D / 2 + 0.1,
+      y0 = lvl === 2 ? 3.1 : 0.2,
+      y1 = lvl === 2 ? 4.5 : 2.9
+    S.seg([x, y0, z], [x, y1, z], 0.04, 0.028, wd, { l: L_WOOD, n: 4 })
+    const T = new Soup()
+    clothPanel(T, {
+      x0: 0,
+      x1: 0.7,
+      yTop: 0,
+      len: 0.46,
+      z: 0,
+      col: flagC,
+      col2: mulC(COL.gold, 0.6),
+      rng,
+      nx: 4,
+      ny: 3,
+      rag: 0.2,
+      sway: 1.1,
+    })
+    S.merge(T, { p: [x + 0.03, y1 - 0.06, z], ao: null })
+  })
+  mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, 0.08 + (bs + 0.1) * 0.72, fz]
+  mounts.flameSize = bs
+  mounts.door = [0, 0, D / 2 + 0.45]
+  mounts.top = lvl === 2 ? 3.4 : 2.2
+}
+
 function blueprint(kind: string, lvl4: number, path: string | null | undefined) {
   const lvl = Math.min(lvl4, 2),
     pieces: TowerPiece[] = [],
     mounts = {} as Mounts
-  const piece = (id: string, order: number, fn: (S: Soup) => void) => {
+  const piece: AddPiece = (id, order, fn) => {
     const S = new Soup()
     fn(S)
     if (!S.verts) return
@@ -348,22 +1203,7 @@ function blueprint(kind: string, lvl4: number, path: string | null | undefined) 
     for (let i = 1; i < S.P.length; i += 3) S.P[i]! -= minY
     pieces.push({ id, order, y: minY, soup: S })
   }
-  const rr2 = (r: Rng, a: number, b: number) => a + (b - a) * r(),
-    w = COL.wood,
-    wd = COL.woodD,
-    wl = COL.woodL,
-    st = COL.stone,
-    sdk = COL.stoneD,
-    sl = COL.stoneL,
-    iron = COL.iron,
-    rng = soupRng
-  const corners: [number, number][] = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ]
-  const brazier = (S: Soup, x: number, y: number, z: number, bs: number) => {
+  const brazier: AddBrazier = (S, x, y, z, bs) => {
     for (let k = 0; k < 3; k++) {
       const a = (k * TAU) / 3 + 0.5
       S.seg(
@@ -371,783 +1211,22 @@ function blueprint(kind: string, lvl4: number, path: string | null | undefined) 
         [x + Math.cos(a) * bs * 0.2, y + bs * 0.5, z + Math.sin(a) * bs * 0.2],
         0.028,
         0.028,
-        iron,
+        COL.iron,
         { l: L_METAL, n: 4 },
       )
     }
-    S.cyl(bs * 0.3, bs * 0.22, x, y + bs * 0.56, z, iron, { n: 8, l: L_METAL, rt: 1.5, rough: 0.6 })
+    S.cyl(bs * 0.3, bs * 0.22, x, y + bs * 0.56, z, COL.iron, {
+      n: 8,
+      l: L_METAL,
+      rt: 1.5,
+      rough: 0.6,
+    })
     S.cyl(bs * 0.4, 0.04, x, y + bs * 0.68, z, COL.ember, { n: 8, emis: 0.55, jit: 0 })
   }
-  if (kind === 'archer') {
-    const bH = [0.25, 1.0, 1.9][lvl],
-      H = [2.0, 2.7, 3.35][lvl],
-      W = [0.75, 0.85, 0.93][lvl],
-      bs = [0.5, 0.62, 0.8][lvl]
-    piece('base', 0, (S: Soup) => {
-      if (lvl === 0) {
-        S.box(1.6, 0.25, 1.6, 0, 0.125, 0, sdk, { l: L_MASON })
-        for (const [a, b] of corners)
-          S.box(0.3, 0.32, 0.3, a! * 0.66, 0.16, b! * 0.66, sl, { l: L_MASON })
-      } else {
-        S.box(1.8, 0.3, 1.8, 0, 0.15, 0, sdk, { l: L_MASON })
-        S.cyl(1.02, bH! - 0.3, 0, 0.3 + (bH! - 0.3) / 2, 0, st, {
-          n: 4,
-          l: L_MASON,
-          rt: 0.9,
-          r: [0, PI / 4, 0],
-        })
-        S.box(1.42, 0.14, 1.42, 0, bH! - 0.04, 0, sl, { l: L_MASON })
-        S.box(0.3, 0.5, 0.06, 0, 0.56, 0.71, COL.black, { jit: 0 })
-        if (lvl === 2) {
-          for (const [a, b] of corners)
-            for (let q = 0; q < 3; q++)
-              S.box(
-                0.22,
-                0.2,
-                0.22,
-                a! * (0.7 - q * 0.025),
-                0.5 + q * 0.5,
-                b! * (0.7 - q * 0.025),
-                sl,
-                { l: L_MASON },
-              )
-          for (const sg of [-1, 1]) S.box(0.06, 0.5, 0.12, sg * 0.7, 1.1, 0, COL.black, { jit: 0 })
-        }
-      }
-    })
-    piece('posts', 1, (S: Soup) => {
-      for (const [a, b] of corners)
-        S.seg(
-          [a! * 0.62, bH!, b! * 0.62],
-          [a! * (W! - 0.1), H!, b! * (W! - 0.1)],
-          0.085,
-          0.075,
-          wd,
-          {
-            l: L_WOOD,
-          },
-        )
-      const ym = (bH! + H!) / 2,
-        r = lerp(0.62, W! - 0.1, 0.5)
-      for (let k = 0; k < 4; k++) {
-        const [a, b] = corners[k]!,
-          [c, d] = corners[(k + 1) % 4]!
-        S.seg([a! * r, ym, b! * r], [c! * r, ym, d! * r], 0.05, 0.05, w, { l: L_WOOD, n: 4 })
-      }
-    })
-    piece('brace', 2, (S: Soup) => {
-      for (let k = 0; k < 4; k++) {
-        const [a, b] = corners[k]!,
-          [c, d] = corners[(k + 1) % 4]!
-        S.seg(
-          [a! * 0.62, bH! + 0.1, b! * 0.62],
-          [c! * (W! - 0.12), H! - 0.15, d! * (W! - 0.12)],
-          0.035,
-          0.035,
-          w,
-          { l: L_WOOD, n: 4 },
-        )
-        S.seg(
-          [c! * 0.62, bH! + 0.1, d! * 0.62],
-          [a! * (W! - 0.12), H! - 0.15, b! * (W! - 0.12)],
-          0.035,
-          0.035,
-          wl,
-          { l: L_WOOD, n: 4 },
-        )
-      }
-    })
-    piece('deck', 3, (S: Soup) => {
-      S.box(W! * 2 + 0.16, 0.1, W! * 2 + 0.16, 0, H! + 0.05, 0, w, { l: L_WOOD })
-      for (const sg of [-1, 1])
-        S.box(W! * 2 + 0.3, 0.09, 0.1, 0, H! - 0.04, sg * (W! - 0.1), wd, { l: L_WOOD })
-      for (const sg of [-1, 1])
-        S.box(0.1, 0.09, W! * 2 + 0.3, sg * (W! - 0.1), H! - 0.04, 0, wd, { l: L_WOOD })
-      if (lvl >= 1)
-        for (const [a, b] of corners)
-          S.seg(
-            [a! * (W! - 0.1), H! - 0.55, b! * (W! - 0.1)],
-            [a! * (W! + 0.06), H! - 0.02, b! * (W! + 0.06)],
-            0.04,
-            0.04,
-            wd,
-            { l: L_WOOD, n: 4 },
-          )
-    })
-    piece('rail', 4, (S: Soup) => {
-      const y0 = H! + 0.1
-      for (let k = 0; k < 4; k++) {
-        const ang = k * HPI,
-          cs = Math.cos(ang),
-          sn = Math.sin(ang)
-        for (let j = 0; j < 5; j++) {
-          if (k === 2 && (j === 1 || j === 2)) continue
-          const u = (j - 2) * W! * 0.42,
-            hh = j & 1 ? 0.34 : 0.5,
-            x = u * cs + (W! + 0.02) * sn,
-            z = -u * sn + (W! + 0.02) * cs
-          S.box(W! * 0.4, hh, 0.06, x, y0 + hh / 2, z, j & 1 ? w : wl, {
-            l: L_WOOD,
-            r: [0, ang, 0],
-          })
-        }
-      }
-      for (const [a, b] of corners)
-        S.box(0.1, 0.66, 0.1, a! * (W! + 0.02), y0 + 0.33, b! * (W! + 0.02), wd, { l: L_WOOD })
-      if (lvl >= 1)
-        for (const u of lvl === 2 ? [-0.5, 0, 0.5] : [-0.35, 0.35]) {
-          S.cyl(0.2, 0.04, u, y0 + 0.22, W! + 0.08, lvl === 2 ? COL.ironL : COL.clothB, {
-            n: 8,
-            r: [HPI, 0, 0],
-            l: lvl === 2 ? L_METAL : L_WOOD,
-          })
-          S.sph(0.05, u, y0 + 0.22, W! + 0.11, COL.ironL, { l: L_METAL, w: 5, h: 3, smooth: false })
-        }
-      if (lvl === 2)
-        for (const sg of [-1, 1])
-          S.cyl(0.2, 0.04, sg * (W! + 0.08), y0 + 0.22, 0.1, COL.clothR, {
-            n: 8,
-            r: [0, 0, HPI],
-            l: L_WOOD,
-          })
-    })
-    piece('ladder', 5, (S: Soup) => {
-      for (const sg of [-1, 1])
-        S.seg([sg * 0.17, 0, -W! - 0.5], [sg * 0.17, H! + 0.15, -W! - 0.06], 0.035, 0.035, wd, {
-          l: L_WOOD,
-          n: 4,
-        })
-      for (let y = 0.3; y < H!; y += 0.34) {
-        const u = y / (H! + 0.15)
-        S.box(0.36, 0.04, 0.05, 0, y, lerp(-W! - 0.5, -W! - 0.06, u), wl, { l: L_WOOD })
-      }
-    })
-    const bx = -W! + 0.34,
-      bz = -W! + 0.36,
-      by = H! + 0.1 + (lvl === 2 ? 0.35 : 0)
-    piece('brazier', 6, (S: Soup) => {
-      if (lvl === 2) S.cyl(0.2, 0.38, bx, H! + 0.29, bz, sdk, { n: 6, l: L_MASON })
-      brazier(S, bx, by, bz, bs!)
-    })
-    if (lvl >= 1)
-      piece('flag', 7, (S: Soup) => {
-        S.seg(
-          [W! - 0.08, H! + 0.1, -W! + 0.08],
-          [W! - 0.08, H! + 1.75, -W! + 0.08],
-          0.035,
-          0.025,
-          wd,
-          {
-            l: L_WOOD,
-            n: 4,
-          },
-        )
-        const T = new Soup()
-        clothPanel(T, {
-          x0: 0,
-          x1: 0.62,
-          yTop: 0,
-          len: 0.36,
-          z: 0,
-          col: COL.clothR,
-          rng,
-          nx: 3,
-          ny: 2,
-          rag: 0,
-          sway: 1.2,
-        })
-        S.merge(T, { p: [W! - 0.06, H! + 1.7, -W! + 0.08], ao: null })
-      })
-    mounts.flame = [bx, by + bs! * 0.7, bz]
-    mounts.flameSize = bs
-    mounts.top = H! + 1.7
-    mounts.archers = [
-      [[0.12, H! + 0.1, 0.28]],
-      [
-        [-0.3, H! + 0.1, 0.42],
-        [0.42, H! + 0.1, 0.1],
-      ],
-      [
-        [-0.35, H! + 0.1, 0.5],
-        [0.5, H! + 0.1, 0.3],
-        [0.25, H! + 0.1, -0.4],
-      ],
-    ][lvl]
-    const banners = (S: Soup, col: RGB, col2: RGB, rag: number) => {
-      for (const sg of [-1, 1]) {
-        const T = new Soup()
-        clothPanel(T, {
-          x0: -0.2,
-          x1: 0.2,
-          yTop: 0,
-          len: 1.05,
-          z: 0,
-          col,
-          col2,
-          rng,
-          nx: 2,
-          ny: 4,
-          rag,
-          sway: 0.3,
-        })
-        S.merge(T, { p: [sg * 0.5, H! - 0.08, W! + 0.15], ao: null })
-      }
-    }
-    if (path === 'crossbow') {
-      piece('plates', 8, (S: Soup) => {
-        for (let k = 0; k < 4; k++) {
-          if (k === 2) continue
-          const ang = k * HPI,
-            cs = Math.cos(ang),
-            sn = Math.sin(ang)
-          for (const u of [-0.45, 0.45]) {
-            const x = u * cs + (W! + 0.1) * sn,
-              z = -u * sn + (W! + 0.1) * cs
-            S.box(0.4, 0.38, 0.05, x, H! + 0.32, z, iron, {
-              l: L_METAL,
-              r: [0, ang, 0],
-              rough: 0.5,
-            })
-            S.sph(0.045, x + sn * 0.03, H! + 0.32, z + cs * 0.03, COL.ironL, {
-              l: L_METAL,
-              w: 5,
-              h: 3,
-              smooth: false,
-            })
-          }
-        }
-        banners(S, COL.clothR, mulC(COL.gold, 0.6), 0.05)
-      })
-      mounts.archers = []
-      mounts.ballista = [0.12, H! + 0.1, 0.26]
-      mounts.crew = [-0.42, H! + 0.1, -0.38]
-      mounts.flameSize = 0.5
-    }
-    if (path === 'venom') {
-      const vx = 0.58,
-        vz = -0.6
-      piece('vat', 8, (S: Soup) => {
-        for (let k = 0; k < 3; k++) {
-          const a = (k * TAU) / 3
-          S.seg(
-            [vx + Math.cos(a) * 0.24, H! + 0.1, vz + Math.sin(a) * 0.24],
-            [vx + Math.cos(a) * 0.16, H! + 0.3, vz + Math.sin(a) * 0.16],
-            0.03,
-            0.03,
-            iron,
-            { l: L_METAL, n: 4 },
-          )
-        }
-        S.cyl(0.22, 0.24, vx, H! + 0.38, vz, iron, { n: 8, l: L_METAL, rt: 0.82, rough: 0.55 })
-        S.cyl(0.19, 0.03, vx, H! + 0.5, vz, C(0x5adf3a), { n: 8, emis: 0.75, jit: 0 })
-        banners(S, C(0x2f5a2a), C(0x16240f), 0.35)
-        PROP.skull(S, 0, H! + 0.74, W! + 0.05, 0.09, 0)
-      })
-      mounts.flameCol = [0.42, 1, 0.3]
-      mounts.vat = [vx, H! + 0.55, vz]
-    }
-  } else if (kind === 'bombard') {
-    const Rr = [1.0, 1.08, 1.15][lvl],
-      H = [1.1, 1.5, 1.9][lvl]
-    piece('plinth', 0, (S: Soup) => {
-      S.cyl(Rr! + 0.22, 0.26, 0, 0.13, 0, sdk, { n: 10, l: L_MASON })
-      if (lvl === 2) S.cyl(Rr! + 0.12, 0.2, 0, 0.36, 0, st, { n: 10, l: L_MASON })
-    })
-    piece('drum', 1, (S: Soup) => {
-      S.cyl(Rr!, H!, 0, H! / 2, 0, st, { n: 10, l: L_MASON, rt: 0.93, jit: 0.03 })
-      for (let c = 0; c < 2 + lvl; c++)
-        S.cyl(
-          Rr! * (1 - (0.05 * (0.5 + c)) / (2 + lvl)) + 0.012,
-          0.16,
-          0,
-          0.35 + (c * (H! - 0.5)) / (1.5 + lvl),
-          0,
-          mixC(sdk, sl, rng()),
-          { n: 10, l: L_MASON },
-        )
-      S.box(0.34, 0.55, 0.1, 0, 0.3, Rr! * 0.97, COL.black, { jit: 0 })
-    })
-    if (lvl >= 1)
-      piece('butt', 2, (S: Soup) => {
-        for (let k = 0; k < 4; k++) {
-          const a = k * HPI + PI / 4
-          S.box(
-            0.36,
-            H! * 0.8,
-            0.5,
-            Math.cos(a) * (Rr! + 0.06),
-            H! * 0.36,
-            Math.sin(a) * (Rr! + 0.06),
-            sdk,
-            { l: L_MASON, r: [0, -a + HPI, 0] },
-          )
-          S.box(
-            0.4,
-            0.12,
-            0.56,
-            Math.cos(a) * (Rr! + 0.06),
-            H! * 0.78,
-            Math.sin(a) * (Rr! + 0.06),
-            sl,
-            { l: L_MASON, r: [0, -a + HPI, 0] },
-          )
-        }
-      })
-    if (lvl >= 1)
-      piece('bands', 3, (S: Soup) => {
-        for (const y of lvl === 2 ? [H! * 0.45, H! * 0.8] : [H! * 0.65])
-          S.cyl(Rr! * 0.965 + 0.02, 0.07, 0, y, 0, iron, { n: 10, l: L_METAL, rough: 0.55 })
-      })
-    piece('deck', 4, (S: Soup) => {
-      S.cyl(Rr! * 0.93 + 0.14, 0.16, 0, H! + 0.02, 0, sl, { n: 10, l: L_MASON })
-      S.cyl(Rr! * 0.8, 0.06, 0, H! + 0.12, 0, w, { n: 10, l: L_WOOD })
-    })
-    piece('rim', 5, (S: Soup) => {
-      for (let k = 0; k < 10; k++) {
-        if (k % 5 === 0) continue
-        const a = ((k + 0.5) / 10) * TAU + HPI
-        S.box(
-          0.46,
-          0.34,
-          0.22,
-          Math.cos(a) * Rr! * 0.96,
-          H! + 0.27,
-          Math.sin(a) * Rr! * 0.96,
-          lvl === 2 && k & 1 ? iron : mixC(sdk, sl, rng()),
-          { l: lvl === 2 && k & 1 ? L_METAL : L_MASON, r: [0, -a + HPI, 0] },
-        )
-      }
-    })
-    if (path === 'rocket')
-      piece('ammo', 6, (S: Soup) => {
-        for (const [x, z, a] of [
-          [-0.5, -0.52, 0.2],
-          [-0.3, -0.6, -0.1],
-          [0.42, -0.55, 0.15],
-        ]) {
-          S.box(0.34, 0.12, 0.26, x!, H! + 0.17, z!, w, { l: L_WOOD, r: [0, a!, 0] })
-          for (let i = 0; i < 3; i++)
-            S.cyl(0.045, 0.36, x! + (i - 1) * 0.1, H! + 0.27, z!, COL.clothR, {
-              n: 6,
-              r: [HPI, a!, 0],
-              l: L_WOOD,
-            })
-        }
-      })
-    else
-      piece('ammo', 6, (S: Soup) => {
-        for (const [x, z] of [
-          [-0.42, -0.5],
-          [-0.24, -0.52],
-          [-0.33, -0.36],
-        ])
-          S.sph(0.09, x!, H! + 0.22, z!, mulC(iron, 0.8), { l: L_METAL, w: 6, h: 4, smooth: false })
-        S.sph(0.09, -0.33, H! + 0.36, -0.46, mulC(iron, 0.8), {
-          l: L_METAL,
-          w: 6,
-          h: 4,
-          smooth: false,
-        })
-        PROP.barrel(S, 0.45, H! + 0.13, -0.5, 0.75, rng)
-      })
-    const lx = -Rr! * 0.78,
-      lz = 0.2,
-      lh = H! + 1.25 + lvl * 0.12
-    piece('lantern', 7, (S: Soup) => {
-      for (const sg of lvl === 2 ? [-1, 1] : [1]) {
-        const x = lx * sg
-        S.seg([x, H! + 0.1, lz], [x, lh, lz], 0.04, 0.035, iron, { l: L_METAL, n: 4 })
-        S.seg([x, lh, lz], [x - sg * -0.0, lh, lz + 0.32], 0.03, 0.03, iron, { l: L_METAL, n: 4 })
-        S.box(0.2, 0.05, 0.2, x, lh - 0.08, lz + 0.32, iron, { l: L_METAL })
-        S.box(0.16, 0.2, 0.16, x, lh - 0.22, lz + 0.32, COL.ember, { emis: 0.8, jit: 0 })
-        S.box(0.2, 0.04, 0.2, x, lh - 0.34, lz + 0.32, iron, { l: L_METAL })
-        for (const [a, b] of corners)
-          S.box(0.025, 0.22, 0.025, x + a! * 0.09, lh - 0.22, lz + 0.32 + b! * 0.09, iron, {
-            l: L_METAL,
-          })
-      }
-    })
-    mounts.flame = [lx, lh - 0.3, lz + 0.32]
-    mounts.flameSize = 0.26 + lvl * 0.05
-    mounts.flame2 = lvl === 2 ? [-lx, lh - 0.3, lz + 0.32] : null
-    mounts.top = H! + 1.6
-    mounts.gun = [0, H! + 0.15, 0.05]
-    mounts.gunLen = [0.95, 1.12, 1.25][lvl]
-    mounts.gunR = [0.15, 0.18, 0.215][lvl]
-    if (path === 'rocket') mounts.launcher = true
-    if (path === 'cannon') {
-      piece('bastion', 8, (S: Soup) => {
-        S.cyl(Rr! + 0.36, 0.3, 0, 0.15, 0, sdk, { n: 10, l: L_MASON })
-        for (let k = 0; k < 10; k++) {
-          const a = ((k + 0.5) / 10) * TAU
-          S.box(
-            0.14,
-            H! * 0.72,
-            0.12,
-            Math.cos(a) * (Rr! + 0.03),
-            0.3 + H! * 0.36,
-            Math.sin(a) * (Rr! + 0.03),
-            iron,
-            { l: L_METAL, r: [0, -a + HPI, 0], rough: 0.5 },
-          )
-        }
-      })
-      mounts.gunLen = 1.7
-      mounts.gunR = 0.3
-    }
-  } else if (kind === 'spire') {
-    const H = [2.7, 3.4, 4.1][lvl],
-      bas = COL.basalt,
-      basL = COL.basaltL,
-      cu = C(0x8a5a3a)
-    piece('plinth', 0, (S: Soup) => {
-      S.box(1.55, 0.22, 1.55, 0, 0.11, 0, basL, { l: L_ROCK })
-      S.box(1.18, 0.2, 1.18, 0, 0.32, 0, bas, { l: L_ROCK })
-      if (lvl >= 1)
-        for (const [a, b] of corners)
-          S.cone(0.16, 0.5, a! * 0.62, 0.5, b! * 0.62, basL, { n: 4, l: L_ROCK })
-    })
-    piece('shaft', 1, (S: Soup) => {
-      S.cyl(0.62, H! - 0.42, 0, 0.42 + (H! - 0.42) / 2, 0, bas, {
-        n: 4,
-        l: L_ROCK,
-        rt: 0.52,
-        r: [0, PI / 4, 0],
-        jit: 0.03,
-      })
-      for (let k = 0; k < 4; k++) {
-        const a = k * HPI,
-          n = 3 + lvl
-        for (let j = 0; j < n; j++) {
-          const u = (j + 0.7) / (n + 0.6),
-            y = 0.42 + u * (H! - 0.42),
-            rr2 = lerp(0.62, 0.32, u) * 0.7072 + 0.012
-          S.box(0.07, 0.2, 0.02, Math.sin(a) * rr2, y, Math.cos(a) * rr2, COL.crystal, {
-            emis: 0.5,
-            jit: 0,
-            r: [-0.12, a, 0],
-            ro: 'YXZ',
-          })
-        }
-      }
-    })
-    if (lvl >= 1)
-      piece('bands', 2, (S: Soup) => {
-        for (const u of lvl === 2 ? [0.3, 0.58, 0.82] : [0.4, 0.75])
-          S.cyl(lerp(0.62, 0.32, u) + 0.03, 0.09, 0, 0.42 + u * (H! - 0.42), 0, cu, {
-            n: 4,
-            l: L_METAL,
-            r: [0, PI / 4, 0],
-            rough: 0.45,
-          })
-      })
-    piece('claws', 3, (S: Soup) => {
-      for (let k = 0; k < 4; k++) {
-        const a = k * HPI + PI / 4,
-          cs = Math.cos(a),
-          sn = Math.sin(a)
-        S.seg(
-          [cs * 0.22, H! - 0.12, sn * 0.22],
-          [cs * 0.46, H! + 0.26, sn * 0.46],
-          0.06,
-          0.045,
-          basL,
-          { l: L_ROCK, n: 4 },
-        )
-        S.seg(
-          [cs * 0.46, H! + 0.26, sn * 0.46],
-          [cs * 0.26, H! + 0.74, sn * 0.26],
-          0.045,
-          0.012,
-          lvl ? cu : basL,
-          { l: lvl ? L_METAL : L_ROCK, n: 4 },
-        )
-      }
-      S.cyl(0.34, 0.12, 0, H! - 0.02, 0, basL, { n: 4, l: L_ROCK, r: [0, PI / 4, 0] })
-    })
-    mounts.crystal = [0, H! + 0.42, 0]
-    mounts.crystalS = [0.2, 0.24, 0.29][lvl]
-    mounts.shards = [0, 2, 4][lvl]
-    mounts.rings = lvl === 2
-    mounts.top = H! + 1.2
-    mounts.flame = null
-    mounts.lightAt = [0, H! + 0.45, 0]
-    if (path === 'thunder') {
-      piece('roots', 8, (S: Soup) => {
-        for (let k = 0; k < 8; k++) {
-          let a = (k / 8) * TAU + rng() * 0.5,
-            r = 0.62,
-            y = 0.05,
-            x0 = Math.cos(a) * r,
-            z0 = Math.sin(a) * r
-          for (let j = 0; j < 4; j++) {
-            a += rr2(rng, -0.45, 0.45)
-            r += rr2(rng, 0.22, 0.38)
-            const x1 = Math.cos(a) * r,
-              z1 = Math.sin(a) * r
-            S.seg(
-              [x0, y, z0],
-              [x1, 0.02, z1],
-              0.045 - j * 0.008,
-              0.035 - j * 0.008,
-              j ? COL.crystal : cu,
-              { n: 4, emis: j ? 0.55 : 0, l: j ? undefined : L_METAL, jit: 0 },
-            )
-            if (j === 1) {
-              const b = a + (rng() < 0.5 ? 0.7 : -0.7)
-              S.seg(
-                [x1, 0.02, z1],
-                [x1 + Math.cos(b) * 0.3, 0.02, z1 + Math.sin(b) * 0.3],
-                0.025,
-                0.015,
-                COL.crystal,
-                { n: 3, emis: 0.55, jit: 0 },
-              )
-            }
-            x0 = x1
-            z0 = z1
-            y = 0.02
-          }
-        }
-        for (const u of [0.18, 0.46, 0.7])
-          S.cyl(lerp(0.62, 0.32, u) + 0.05, 0.05, 0, 0.42 + u * (H! - 0.42), 0, cu, {
-            n: 4,
-            l: L_METAL,
-            r: [0, PI / 4, 0],
-            rough: 0.4,
-          })
-      })
-      mounts.roots = true
-    }
-    if (path === 'plasma') {
-      piece('prongs', 8, (S: Soup) => {
-        for (let k = 0; k < 4; k++) {
-          const a = k * HPI,
-            cs = Math.cos(a),
-            sn = Math.sin(a)
-          S.seg(
-            [cs * 0.42, H! - 0.35, sn * 0.42],
-            [cs * 0.66, H! + 0.45, sn * 0.66],
-            0.055,
-            0.04,
-            cu,
-            { l: L_METAL, n: 4 },
-          )
-          S.seg(
-            [cs * 0.66, H! + 0.45, sn * 0.66],
-            [cs * 0.42, H! + 1.05, sn * 0.42],
-            0.04,
-            0.014,
-            cu,
-            { l: L_METAL, n: 4 },
-          )
-          S.ico(0.06, cs * 0.42, H! + 1.08, sn * 0.42, C(0xd890ff), { d: 0, emis: 0.85, jit: 0 })
-        }
-      })
-      mounts.crystalS = 0.34
-      mounts.plasma = true
-      mounts.top = H! + 1.4
-    }
-  } else {
-    const W = [1.5, 1.7, 1.9][lvl],
-      D = [1.3, 1.4, 1.5][lvl],
-      wh = [1.05, 1.25, 1.5][lvl],
-      stoneWalls = lvl === 2
-    piece('floor', 0, (S: Soup) => {
-      S.box(W! + 0.5, 0.16, D! + 0.7, 0, 0.08, 0.1, sdk, { l: L_MASON })
-      S.box(0.7, 0.1, 0.4, 0, 0.05, D! / 2 + 0.55, st, { l: L_MASON })
-    })
-    piece('walls', 1, (S: Soup) => {
-      const wc = stoneWalls ? st : C(0x8f8468),
-        wlay = stoneWalls ? L_MASON : L_PLAIN
-      if (lvl === 1) S.box(W! + 0.04, 0.5, D! + 0.04, 0, 0.41, 0, st, { l: L_MASON })
-      S.box(W!, wh!, D!, 0, 0.16 + wh! / 2, 0, wc, { l: wlay, jit: 0.03 })
-      if (!stoneWalls) {
-        for (const [a, b] of corners)
-          S.box(0.12, wh! + 0.04, 0.12, (a! * W!) / 2, 0.16 + wh! / 2, (b! * D!) / 2, wd, {
-            l: L_WOOD,
-          })
-        for (const sg of [-1, 1]) {
-          S.box(W!, 0.1, 0.08, 0, 0.16 + wh! * 0.55, (sg * D!) / 2, wd, { l: L_WOOD })
-          S.seg(
-            [sg * W! * 0.5, 0.2, D! / 2 + 0.01],
-            [sg * W! * 0.22, 0.16 + wh!, D! / 2 + 0.01],
-            0.04,
-            0.04,
-            wd,
-            { l: L_WOOD, n: 4 },
-          )
-        }
-        S.box(0.08, 0.1, D!, W! / 2, 0.16 + wh! * 0.55, 0, wd, { l: L_WOOD })
-        S.box(0.08, 0.1, D!, -W! / 2, 0.16 + wh! * 0.55, 0, wd, { l: L_WOOD })
-      }
-      S.box(0.5, 0.82, 0.12, 0, 0.57, D! / 2, COL.black, { jit: 0 })
-      S.box(0.66, 0.1, 0.16, 0, 1.02, D! / 2 + 0.02, wd, { l: L_WOOD })
-      for (const sg of [-1, 1])
-        S.box(0.09, 0.86, 0.16, sg * 0.29, 0.59, D! / 2 + 0.02, wd, { l: L_WOOD })
-      S.box(0.24, 0.24, 0.08, W! * 0.32, 0.16 + wh! * 0.62, D! / 2 + 0.01, COL.black, { jit: 0 })
-      S.box(0.08, 0.3, 0.3, W! / 2 + 0.01, 0.16 + wh! * 0.6, 0, COL.black, { jit: 0 })
-    })
-    piece('roof', 2, (S: Soup) => {
-      const rl = lvl === 0 ? L_THATCH : L_SLATE,
-        rc = lvl === 0 ? COL.thatch : COL.slate,
-        y0 = 0.16 + wh!,
-        rh = [0.75, 0.85, 0.9][lvl],
-        sl2 = Math.atan2(rh!, D! / 2 + 0.2),
-        len = Math.hypot(rh!, D! / 2 + 0.2) + 0.12
-      for (const sg of [-1, 1])
-        S.box(W! + 0.36, 0.09, len, 0, y0 + rh! / 2 - 0.02, sg * (D! / 4 + 0.1), rc, {
-          l: rl,
-          r: [sg * sl2, 0, 0],
-        })
-      for (const sg of [-1, 1]) {
-        const T: Vec3[] = [
-          [(sg * W!) / 2, y0, -D! / 2],
-          [(sg * W!) / 2, y0, D! / 2],
-          [(sg * W!) / 2, y0 + rh!, 0],
-        ]
-        const gc = stoneWalls ? st : C(0x8f8468)
-        if (sg > 0) S.tri(T[0]!, T[2]!, T[1]!, gc, stoneWalls ? L_MASON : L_PLAIN, 0.95)
-        else S.tri(T[0]!, T[1]!, T[2]!, gc, stoneWalls ? L_MASON : L_PLAIN, 0.95)
-      }
-      S.box(W! + 0.44, 0.1, 0.14, 0, y0 + rh! + 0.02, 0, wd, { l: L_WOOD })
-      S.box(0.26, 0.5, 0.26, -W! * 0.3, y0 + rh! * 0.7 + 0.1, -D! * 0.2, sdk, { l: L_MASON })
-    })
-    piece('rack', 3, (S: Soup) => {
-      const x = -W! / 2 - 0.28
-      S.box(0.06, 0.7, 0.06, x, 0.5, -0.3, wd, { l: L_WOOD })
-      S.box(0.06, 0.7, 0.06, x, 0.5, 0.3, wd, { l: L_WOOD })
-      S.box(0.05, 0.05, 0.7, x, 0.78, 0, w, { l: L_WOOD })
-      for (const z of [-0.2, 0, 0.2]) {
-        S.seg([x + 0.06, 0.12, z], [x - 0.04, 1.5, z], 0.018, 0.018, wl, { l: L_WOOD, n: 4 })
-        S.cone(0.035, 0.14, x - 0.045, 1.56, z, COL.steel, { n: 4, l: L_METAL })
-      }
-      if (lvl >= 1) {
-        S.cyl(0.2, 0.04, W! / 2 + 0.03, 0.75, -0.25, COL.clothB, {
-          n: 8,
-          r: [0, 0, HPI],
-          l: L_WOOD,
-        })
-      }
-    })
-    if (lvl === 2)
-      piece('turret', 4, (S: Soup) => {
-        const x = W! / 2 - 0.2,
-          z = -D! / 2 + 0.2,
-          th = 2.7
-        S.box(0.8, th, 0.8, x, th / 2 + 0.16, z, st, { l: L_MASON })
-        S.box(0.94, 0.16, 0.94, x, th + 0.2, z, sl, { l: L_MASON })
-        for (const [a, b] of corners)
-          S.box(0.24, 0.26, 0.24, x + a! * 0.35, th + 0.4, z + b! * 0.35, mixC(sdk, sl, rng()), {
-            l: L_MASON,
-          })
-        S.box(0.1, 0.4, 0.06, x, th * 0.7, z + 0.41, COL.black, { jit: 0 })
-      })
-    const fx = W! / 2 + 0.12,
-      fz = D! / 2 + 0.5,
-      bs = [0.34, 0.46, 0.6][lvl]
-    piece('fire', 5, (S: Soup) => {
-      if (lvl === 0) {
-        S.seg([fx, 0, fz], [fx, 1.05, fz], 0.04, 0.035, wd, { l: L_WOOD, n: 4 })
-        S.cyl(0.07, 0.12, fx, 1.1, fz, iron, { n: 6, l: L_METAL, rt: 1.4 })
-      } else brazier(S, fx, 0.08, fz, bs! + 0.1)
-    })
-    if (path === 'knights')
-      piece('banners', 8, (S: Soup) => {
-        for (const sg of [-1, 1]) {
-          const x = sg * 0.55,
-            z = D! / 2 + 0.14
-          S.seg([x, 0.16, z], [x, 2.35, z], 0.04, 0.03, wd, { l: L_WOOD, n: 4 })
-          S.cone(0.05, 0.16, x, 2.43, z, COL.gold, { n: 4, l: L_METAL })
-          S.seg([x - 0.22, 2.24, z + 0.03], [x + 0.22, 2.24, z + 0.03], 0.02, 0.02, wd, {
-            l: L_WOOD,
-            n: 3,
-          })
-          const T = new Soup()
-          clothPanel(T, {
-            x0: -0.21,
-            x1: 0.21,
-            yTop: 0,
-            len: 0.95,
-            z: 0,
-            col: COL.clothR,
-            col2: mulC(COL.gold, 0.6),
-            rng,
-            nx: 2,
-            ny: 4,
-            rag: 0,
-            sway: 0.5,
-          })
-          S.merge(T, { p: [x, 2.22, z + 0.05], ao: null })
-        }
-      })
-    if (path === 'assassins')
-      piece('shade', 8, (S: Soup) => {
-        const dk = C(0x2a2032)
-        S.box(1.0, 0.06, 0.55, 0, 1.22, D! / 2 + 0.22, dk, { l: L_CLOTH, r: [0.35, 0, 0] })
-        for (const sg of [-1, 1])
-          S.seg(
-            [sg * 0.48, 0.16, D! / 2 + 0.46],
-            [sg * 0.48, 1.12, D! / 2 + 0.46],
-            0.03,
-            0.03,
-            wd,
-            {
-              l: L_WOOD,
-              n: 4,
-            },
-          )
-        const T = new Soup()
-        clothPanel(T, {
-          x0: -0.5,
-          x1: 0.5,
-          yTop: 0,
-          len: 0.3,
-          z: 0,
-          col: dk,
-          col2: C(0x4a3058),
-          rng,
-          nx: 5,
-          ny: 2,
-          rag: 0.5,
-          sway: 0.2,
-        })
-        S.merge(T, { p: [0, 1.12, D! / 2 + 0.48], ao: null })
-        for (const sg of [-1, 1])
-          S.box(0.16, 0.24, 0.04, sg * W! * 0.32, 0.16 + wh! * 0.62, D! / 2 + 0.03, C(0x6a4a8a), {
-            emis: 0.25,
-            jit: 0,
-          })
-      })
-    const flagC = path === 'assassins' ? C(0x2a2032) : path === 'knights' ? COL.clothR : COL.clothB
-    piece('flag', 6, (S: Soup) => {
-      const x = lvl === 2 ? W! / 2 - 0.2 : -W! / 2 + 0.1,
-        z = lvl === 2 ? -D! / 2 + 0.2 : -D! / 2 + 0.1,
-        y0 = lvl === 2 ? 3.1 : 0.2,
-        y1 = lvl === 2 ? 4.5 : 2.9
-      S.seg([x, y0, z], [x, y1, z], 0.04, 0.028, wd, { l: L_WOOD, n: 4 })
-      const T = new Soup()
-      clothPanel(T, {
-        x0: 0,
-        x1: 0.7,
-        yTop: 0,
-        len: 0.46,
-        z: 0,
-        col: flagC,
-        col2: mulC(COL.gold, 0.6),
-        rng,
-        nx: 4,
-        ny: 3,
-        rag: 0.2,
-        sway: 1.1,
-      })
-      S.merge(T, { p: [x + 0.03, y1 - 0.06, z], ao: null })
-    })
-    mounts.flame = lvl === 0 ? [fx, 1.2, fz] : [fx, 0.08 + (bs! + 0.1) * 0.72, fz]
-    mounts.flameSize = bs
-    mounts.door = [0, 0, D! / 2 + 0.45]
-    mounts.top = lvl === 2 ? 3.4 : 2.2
-  }
+  if (kind === 'archer') archerBlueprint(piece, brazier, mounts, lvl, path)
+  else if (kind === 'bombard') bombardBlueprint(piece, mounts, lvl, path)
+  else if (kind === 'spire') spireBlueprint(piece, mounts, lvl, path)
+  else guardBlueprint(piece, brazier, mounts, lvl, path)
   pieces.sort((a, b) => a.order - b.order)
   return { pieces, mounts }
 }
@@ -2147,6 +2226,17 @@ export class Tower {
     this.carriage!.rotation.y = this.gunYaw - this.yaw
     this.barrel!.rotation.x = -0.62 - 0.06 * this.recoil
   }
+  spinCrystal(dt: number, c: number, rate: number) {
+    this.spin += dt * (0.8 + c * rate)
+    this.core.rotation.y = this.spin
+    this.core.position.y = Math.sin(G.t * 1.6 + this.idx) * 0.05
+    this.shards!.forEach((s, i) => {
+      const a = this.spin * 0.7 + (i * TAU) / this.shards!.length
+      s.position.set(Math.cos(a) * 0.58, Math.sin(a * 1.3) * 0.14 - 0.05, Math.sin(a) * 0.58)
+      s.rotation.y = -a * 2
+    })
+    if (this.ringG) this.ringG.rotation.y = -this.spin * 0.25
+  }
   updSpire(dt: number, d: TowerDef, lvl: number) {
     const tgt = findTarget(this.x, this.z, d.range[lvl]!, true, true)
     const was = this.charge
@@ -2156,15 +2246,7 @@ export class Tower {
     if (was < 0.68 && this.charge >= 0.68 && tgt) sfx('charge', this.x, this.z, 0.5)
     const c = this.charge,
       pulse = 0.85 + 0.15 * Math.sin(G.t * (6 + c * 20))
-    this.spin += dt * (0.8 + c * 5)
-    this.core.rotation.y = this.spin
-    this.core.position.y = Math.sin(G.t * 1.6 + this.idx) * 0.05
-    this.shards!.forEach((s, i) => {
-      const a = this.spin * 0.7 + (i * TAU) / this.shards!.length
-      s.position.set(Math.cos(a) * 0.58, Math.sin(a * 1.3) * 0.14 - 0.05, Math.sin(a) * 0.58)
-      s.rotation.y = -a * 2
-    })
-    if (this.ringG) this.ringG.rotation.y = -this.spin * 0.25
+    this.spinCrystal(dt, c, 5)
     const k = (0.9 + 4.5 * c * c) * pulse * this.appear
     this.cmat.color.setRGB(0.28 * k, 0.62 * k, 1.15 * k)
     this.em.I = (d.light[lvl]! + 70 * c * c) * pulse
@@ -2246,15 +2328,7 @@ export class Tower {
     this.heat = t ? Math.min(1, this.heat + dt / B![2]) : Math.max(0, this.heat - dt * 0.8)
     const c = t ? 0.35 + 0.65 * this.heat : this.heat * 0.3,
       pulse = 0.85 + 0.15 * Math.sin(G.t * (8 + c * 24))
-    this.spin += dt * (0.8 + c * 6)
-    this.core.rotation.y = this.spin
-    this.core.position.y = Math.sin(G.t * 1.6 + this.idx) * 0.05
-    this.shards!.forEach((s, i) => {
-      const a = this.spin * 0.7 + (i * TAU) / this.shards!.length
-      s.position.set(Math.cos(a) * 0.58, Math.sin(a * 1.3) * 0.14 - 0.05, Math.sin(a) * 0.58)
-      s.rotation.y = -a * 2
-    })
-    if (this.ringG) this.ringG.rotation.y = -this.spin * 0.25
+    this.spinCrystal(dt, c, 6)
     const k = (1 + 4 * c * c) * pulse * this.appear
     this.cmat.color.setRGB(0.85 * k, 0.36 * k, 1.2 * k)
     this.em.I = (d.light[lvl]! + 140 * c * c) * pulse
@@ -2399,197 +2473,212 @@ function arrowMatrix(x: number, y: number, z: number, dx: number, dy: number, dz
   _tq.setFromUnitVectors(_tz, _tv.set(dx, dy, dz).normalize())
   return _tm.compose(_tv.set(x, y, z), _tq, _ts.set(sc, sc, sc))
 }
-export function updateProjectiles(dt: number) {
+function drawBoltTrail(a: Arrow, hx: number, hy: number, hz: number) {
+  KIT.bolt.put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null)
+  FX.segs.push(
+    hx,
+    hy,
+    hz,
+    0.05,
+    hx - a.dx * 2.2,
+    hy - a.dy * 2.2,
+    hz - a.dz * 2.2,
+    0,
+    1.6,
+    1.9,
+    2.4,
+    0.6,
+  )
+  FX.add.push(hx, hy, hz, 0.9, 0.9, 0, 0, 0.6, 0.7, 1, 0.18, 2, 0, 0, 0)
+}
+
+function drawVenomTrail(a: Arrow, dt: number, hx: number, hy: number, hz: number) {
+  KIT.arrow.put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null)
+  FX.segs.push(
+    hx,
+    hy,
+    hz,
+    0.055,
+    hx - a.dx * 0.95,
+    hy - a.dy * 0.95,
+    hz - a.dz * 0.95,
+    0.0,
+    0.7,
+    2.6,
+    0.4,
+    0.85,
+  )
+  FX.add.push(hx, hy, hz, 0.3, 0.3, 0, 0, 1.2, 3.6, 0.7, 1, 0, 0, 0, 0)
+  FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 0.3, 1, 0.2, 0.22, 2, 0, 0, 0)
+  a.ember += dt * 20
+  while (a.ember > 1) {
+    a.ember -= 1
+    fxPart(
+      hx,
+      hy,
+      hz,
+      rr(-0.3, 0.3),
+      rr(-0.4, 0.1),
+      rr(-0.3, 0.3),
+      rr(0.25, 0.5),
+      0.05,
+      0.6,
+      2.4,
+      0.4,
+      { drag: 1.5, grav: 1.5 },
+    )
+  }
+}
+
+function drawFlameTrail(a: Arrow, dt: number, hx: number, hy: number, hz: number) {
+  KIT.arrow.put(arrowMatrix(a.x, a.y, a.z, a.dx, a.dy, a.dz), 0, null)
+  FX.segs.push(
+    hx,
+    hy,
+    hz,
+    0.055,
+    hx - a.dx * 0.95,
+    hy - a.dy * 0.95,
+    hz - a.dz * 0.95,
+    0.0,
+    2.6,
+    1.05,
+    0.25,
+    0.85,
+  )
+  FX.add.push(hx, hy, hz, 0.3, 0.3, 0, 0, 3.6, 1.9, 0.5, 1, 0, 0, 0, 0)
+  FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, 0.45, 0.12, 0.22, 2, 0, 0, 0)
+  a.ember += dt * 26
+  while (a.ember > 1) {
+    a.ember -= 1
+    fxPart(
+      hx,
+      hy,
+      hz,
+      rr(-0.4, 0.4),
+      rr(-0.1, 0.6),
+      rr(-0.4, 0.4),
+      rr(0.25, 0.6),
+      0.05,
+      2.6,
+      1.1,
+      0.2,
+      { drag: 1.5, rise: 0.6 },
+    )
+  }
+}
+
+function landArrow(a: Arrow, m: Monster | null, B: GameState['B'], sc: number) {
+  if (m && !m.dead && m.hp > 0 && dist2(a.tx, a.tz, m.x, m.z) < 1.0) {
+    if (a.poison) {
+      fxSparks(a.x, a.y, a.z, 5, 2.4, 0.6, 2.4, 0.4, { size: 0.055, grav: 6 })
+      fxTimed(2, a.x, a.y, a.z, 0.9, 0.9, 0.5, 1.6, 0.3, 0.8, 0.12)
+    } else if (a.bolt) {
+      fxSparks(a.x, a.y, a.z, 9, 4.5, 2.6, 2.4, 2, { size: 0.06, grav: 6 })
+      fxTimed(2, a.x, a.y, a.z, 1.4, 1.4, 1.6, 1.6, 1.8, 0.8, 0.14)
+    } else {
+      fxSparks(a.x, a.y, a.z, 5, 3, 3, 1.5, 0.4, { size: 0.055, grav: 6 })
+      fxTimed(2, a.x, a.y, a.z, 0.9, 0.9, 1.6, 0.8, 0.25, 0.8, 0.12)
+    }
+    sfx('arrowHit', a.x, a.z, a.bolt ? 0.9 : 0.55, a.bolt ? 0 : rnd())
+    if (
+      hitMonster(
+        m,
+        a.dmg,
+        'arrow',
+        a.dx * (a.bolt ? 2.5 : 1),
+        a.dz * (a.bolt ? 2.5 : 1),
+        a.tower,
+        a.pierce,
+      ) === false &&
+      a.poison &&
+      !m.dead &&
+      m.hp > 0 &&
+      !m.eth
+    )
+      poisonMonster(m, a.poison[0], a.poison[1], a.tower)
+  } else if (!m || !m.fly) {
+    const gy = B.heightAt(a.x, a.z)
+    G.stuck.push({
+      x: a.x,
+      y: gy + 0.12 * sc,
+      z: a.z,
+      dx: a.dx,
+      dy: Math.min(-0.5, a.dy),
+      dz: a.dz,
+      life: 3.2,
+      bolt: a.bolt,
+      green: !!a.poison,
+    })
+    fxSparks(a.x, gy + 0.1, a.z, 3, 2, 3, 1.5, 0.4, { size: 0.05 })
+  }
+}
+
+function updateArrows(dt: number) {
   const A = G.arrows,
     B = G.B
   for (let i = A.length - 1; i >= 0; i--) {
-    const a = A[i]
-    a!.t += dt
-    const u = Math.min(1, a!.t / a!.T),
-      m = a!.m
+    const a = A[i]!
+    a.t += dt
+    const u = Math.min(1, a.t / a.T),
+      m = a.m
     if (m && !m.dead && m.hp > 0) {
-      const q = aimPoint(m, Math.max(0, a!.T - a!.t), _ap2),
+      const q = aimPoint(m, Math.max(0, a.T - a.t), _ap2),
         k = Math.min(1, dt * 9)
-      a!.tx = lerp(a!.tx, q.x, k)
-      a!.ty = lerp(a!.ty, q.y, k)
-      a!.tz = lerp(a!.tz, q.z, k)
+      a.tx = lerp(a.tx, q.x, k)
+      a.ty = lerp(a.ty, q.y, k)
+      a.tz = lerp(a.tz, q.z, k)
     }
-    const px = a!.x,
-      py = a!.y,
-      pz = a!.z
-    a!.x = lerp(a!.x0, a!.tx, u)
-    a!.z = lerp(a!.z0, a!.tz, u)
-    a!.y = lerp(a!.y0, a!.ty, u) + a!.arc * 4 * u * (1 - u)
-    const dx = a!.x - px,
-      dy = a!.y - py,
-      dz = a!.z - pz,
+    const px = a.x,
+      py = a.y,
+      pz = a.z
+    a.x = lerp(a.x0, a.tx, u)
+    a.z = lerp(a.z0, a.tz, u)
+    a.y = lerp(a.y0, a.ty, u) + a.arc * 4 * u * (1 - u)
+    const dx = a.x - px,
+      dy = a.y - py,
+      dz = a.z - pz,
       l = Math.hypot(dx, dy, dz) || 1
-    a!.dx = dx / l
-    a!.dy = dy / l
-    a!.dz = dz / l
-    a!.lx = a!.x
-    a!.ly = a!.y
-    a!.lz = a!.z
-    const sc = a!.bolt ? 1.8 : 1,
-      hx = a!.x + a!.dx * 0.25 * sc,
-      hy = a!.y + a!.dy * 0.25 * sc,
-      hz = a!.z + a!.dz * 0.25 * sc
-    if (a!.bolt) {
-      KIT.bolt.put(arrowMatrix(a!.x, a!.y, a!.z, a!.dx, a!.dy, a!.dz), 0, null)
-      FX.segs.push(
-        hx,
-        hy,
-        hz,
-        0.05,
-        hx - a!.dx * 2.2,
-        hy - a!.dy * 2.2,
-        hz - a!.dz * 2.2,
-        0,
-        1.6,
-        1.9,
-        2.4,
-        0.6,
-      )
-      FX.add.push(hx, hy, hz, 0.9, 0.9, 0, 0, 0.6, 0.7, 1, 0.18, 2, 0, 0, 0)
-    } else if (a!.poison) {
-      KIT.arrow.put(arrowMatrix(a!.x, a!.y, a!.z, a!.dx, a!.dy, a!.dz), 0, null)
-      FX.segs.push(
-        hx,
-        hy,
-        hz,
-        0.055,
-        hx - a!.dx * 0.95,
-        hy - a!.dy * 0.95,
-        hz - a!.dz * 0.95,
-        0.0,
-        0.7,
-        2.6,
-        0.4,
-        0.85,
-      )
-      FX.add.push(hx, hy, hz, 0.3, 0.3, 0, 0, 1.2, 3.6, 0.7, 1, 0, 0, 0, 0)
-      FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 0.3, 1, 0.2, 0.22, 2, 0, 0, 0)
-      a!.ember += dt * 20
-      while (a!.ember > 1) {
-        a!.ember -= 1
-        fxPart(
-          hx,
-          hy,
-          hz,
-          rr(-0.3, 0.3),
-          rr(-0.4, 0.1),
-          rr(-0.3, 0.3),
-          rr(0.25, 0.5),
-          0.05,
-          0.6,
-          2.4,
-          0.4,
-          { drag: 1.5, grav: 1.5 },
-        )
-      }
-    } else {
-      KIT.arrow.put(arrowMatrix(a!.x, a!.y, a!.z, a!.dx, a!.dy, a!.dz), 0, null)
-      FX.segs.push(
-        hx,
-        hy,
-        hz,
-        0.055,
-        hx - a!.dx * 0.95,
-        hy - a!.dy * 0.95,
-        hz - a!.dz * 0.95,
-        0.0,
-        2.6,
-        1.05,
-        0.25,
-        0.85,
-      )
-      FX.add.push(hx, hy, hz, 0.3, 0.3, 0, 0, 3.6, 1.9, 0.5, 1, 0, 0, 0, 0)
-      FX.add.push(hx, hy, hz, 1.0, 1.0, 0, 0, 1, 0.45, 0.12, 0.22, 2, 0, 0, 0)
-      a!.ember += dt * 26
-      while (a!.ember > 1) {
-        a!.ember -= 1
-        fxPart(
-          hx,
-          hy,
-          hz,
-          rr(-0.4, 0.4),
-          rr(-0.1, 0.6),
-          rr(-0.4, 0.4),
-          rr(0.25, 0.6),
-          0.05,
-          2.6,
-          1.1,
-          0.2,
-          { drag: 1.5, rise: 0.6 },
-        )
-      }
-    }
+    a.dx = dx / l
+    a.dy = dy / l
+    a.dz = dz / l
+    a.lx = a.x
+    a.ly = a.y
+    a.lz = a.z
+    const sc = a.bolt ? 1.8 : 1,
+      hx = a.x + a.dx * 0.25 * sc,
+      hy = a.y + a.dy * 0.25 * sc,
+      hz = a.z + a.dz * 0.25 * sc
+    if (a.bolt) drawBoltTrail(a, hx, hy, hz)
+    else if (a.poison) drawVenomTrail(a, dt, hx, hy, hz)
+    else drawFlameTrail(a, dt, hx, hy, hz)
     if (u >= 1) {
-      a!.alive = false
+      a.alive = false
       swapRemove(A, i)
-      if (m && !m.dead && m.hp > 0 && dist2(a!.tx, a!.tz, m.x, m.z) < 1.0) {
-        if (a!.poison) {
-          fxSparks(a!.x, a!.y, a!.z, 5, 2.4, 0.6, 2.4, 0.4, { size: 0.055, grav: 6 })
-          fxTimed(2, a!.x, a!.y, a!.z, 0.9, 0.9, 0.5, 1.6, 0.3, 0.8, 0.12)
-        } else if (a!.bolt) {
-          fxSparks(a!.x, a!.y, a!.z, 9, 4.5, 2.6, 2.4, 2, { size: 0.06, grav: 6 })
-          fxTimed(2, a!.x, a!.y, a!.z, 1.4, 1.4, 1.6, 1.6, 1.8, 0.8, 0.14)
-        } else {
-          fxSparks(a!.x, a!.y, a!.z, 5, 3, 3, 1.5, 0.4, { size: 0.055, grav: 6 })
-          fxTimed(2, a!.x, a!.y, a!.z, 0.9, 0.9, 1.6, 0.8, 0.25, 0.8, 0.12)
-        }
-        sfx('arrowHit', a!.x, a!.z, a!.bolt ? 0.9 : 0.55, a!.bolt ? 0 : rnd())
-        if (
-          hitMonster(
-            m,
-            a!.dmg,
-            'arrow',
-            a!.dx * (a!.bolt ? 2.5 : 1),
-            a!.dz * (a!.bolt ? 2.5 : 1),
-            a!.tower,
-            a!.pierce,
-          ) === false &&
-          a!.poison &&
-          !m.dead &&
-          m.hp > 0 &&
-          !m.eth
-        )
-          poisonMonster(m, a!.poison[0], a!.poison[1], a!.tower)
-      } else if (!m || !m.fly) {
-        const gy = B.heightAt(a!.x, a!.z)
-        G.stuck.push({
-          x: a!.x,
-          y: gy + 0.12 * sc,
-          z: a!.z,
-          dx: a!.dx,
-          dy: Math.min(-0.5, a!.dy),
-          dz: a!.dz,
-          life: 3.2,
-          bolt: a!.bolt,
-          green: !!a!.poison,
-        })
-        fxSparks(a!.x, gy + 0.1, a!.z, 3, 2, 3, 1.5, 0.4, { size: 0.05 })
-      }
+      landArrow(a, m, B, sc)
     }
   }
+}
+
+function updateStuckArrows(dt: number) {
   const St = G.stuck
   for (let i = St.length - 1; i >= 0; i--) {
-    const s = St[i]
-    s!.life -= dt
-    if (s!.life <= 0) {
+    const s = St[i]!
+    s.life -= dt
+    if (s.life <= 0) {
       swapRemove(St, i)
       continue
     }
-    ;(s!.bolt ? KIT.bolt : KIT.arrow).put(
-      arrowMatrix(s!.x, s!.y - Math.max(0, 0.5 - s!.life) * 0.5, s!.z, s!.dx, s!.dy, s!.dz),
+    ;(s.bolt ? KIT.bolt : KIT.arrow).put(
+      arrowMatrix(s.x, s.y - Math.max(0, 0.5 - s.life) * 0.5, s.z, s.dx, s.dy, s.dz),
       0,
       null,
     )
-    if (s!.life > 1.4 && !s!.bolt && !s!.green) {
+    if (s.life > 1.4 && !s.bolt && !s.green) {
       FX.add.push(
-        s!.x - s!.dx * 0.25,
-        s!.y - s!.dy * 0.25 + 0.04,
-        s!.z - s!.dz * 0.25,
+        s.x - s.dx * 0.25,
+        s.y - s.dy * 0.25 + 0.04,
+        s.z - s.dz * 0.25,
         0.2,
         0.2,
         0,
@@ -2597,7 +2686,7 @@ export function updateProjectiles(dt: number) {
         3,
         1.4,
         0.3,
-        Math.min(1, s!.life - 1.4),
+        Math.min(1, s.life - 1.4),
         0,
         0,
         0,
@@ -2605,9 +2694,9 @@ export function updateProjectiles(dt: number) {
       )
       if (rnd() < dt * 5)
         fxPart(
-          s!.x,
-          s!.y + 0.1,
-          s!.z,
+          s.x,
+          s.y + 0.1,
+          s.z,
           rr(-0.1, 0.1),
           rr(0.4, 0.9),
           rr(-0.1, 0.1),
@@ -2620,32 +2709,35 @@ export function updateProjectiles(dt: number) {
         )
     }
   }
+}
+
+function updateShells(dt: number) {
   const Sh = G.shells
   for (let i = Sh.length - 1; i >= 0; i--) {
-    const s = Sh[i]
-    s!.t += dt
-    if (s!.rocket) {
-      if (updRocket(s!, dt)) swapRemove(Sh, i)
+    const s = Sh[i]!
+    s.t += dt
+    if (s.rocket) {
+      if (updRocket(s, dt)) swapRemove(Sh, i)
       continue
     }
-    const u = Math.min(1, s!.t / s!.T!)
-    s!.x = lerp(s!.x0!, s!.tx, u)
-    s!.z = lerp(s!.z0!, s!.tz, u)
-    s!.y = lerp(s!.y0!, s!.ty, u) + s!.arc! * 4 * u * (1 - u)
+    const u = Math.min(1, s.t / s.T!)
+    s.x = lerp(s.x0!, s.tx, u)
+    s.z = lerp(s.z0!, s.tz, u)
+    s.y = lerp(s.y0!, s.ty, u) + s.arc! * 4 * u * (1 - u)
     _tm.compose(
-      _tv.set(s!.x, s!.y, s!.z),
-      _tq.setFromAxisAngle(_tz, s!.t * 9),
-      _ts.setScalar(s!.big ? 1.7 : 1),
+      _tv.set(s.x, s.y, s.z),
+      _tq.setFromAxisAngle(_tz, s.t * 9),
+      _ts.setScalar(s.big ? 1.7 : 1),
     )
     KIT.shell.put(_tm, 0, null)
-    FX.add.push(s!.x, s!.y + 0.1, s!.z, 0.3, 0.3, 0, 0, 3.2, 1.5, 0.3, 1, 0, 0, 0, 0)
-    s!.sm += dt * 30
-    while (s!.sm > 1) {
-      s!.sm -= 1
+    FX.add.push(s.x, s.y + 0.1, s.z, 0.3, 0.3, 0, 0, 3.2, 1.5, 0.3, 1, 0, 0, 0, 0)
+    s.sm += dt * 30
+    while (s.sm > 1) {
+      s.sm -= 1
       fxSmoke(
-        s!.x,
-        s!.y,
-        s!.z,
+        s.x,
+        s.y,
+        s.z,
         rr(-0.1, 0.1),
         rr(0, 0.2),
         rr(-0.1, 0.1),
@@ -2660,9 +2752,9 @@ export function updateProjectiles(dt: number) {
       )
       if (rnd() < 0.5)
         fxPart(
-          s!.x,
-          s!.y,
-          s!.z,
+          s.x,
+          s.y,
+          s.z,
           rr(-0.5, 0.5),
           rr(-0.2, 0.5),
           rr(-0.5, 0.5),
@@ -2676,9 +2768,15 @@ export function updateProjectiles(dt: number) {
     }
     if (u >= 1) {
       swapRemove(Sh, i)
-      explodeAt(s!.tx, s!.ty, s!.tz, s!.dmg, s!.splash, s!.tower, s!.stagger!)
+      explodeAt(s.tx, s.ty, s.tz, s.dmg, s.splash, s.tower, s.stagger!)
     }
   }
+}
+
+export function updateProjectiles(dt: number) {
+  updateArrows(dt)
+  updateStuckArrows(dt)
+  updateShells(dt)
   updateFields(dt)
 }
 const _rk = { x: 0, y: 0, z: 0, tx: 0, tz: 0 }
