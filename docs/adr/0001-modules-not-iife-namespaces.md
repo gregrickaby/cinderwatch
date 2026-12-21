@@ -20,4 +20,5 @@ Modules export functions and typed state objects, never IIFE namespaces.
   `AU.state` and `CAM`.
 - Module exports can't be patched. A check that needs to see internal calls uses a hook,
   such as `PX.REC`.
-- `src/modules.acceptance.test.ts` enforces the rule.
+- `src/modules.acceptance.test.ts` fails on the usual form, `export const X = (() => {`. Review
+  catches the others, such as a typed or default export.
