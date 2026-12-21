@@ -1,7 +1,7 @@
 // Frame comparison: proves that src/ in the working tree draws the same game as a base git ref, to the pixel.
 // Usage: node tools/compare-frames.ts [scene ...]   (prints `ok`, or one line per differing moment or failing scene)
 // BASE=<ref> picks the base (default origin/main). It is served from a temporary git worktree, and its frames and digests
-// are cached under os.tmpdir() by the ref's commit and this file's hash, so later runs only draw the working tree.
+// are cached under os.tmpdir() by the ref's commit, this file's hash and the browser, so later runs only draw the working tree.
 // Math.random, the clocks, audio and the leaderboard fetch are replaced in the page, so the limit is 0 differing pixels.
 // A state digest (run, monsters, towers, projectiles, renderer counts) is compared too. JOBS sets how many Chromes run at once (default 4).
 import { execFileSync } from 'node:child_process'
@@ -12,7 +12,7 @@ import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { inflateSync } from 'node:zlib'
 import { createServer } from 'vite'
-import { launchChrome } from './chrome.ts'
+import { chromePath, launchChrome } from './chrome.ts'
 import type { Served } from './serve.ts'
 
 const ROOT = path.dirname(import.meta.dirname)
@@ -26,6 +26,7 @@ const SCENE_MS = 120000
 const VIEWS = {
   desk: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false },
   touch: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
+  sideways: { width: 844, height: 390, deviceScaleFactor: 2, mobile: true },
 }
 type View = keyof typeof VIEWS
 
@@ -430,6 +431,8 @@ const SCENES: Scene[] = [
   ...BOTH.flatMap((v) =>
     [towers, bestiary, menus, hud, start, cleared, over, share, leaderboard].map((make) => make(v)),
   ),
+  // A phone held sideways has its own start, cleared and table layouts.
+  ...[start, cleared, over, share].map((make) => make('sideways')),
 ]
 
 /** Decodes the 8 bit RGB or RGBA, non-interlaced PNGs that Chrome writes. */
@@ -727,8 +730,11 @@ async function main() {
     )
     return 2
   }
+  const chrome = chromePath()
   const self = createHash('sha256')
     .update(fs.readFileSync(import.meta.filename))
+    .update(chrome)
+    .update(execFileSync(chrome, ['--version']))
     .digest('hex')
   const baseDir = path.join(HOME, `${sha.slice(0, 12)}-${self.slice(0, 12)}`)
   fs.mkdirSync(baseDir, { recursive: true })
