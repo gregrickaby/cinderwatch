@@ -1442,7 +1442,7 @@ export interface UiTip {
 }
 
 export interface UIState {
-  ctx: CanvasRenderingContext2D
+  ctx: CanvasRenderingContext2D | null
   s: number
   insetTop: number
   goldShown: number
@@ -1470,18 +1470,6 @@ export interface UIState {
   cmdRect: UiRect | null
   lbRect: UiRect | null
   plates: UiRect[]
-  lbState: () => {
-    mode: string
-    name: string
-    cursor: number
-    msg: string
-    sending: boolean
-    shareMsg: string
-    shareBusy: boolean
-    shareButtons: boolean
-    saved: string
-    rows: { rank: number; name: string; wave: number }[] | null
-  }
   manual: boolean
   moved: number
   focus: number
@@ -1504,22 +1492,9 @@ export interface UIState {
   sndArmed: boolean
   vvT: number
   vvN: number
-  banner: (text: string, dur: number, big: boolean) => void
-  ping: (x: number, y: number, z: number, byPlayer: boolean) => void
-  playerActive: () => boolean
-  closeMenu: () => void
-  proj: (x: number, y: number, z: number) => { x: number; y: number }
-  setManual: (on: boolean) => void
-  coinFrom: (x: number, y: number, z: number, value: number) => void
-  keepAwake: () => void
-  dropTouches: () => void
-  sawMonster: (type: string) => void
-  hudHot?: boolean
-  cueMenuT?: Tower | null
-  cues?: { idx: number }[]
-  init: () => void
-  update: (dt: number) => void
-  draw: () => void
+  hudHot: boolean
+  cueMenuT: Tower | null
+  cues: { idx: number }[]
 }
 
 export interface PlateOpts {

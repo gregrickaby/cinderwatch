@@ -39,8 +39,8 @@ import {
   upgradeTower,
 } from './game'
 import * as PX from './pixelfont'
-import { UI } from './ui'
-import { loadBoard } from './leaderboard-hud'
+import * as UI from './ui'
+import { lbState, loadBoard } from './leaderboard-hud'
 import type { MusicKind } from './screen-music'
 import {
   SCREEN,
@@ -207,7 +207,7 @@ function step(rdt: number) {
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
     if (G.phase === 'play') {
-      const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.manual ? 1.25 : 1)
+      const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.state.manual ? 1.25 : 1)
       for (let i = 0; i < B.pads.length; i++) {
         const p = B.pads[i]
         if (p!.tower) continue
@@ -362,7 +362,7 @@ function frame(now: number) {
   _last = now
   R.frameDt = rdt
   const up = screenUp(SCREEN)
-  if (up && !_screenWas) UI.keys.clear()
+  if (up && !_screenWas) UI.state.keys.clear()
   _screenWas = up
   if (!G.paused && !document.hidden) tickScreen(SCREEN, rdt, !UI.playerActive())
   if (SCREEN.done !== _screenDone) {
@@ -589,7 +589,22 @@ function bootBattle() {
     G,
     R,
     CAM,
-    UI,
+    UI: Object.assign(UI.state, {
+      proj: UI.proj,
+      playerActive: UI.playerActive,
+      setManual: UI.setManual,
+      banner: UI.banner,
+      ping: UI.ping,
+      closeMenu: UI.closeMenu,
+      coinFrom: UI.coinFrom,
+      sawMonster: UI.sawMonster,
+      keepAwake: UI.keepAwake,
+      dropTouches: UI.dropTouches,
+      init: UI.init,
+      update: UI.update,
+      draw: UI.draw,
+      lbState,
+    }),
     screen: SCREEN,
     totals: TOTALS,
     get audio() {

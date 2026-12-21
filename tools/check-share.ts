@@ -404,15 +404,28 @@ async function bannerCase(
 ) {
   return run(hash, w, h, async (a) => {
     const f: string[] = []
-    await a.call(
+    const control = await a.call(
       `function (manual) {
       window.__banners = []
-      const U = __cw.UI, o = U.banner
-      U.banner = (t, d, b) => { window.__banners.push(t); o(t, d, b) }
+      const U = __cw.UI
+      let msg = U.msg
+      Object.defineProperty(U, 'msg', {
+        configurable: true,
+        enumerable: true,
+        get: () => msg,
+        set: (v) => { msg = v; if (v !== null) window.__banners.push(v.text) },
+      })
+      const before = msg
+      U.banner('control', 1, false)
+      const control = window.__banners.slice()
+      U.msg = before
+      window.__banners = []
       U.setManual(manual)
+      return control
     }`,
       manual,
     )
+    if (!(control as string[]).includes('control')) f.push('banner recorder did not fire')
     if (wave) {
       const level = Math.floor((wave - 1) / 7),
         k = ((wave - 1) % 7) + 1
