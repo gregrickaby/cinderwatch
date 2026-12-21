@@ -81,11 +81,11 @@ node tools/compare-frames.ts share-desk towers-touch
 BASE=<ref> node tools/compare-frames.ts
 ```
 
-`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 34 scripted scenes on both sides at desktop and touch size, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. It prints `ok`, or one line per scene that differs. Run it for a change that should not alter the look.
+`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 34 scripted scenes on both sides at desktop and touch size, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look.
 
 The base frames are cached in the system temp folder, so the first run against a new ref takes longer. `JOBS` sets how many Chromes run at once (4 by default).
 
-It can't see sound, the share picker, the sound button while sound is on, or how board building is spread over loading frames.
+It can't see everything. Sound, the share picker, the sound button while sound is on, touch drag and pinch, gamepad, resizing, WebGL context loss, saved progress, offline and failed-save messages, and how board building is spread over loading frames all need another check.
 
 ## release.ts
 

@@ -1,5 +1,5 @@
 // Frame comparison: proves that src/ in the working tree draws the same game as a base git ref, to the pixel.
-// Usage: node tools/compare-frames.ts [scene ...]   (prints `ok`, or one line per differing or failing scene)
+// Usage: node tools/compare-frames.ts [scene ...]   (prints `ok`, or one line per differing moment or failing scene)
 // BASE=<ref> picks the base (default origin/main). It is served from a temporary git worktree, and its frames and digests
 // are cached under os.tmpdir() by the ref's commit and this file's hash, so later runs only draw the working tree.
 // Math.random, the clocks, audio and the leaderboard fetch are replaced in the page, so the limit is 0 differing pixels.
@@ -120,6 +120,8 @@ const PRELUDE = `(() => {
         mons: G.mons.map((m) => [m.type, m.x, m.y, m.z, m.hp, m.dead]),
         men: G.men.map((f) => [f.x, f.y, f.z, f.dead]),
         arrows: G.arrows.map((a) => [a.x, a.y, a.z]),
+        shells: G.shells.map((s) => [s.x, s.y, s.z]),
+        stuck: G.stuck.map((s) => [s.x, s.y, s.z]),
         towers: G.towers.map((t) => [t.kind, t.lvl, t.path || '', t.x, t.z, t.alive]),
         scene: { objects, visible, geometries: geo.size },
         renderer: { calls: R.renderer.info.render.calls, triangles: R.renderer.info.render.triangles, geometries: R.renderer.info.memory.geometries, textures: R.renderer.info.memory.textures },
@@ -650,7 +652,7 @@ const frameFile = (dir: string, scene: Scene, moment: string) =>
   path.join(dir, `${scene.name}-${moment}.png`)
 const digestFile = (dir: string, scene: Scene) => path.join(dir, `${scene.name}.json`)
 
-/** The digest file is written last and by rename, so a scene that has one has all its frames. */
+/** The digest file is written last and by rename, so a scene that has one was captured in full. */
 function store(dir: string, scene: Scene, shots: Shot[]) {
   for (const s of shots) fs.writeFileSync(frameFile(dir, scene, s.moment), s.png)
   const file = digestFile(dir, scene),
@@ -658,6 +660,11 @@ function store(dir: string, scene: Scene, shots: Shot[]) {
   fs.writeFileSync(part, JSON.stringify(shots.map((s) => [s.moment, s.digest])))
   fs.renameSync(part, file)
 }
+
+/** The temp cleaner can remove single files, so every frame has to be there too. */
+const cached = (dir: string, scene: Scene) =>
+  fs.existsSync(digestFile(dir, scene)) &&
+  scene.moments.every(([moment]) => fs.existsSync(frameFile(dir, scene, moment)))
 
 function firstChange(a: string, b: string) {
   const x = JSON.parse(a) as Record<string, unknown>,
@@ -702,6 +709,12 @@ async function main() {
   }
   const scenes = wanted.length ? SCENES.filter((s) => wanted.includes(s.name)) : SCENES
   const sha = git('rev-parse', '--verify', `${process.env.BASE || 'origin/main'}^{commit}`)
+  if (git('diff', '--name-only', sha, '--', 'package-lock.json')) {
+    console.log(
+      'package-lock.json differs from the base, and both sides use the installed packages, so this compare cannot judge dependency changes',
+    )
+    return 2
+  }
   const self = createHash('sha256')
     .update(fs.readFileSync(import.meta.filename))
     .digest('hex')
@@ -713,7 +726,7 @@ async function main() {
   const fails: string[] = []
   const servers: Served[] = []
   try {
-    const missing = scenes.filter((s) => !fs.existsSync(digestFile(baseDir, s)))
+    const missing = scenes.filter((s) => !cached(baseDir, s))
     if (missing.length) {
       const base = await serve(addTree(sha), path.join(run, 'vite-base'))
       servers.push(base)
@@ -730,8 +743,7 @@ async function main() {
     await pool(scenes, async (scene) => {
       try {
         const shots = await capture(work.url, scene)
-        if (fs.existsSync(digestFile(baseDir, scene)))
-          fails.push(...compare(baseDir, diffDir, scene, shots))
+        if (cached(baseDir, scene)) fails.push(...compare(baseDir, diffDir, scene, shots))
       } catch (e) {
         fails.push(`${scene.name}: ${oneLine(e)}`)
       }
