@@ -38,7 +38,7 @@ import {
   updateWaves,
   upgradeTower,
 } from './game'
-import { PX } from './pixelfont'
+import * as PX from './pixelfont'
 import { UI } from './ui'
 import { loadBoard } from './leaderboard-hud'
 import type { MusicKind } from './screen-music'
@@ -599,6 +599,7 @@ function bootBattle() {
     FX,
     AI,
     PX,
+    REC: PX.REC,
     MON,
     step,
     setPhase,

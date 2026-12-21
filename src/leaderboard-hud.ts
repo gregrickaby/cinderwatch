@@ -9,7 +9,7 @@ import {
 import { ordinal, rowsFor, statusFor } from './leaderboard-rows'
 import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from './initials'
 import { GAME_URL, INVITE_TEXT, challengeLink, shareText } from './challenge'
-import { PX } from './pixelfont'
+import * as PX from './pixelfont'
 import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'

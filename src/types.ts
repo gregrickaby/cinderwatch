@@ -1359,6 +1359,11 @@ export interface PxEntry {
   o?: number
 }
 
+export interface PxRecorder {
+  text?: (str: string, x: number, y: number) => void
+  icon?: (name: string, x: number, y: number) => void
+}
+
 export interface PxOpts {
   shadow?: string
   outline?: string

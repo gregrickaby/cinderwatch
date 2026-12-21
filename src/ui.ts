@@ -24,7 +24,7 @@ import {
   screenUp,
 } from './screens'
 import { biomeFor } from './biome'
-import { PX } from './pixelfont'
+import * as PX from './pixelfont'
 import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camPan, camReset, camZoomAt, camZoomBy, camZoomMin, camZoomNow, camZoomTo } from './camera'

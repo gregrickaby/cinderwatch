@@ -1,4 +1,4 @@
-import { PX } from './pixelfont'
+import * as PX from './pixelfont'
 import { buildLabel, clampPct, pctText, progressAfter, wrapText } from './loading-progress'
 
 export interface LoadStep {

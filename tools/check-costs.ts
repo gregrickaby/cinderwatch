@@ -10,7 +10,7 @@ const GL =
     : ['--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, out = { level: G.level, phase: G.phase, kinds: {} };
-  UI.setManual(true); const orig = c.PX.text, seen = []; c.PX.text = function (ctx, str) { seen.push(String(str)); return orig.apply(this, arguments); };
+  UI.setManual(true); const seen = []; c.REC.on = { text: str => { seen.push(String(str)); } };
   const settle = () => { for (let k = 0; k < 90; k++) c.step(1 / 30); };
   const menuSeen = pad => { seen.length = 0; UI.menu = { pad, tower: pad.tower, t: 1, focus: 0, sel: null, psel: null, sellArm: false }; c.tick(1 / 30, false); UI.menu = null; return seen.slice(); };
   for (const kind of c.TOWER_KINDS) {
@@ -21,7 +21,7 @@ const BODY = `(() => { const c = __cw, G = c.G, UI = c.UI, out = { level: G.leve
     const g1 = G.gold; c.upgradeTower(t, false, 1); r.paid.push(g1 - G.gold); settle(); r.spent = t.spent; r.upAfter = c.upgradeCost(t);
     const g2 = G.gold; c.sellTower(t); r.refund = G.gold - g2; out.kinds[kind] = r;
   }
-  c.PX.text = orig; return out; })()`
+  c.REC.on = null; return out; })()`
 interface Kind {
   up: [number, number][]
   path: [number, number][]
