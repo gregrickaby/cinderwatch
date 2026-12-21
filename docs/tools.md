@@ -85,7 +85,7 @@ BASE=<ref> node tools/compare-frames.ts
 
 The base frames are cached in the system temp folder, so the first run against a new ref takes longer. `JOBS` sets how many Chromes run at once (4 by default). It ignores `URL`, because it serves both sides itself.
 
-It can't see everything. The fight, HUD, menus and leaderboard button on a phone held sideways, sound, the share picker, the sound button while sound is on, touch drag and pinch, gamepad, resizing, WebGL context loss, saved progress, offline and failed-save messages, and how board building is spread over loading frames all need another check.
+It can't see everything. The fight, HUD, menus and leaderboard button on a phone held sideways, the challenge line on the start screen, the cleared screen with a player in command, a score outside the top 10, the menu of a level 4 tower, the armed sell button, sound, the share picker, the sound button while sound is on, touch drag and pinch, gamepad, resizing, WebGL context loss, saved progress, offline and failed-save messages, and how board building is spread over loading frames all need another check.
 
 ## release.ts
 
