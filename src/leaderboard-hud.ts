@@ -47,8 +47,8 @@ export interface ClearedInfo {
 
 type Mode = 'none' | 'entry' | 'share' | 'board'
 
-export const FADE_START = 2
-export const SCREEN_AT = 3
+const FADE_START = 2
+const SCREEN_AT = 3
 const FADE_ALPHA = 0.9
 const SHARE_MSG_MS = 2500
 
@@ -118,7 +118,7 @@ export function loadBoard() {
   })
 }
 
-export function openBoard() {
+function openBoard() {
   mode = 'board'
 }
 
@@ -328,6 +328,8 @@ const YEL = '#ffe2a0'
 const BTN_BG = '#181b26'
 const BTN_HOT = '#262b3b'
 const RANK_COLS = ['amber', 'tx', 'ember', 'cold', 'ok', 'tx', 'amber', 'ember', 'cold', 'ok']
+const FLAME_FRAMES = ['flame', 'flame2', 'flame', 'flame3']
+const GOLD_D = '#a8742a'
 
 type Kind = 'primary' | 'normal' | 'quiet'
 
@@ -337,17 +339,120 @@ interface Plan {
   draw: () => void
 }
 
+interface Column {
+  total: number
+  parts: [number, number, (y: number) => void][]
+}
+
+/** The canvas, palette and safe area of the frame being drawn. */
+interface View {
+  h: HudDraw
+  c: CanvasRenderingContext2D
+  colr: Record<string, string>
+  amber: string
+  dim: string
+  tx: string
+  ember: string
+  dark: string
+  k: number
+  top0: number
+  bot: number
+  left: number
+  cx: number
+  aw: number
+  phone: boolean
+  minU: number
+  rects: UiRect[]
+}
+
+/** The layout shared by the game over screen and the table. */
+interface Foot {
+  entry: boolean
+  sharing: boolean
+  shareRow: boolean
+  wave: number
+  bh: number
+  byBase: number
+  px: number
+  pw: number
+  psc: number
+  bottomBase: number
+  by: number
+  bottomTop: number
+}
+
+let view: View
+
+const foot: Foot = {
+  entry: false,
+  sharing: false,
+  shareRow: false,
+  wave: 0,
+  bh: 0,
+  byBase: 0,
+  px: 0,
+  pw: 0,
+  psc: 0,
+  bottomBase: 0,
+  by: 0,
+  bottomTop: 0,
+}
+
+function newView(h: HudDraw): View {
+  return {
+    h,
+    c: h.c,
+    colr: h.colr,
+    amber: '',
+    dim: '',
+    tx: '',
+    ember: '',
+    dark: '',
+    k: 1,
+    top0: 0,
+    bot: 0,
+    left: 0,
+    cx: 0,
+    aw: 0,
+    phone: false,
+    minU: 0,
+    rects: [],
+  }
+}
+
+function setView(h: HudDraw) {
+  view ??= newView(h)
+  const { W, H } = h,
+    colr = h.colr as Record<string, string>,
+    k = Math.max(1, Math.round(h.dpr)),
+    [iL, iT, iR, iB] = h.safe as [number, number, number, number],
+    left = iL / k,
+    right = (W - iR) / k,
+    aw = right - left
+  view.h = h
+  view.c = h.c
+  view.colr = colr
+  view.amber = colr.amber!
+  view.dim = colr.dim!
+  view.tx = colr.tx!
+  view.ember = colr.ember!
+  view.dark = colr.dark!
+  view.k = k
+  view.left = left
+  view.top0 = iT / k
+  view.bot = (H - iB) / k
+  view.cx = Math.round((left + right) / 2)
+  view.aw = aw
+  view.phone = aw < 600
+  view.minU = h.touch ? Math.ceil((44 * h.dpr) / k) : 0
+  view.rects = []
+}
+
 export function drawModal(h: HudDraw): UiRect[] | null {
   const scr = screenUp(SCREEN) && mode === 'none' && !overActive
   if (mode === 'none' && !overActive && !scr) return null
   sound = h.click
   const { c, W, H } = h,
-    colr = h.colr as Record<string, string>,
-    amber = colr.amber!,
-    dim = colr.dim!,
-    tx = colr.tx!,
-    ember = colr.ember!,
-    dark = colr.dark!,
     a = overActive ? FADE_ALPHA * sat(fadeT - FADE_START) : 0.9
   c.clearRect(0, 0, W, H)
   c.fillStyle = 'rgba(9,11,17,' + a + ')'
@@ -355,424 +460,8 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   const backdrop: UiRect = { id: 'lb-backdrop', x: 0, y: 0, w: W, h: H, fn: () => {}, hud: true }
   if (mode === 'none' && !scr) return [backdrop]
 
-  const k = Math.max(1, Math.round(h.dpr)),
-    [iL, iT, iR, iB] = h.safe as [number, number, number, number],
-    left = iL / k,
-    right = (W - iR) / k,
-    top0 = iT / k,
-    bot = (H - iB) / k,
-    cx = Math.round((left + right) / 2),
-    aw = right - left,
-    phone = aw < 600,
-    minU = h.touch ? Math.ceil((44 * h.dpr) / k) : 0,
-    rects: UiRect[] = [],
-    X = (n: number) => Math.round(n * k)
-  const T = (str: string, x: number, y: number, sc: number, col: string, o: PxOpts = {}) =>
-    PX.text(c, str, X(x), X(y), sc * k, col, o)
-  const fill = (x: number, y: number, w: number, hh: number, col: string) => {
-    c.fillStyle = col
-    c.fillRect(X(x), X(y), X(w), X(hh))
-  }
-  const mw = (str: string, sc: number) => PX.measure(str) * sc
-  const fit = (str: string, sc: number, max: number) => {
-    while (sc > 1 && mw(str, sc) > max) sc--
-    return sc
-  }
-  const icon = (name: string, x: number, y: number, sc: number, flip = false, al = 1) => {
-    const ih = (PX.iconSize(name)[1] ?? 0) * sc * k,
-      iy = X(y)
-    c.save()
-    if (flip) {
-      c.translate(0, 2 * iy + ih)
-      c.scale(1, -1)
-    }
-    PX.icon(c, name, X(x), iy, sc * k, al)
-    c.restore()
-  }
-  const mk = (id: string, x: number, y: number, w: number, hh: number, fn: () => void) => {
-    const r = { x: X(x), y: X(y), w: X(w), h: X(hh) },
-      hot = h.over(r.x, r.y, r.w, r.h)
-    rects.push({ id, ...r, hot, fn, hud: true })
-    return hot
-  }
-  const box = (x: number, y: number, w: number, hh: number, bd: string, bg: string) => {
-    fill(x + 2, y + 2, w - 4, hh - 4, bg)
-    fill(x + 2, y, w - 4, 2, bd)
-    fill(x + 2, y + hh - 2, w - 4, 2, bd)
-    fill(x, y + 2, 2, hh - 4, bd)
-    fill(x + w - 2, y + 2, 2, hh - 4, bd)
-  }
-  const button = (
-    id: string,
-    x: number,
-    y: number,
-    w: number,
-    hh: number,
-    label: string,
-    sc: number,
-    kind: Kind,
-    fn: () => void,
-  ) => {
-    const hot = mk(id, x, y, w, hh, () => {
-      h.click()
-      fn()
-    })
-    const bd = kind === 'primary' ? YEL : kind === 'normal' ? amber : colr.bd!,
-      bg = hot ? (kind === 'primary' ? YEL : BTN_HOT) : kind === 'primary' ? amber : BTN_BG,
-      col = kind === 'primary' ? dark : kind === 'normal' ? tx : dim
-    box(x, y, w, hh, bd, bg)
-    T(label, x + w / 2, y + (hh - 7 * sc) / 2, sc, col, { align: 'c' })
-  }
-  const pick = (build: (t: number) => Plan, last = 1) => {
-    let p = build(0)
-    for (let t = 1; t <= last && !p.ok; t++) p = build(t)
-    p.draw()
-  }
-  const FLAME_FRAMES = ['flame', 'flame2', 'flame', 'flame3']
-  const flames = (w: number, fy: number, fs: number, gap: number, mid = cx, anim = false) => {
-    const f = Math.floor(performance.now() / 125),
-      pick = (i: number) => (anim ? FLAME_FRAMES[(f + i) % 4]! : 'flame')
-    icon(pick(0), mid - w / 2 - gap - 8 * fs, fy, fs)
-    icon(pick(1), mid + w / 2 + gap, fy, fs)
-  }
-  const beacon = (str: string, y: number, sc: number, mid = cx, anim = false) => {
-    T(str, mid, y, sc, ember, { align: 'c', shadow: EMBER_D })
-    flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
-  }
-  const dots = (x0: number, x1: number, ty: number, sc: number, col: string) => {
-    for (let dx = x0; dx < x1; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, col)
-  }
-  const heading = (str: string, y: number, sc: number, col: string, sh: string) =>
-    T(str, cx, y, fit(str, sc, aw - 24), col, { align: 'c', shadow: sh })
-
-  const drawStart = () => {
-    const ah = bot - top0,
-      land = aw > ah * 1.25 && ah < 480,
-      sbh = Math.max(phone ? 48 : 40, minU),
-      psc2 = phone || land ? 3 : 2,
-      tsc = (cap: number) => {
-        const gap = phone ? 8 : 12,
-          fsOf = (s: number) => Math.max(2, Math.round((7 * s) / 9))
-        let sc = cap
-        while (sc > 2 && mw('CINDERWATCH', sc) + 2 * (8 * fsOf(sc) + gap) > aw - 24) sc--
-        return { sc, fs: fsOf(sc), gap }
-      },
-      rows = [
-        ['skull', 'MONSTERS ATTACK', 'THEY WANT YOUR BEACON', tx],
-        ['helm', 'AI PLAYS FOR YOU', 'PRESS START AND WATCH', amber],
-        ['hand', 'TAKE OVER ANY TIME', (h.touch ? 'TAP' : 'CLICK') + ' A ROUND STONE PAD', tx],
-      ] as [string, string, string, string][],
-      title = (y: number, sc: number, fs: number, gap: number) => {
-        T('CINDERWATCH', cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
-        flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
-      },
-      challenge = (y: number) => {
-        if (h.challenge) T(h.challenge, cx, y, fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
-      },
-      startBtn = (x: number, y: number, w: number) =>
-        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN)),
-      iconW = (is: number) => Math.max(...rows.map((r) => (PX.iconSize(r[0])[0] ?? 0) * is)),
-      iconH = (name: string, is: number) => (PX.iconSize(name)[1] ?? 0) * is,
-      drawRow = (
-        r: (typeof rows)[number],
-        x: number,
-        y: number,
-        rh: number,
-        is: number,
-        l1: number,
-        l2: number,
-        tw0: number,
-      ) => {
-        icon(r[0], x, y + Math.round((rh - iconH(r[0], is)) / 2), is)
-        const ty = y + Math.round((rh - (l2 ? 7 * l1 + 5 + 7 * l2 : 7 * l1)) / 2)
-        T(r[1], x + tw0, ty, l1, r[3])
-        if (l2) T(r[2], x + tw0, ty + 7 * l1 + 5, l2, dim)
-      }
-    if (land) {
-      const t = tsc(6),
-        is = 3,
-        iw = iconW(is),
-        gapI = 12,
-        colGap = 36,
-        rightW = Math.max(mw('LIGHT THE BEACON', 2) + 2 * (16 + 12), 200),
-        availL = aw - 32 - colGap - rightW - iw - gapI
-      let l1 = 3
-      for (const r of rows) l1 = Math.min(l1, fit(r[1], 3, availL))
-      const leftW = iw + gapI + Math.max(...rows.map((r) => mw(r[1], l1))),
-        rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
-        roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
-        rowG = roomy ? 20 : 14,
-        block = 3 * rowH + 2 * rowG,
-        side = sbh + 14 + 14,
-        titleH = 7 * t.sc + (h.challenge ? 28 : 0) + (roomy ? 28 : 18),
-        total = titleH + block,
-        y0 = Math.round(top0 + Math.max(6, (ah - total) / 2)),
-        gl = Math.round(cx - (leftW + colGap + rightW) / 2),
-        rcx = gl + leftW + colGap + rightW / 2,
-        by0 = y0 + titleH + Math.round((block - side) / 2)
-      title(y0, t.sc, t.fs, t.gap)
-      challenge(y0 + 7 * t.sc + 14)
-      rows.forEach((r, i) =>
-        drawRow(r, gl, y0 + titleH + i * (rowH + rowG), rowH, is, l1, 0, iw + gapI),
-      )
-      if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx, true)
-      startBtn(Math.round(rcx - 100), by0 + 28, 200)
-      return
-    }
-    const build = (tier: number) => {
-      const small = tier > 1,
-        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
-        t = tsc(phone ? 12 : small ? 6 : 10),
-        is = small ? 2 : phone ? 3 : 4,
-        iw = iconW(is),
-        gapI = 12,
-        availT = aw - 32 - iw - gapI
-      let l1 = 3,
-        l2 = 2
-      for (const r of rows) {
-        l1 = Math.min(l1, fit(r[1], 3, availT))
-        l2 = Math.min(l2, fit(r[2], 2, availT))
-      }
-      const textW = Math.max(...rows.map((r) => Math.max(mw(r[1], l1), mw(r[2], l2)))),
-        rowL = Math.round(cx - (iw + gapI + textW) / 2),
-        rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1 + 5 + 7 * l2),
-        rowG = G(phone ? 34 : 32, phone ? 26 : 24),
-        ps = phone ? 2 : 3,
-        bw = phone ? Math.round(aw - 32) : 220,
-        parts: [number, number, (y: number) => void][] = []
-      parts.push([
-        7 * t.sc,
-        G(phone ? 48 : 52, phone ? 28 : 30),
-        (y) => title(y, t.sc, t.fs, t.gap),
-      ])
-      if (h.challenge) parts.push([14, G(30, 20), challenge])
-      parts.push([
-        3 * rowH + 2 * rowG,
-        G(phone ? 64 : 60, phone ? 40 : 36),
-        (y) =>
-          rows.forEach((r, i) =>
-            drawRow(r, rowL, y + i * (rowH + rowG), rowH, is, l1, l2, iw + gapI),
-          ),
-      ])
-      parts.push([
-        7 * ps,
-        G(phone ? 32 : 30, phone ? 20 : 18),
-        (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
-      ])
-      parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
-      const total = parts.reduce((n, p) => n + p[0] + p[1], 0)
-      return { total, parts }
-    }
-    let plan = build(0)
-    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
-    let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
-    for (const [hh, gap, f] of plan.parts) {
-      f(y)
-      y += hh + gap
-    }
-  }
-
-  const drawCleared = (d: ClearedInfo) => {
-    const ah = bot - top0,
-      land = aw > ah * 1.25 && ah < 480,
-      sbh = Math.max(phone ? 48 : 40, minU),
-      psc2 = phone || land ? 3 : 2,
-      GOLD_D = '#a8742a',
-      stats = [
-        ['skull', 'MONSTERS SLAIN', d.slain],
-        ['flame', 'LIVES LOST', d.lives],
-        ['coin', 'GOLD EARNED', d.gold],
-        ['hourglass', 'TIME', d.time],
-      ] as [string, string, string][],
-      isz = (n: string) => PX.iconSize(n),
-      stat = (
-        s: (typeof stats)[number],
-        x: number,
-        y: number,
-        w: number,
-        sc: number,
-        rh: number,
-      ) => {
-        const is = sc >= 3 ? 3 : 2,
-          iw = 9 * is,
-          ty = y + Math.round((rh - 7 * sc) / 2)
-        icon(
-          s[0],
-          x + Math.round((iw - (isz(s[0])[0] ?? 0) * is) / 2),
-          y + Math.round((rh - (isz(s[0])[1] ?? 0) * is) / 2),
-          is,
-        )
-        const lx = x + iw + 10,
-          vw = mw(s[2], sc)
-        T(s[1], lx, ty, sc, tx)
-        T(s[2], x + w, ty, sc, amber, { align: 'r' })
-        dots(lx + mw(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
-      },
-      statW = (sc: number) =>
-        9 * (sc >= 3 ? 3 : 2) +
-        10 +
-        Math.max(...stats.map((s) => mw(s[1], sc) + 12 * sc + mw(s[2], sc))),
-      bar = (mid: number, y: number, bw: number, gap: number, bhh: number) => {
-        const total = 10 * bw + 9 * gap
-        for (let i = 0; i < 10; i++)
-          fill(
-            Math.round(mid - total / 2 + i * (bw + gap)),
-            y,
-            bw,
-            bhh,
-            i < d.blocks ? amber : colr.bd!,
-          )
-      },
-      nextLine = (mid: number, y: number, sc: number) => {
-        const str = 'NEXT: ' + d.next,
-          sc2 = fit(str, sc, aw - 32 - 40),
-          w = mw(str, sc2) + 9 * sc2 + 8,
-          x = Math.round(mid - w / 2)
-        icon('banner', x, y + Math.round((7 * sc2 - 10 * sc2) / 2), sc2)
-        T(str, x + 9 * sc2 + 8, y, sc2, tx)
-      },
-      countdown = (mid: number, y: number, sc: number, bw: number, gap: number) => {
-        const str = 'AI STARTS IN ' + d.left,
-          w = mw(str, sc) + 9 * sc + 8,
-          x = Math.round(mid - w / 2)
-        icon('helm', x, y + Math.round((7 * sc - 8 * sc) / 2), sc)
-        T(str, x + 9 * sc + 8, y, sc, amber)
-        bar(mid, y + 7 * sc + 10, bw, gap, 8)
-      },
-      startBtn = (x: number, y: number, w: number) =>
-        button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN)),
-      fsFor = (sc: number, stack: boolean) =>
-        Math.max(2, Math.round(stack ? sc * 0.9 : (7 * sc) / 9)),
-      titleSc = (strs: string[], cap: number, stack: boolean, gap: number, avail: number) => {
-        const wide = Math.max(...strs.map((x) => mw(x, 1)))
-        let sc = cap
-        while (sc > 2 && wide * sc + 2 * (8 * fsFor(sc, stack) + gap) > avail) sc--
-        return sc
-      },
-      titleFlames = (
-        str: string,
-        y: number,
-        sc: number,
-        block: number,
-        stack: boolean,
-        gap: number,
-        mid: number,
-      ) => {
-        const fs = fsFor(sc, stack)
-        flames(mw(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
-      }
-    if (land) {
-      const bw = 170,
-        LW = aw - 32 - bw - 28,
-        gl = Math.round(cx - (aw - 32) / 2),
-        lmid = gl + LW / 2
-      let sc = 2
-      while (sc > 1 && 2 * statW(sc) + 36 > LW) sc--
-      const cw = Math.min(statW(sc), Math.floor((LW - 36) / 2)),
-        rh = 9 * (sc >= 3 ? 3 : 2) + 6,
-        tsc = titleSc(['BATTLEFIELD CLEARED'], 4, false, 10, LW),
-        tail = d.ai ? 7 * 2 + 10 + 8 : 14,
-        wideTotal = 7 * tsc + 20 + 14 + 22 + 2 * rh + 16 + 26 + 14 + 20 + tail,
-        roomy = wideTotal <= ah - 24,
-        gT = roomy ? 20 : 12,
-        gN = roomy ? 22 : 14,
-        gR = roomy ? 16 : 10,
-        gS = roomy ? 26 : 16,
-        gC = roomy ? 20 : 12,
-        total = 7 * tsc + gT + 14 + gN + 2 * rh + gR + gS + 14 + gC + tail,
-        y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
-      let y = y0
-      T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
-      titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 10, lmid)
-      y += 7 * tsc + gT
-      T(d.name, lmid, y, 2, amber, { align: 'c' })
-      y += 14 + gN
-      const sy = y
-      stats.forEach((s, i) =>
-        stat(
-          s,
-          Math.round(lmid - cw - 18 + (i % 2) * (cw + 36)),
-          sy + Math.floor(i / 2) * (rh + gR),
-          cw,
-          sc,
-          rh,
-        ),
-      )
-      y += 2 * rh + gR + gS
-      nextLine(lmid, y, 2)
-      y += 14 + gC
-      if (d.ai) countdown(lmid, y, 2, 14, 4)
-      else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid, true)
-      startBtn(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw)
-      return
-    }
-    const build = (tier: number) => {
-      const small = tier > 1,
-        G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
-        sc = small || phone ? 2 : 3,
-        rh = 9 * (sc >= 3 ? 3 : 2) + (tier === 0 ? (phone ? 16 : 24) : phone ? 12 : 18),
-        rw = Math.min(520, aw - 32),
-        bw = phone ? Math.round(aw - 32) : 220,
-        ps = phone ? 2 : 3,
-        parts: [number, number, (y: number) => void][] = []
-      let tsc = 0
-      if (phone) {
-        tsc = titleSc(['BATTLEFIELD', 'CLEARED'], 8, true, 8, aw - 24)
-        parts.push([
-          7 * tsc,
-          G(14, 14),
-          (y) => {
-            heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)
-            titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14, 14), true, 8, cx)
-          },
-        ])
-        parts.push([7 * tsc, G(40, 22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
-      } else {
-        tsc = titleSc(['BATTLEFIELD CLEARED'], small ? 5 : 8, false, 14, aw - 24)
-        parts.push([
-          7 * tsc,
-          G(36, 20),
-          (y) => {
-            heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)
-            titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
-          },
-        ])
-      }
-      parts.push([
-        7 * 3,
-        G(phone ? 50 : 52, phone ? 28 : 30),
-        (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
-      ])
-      const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
-      parts.push([
-        4 * rh,
-        G(phone ? 52 : 50, phone ? 30 : 28),
-        (y) => stats.forEach((s, i) => stat(s, Math.round(cx - rw / 2), y + i * rh, rw, rsc, rh)),
-      ])
-      parts.push([7 * ps, G(phone ? 44 : 40, phone ? 26 : 24), (y) => nextLine(cx, y, ps)])
-      if (d.ai)
-        parts.push([
-          7 * ps + 10 + 8,
-          G(phone ? 38 : 36, phone ? 22 : 20),
-          (y) => countdown(cx, y, ps, phone ? 16 : 20, 4),
-        ])
-      else
-        parts.push([
-          7 * ps,
-          G(phone ? 38 : 36, phone ? 22 : 20),
-          (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps, cx, true),
-        ])
-      parts.push([sbh, 0, (y) => startBtn(Math.round(cx - bw / 2), y, bw)])
-      return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
-    }
-    let plan = build(0)
-    for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
-    let y = Math.round(top0 + Math.max(6, (ah - plan.total) * 0.45))
-    for (const [hh, gap, f] of plan.parts) {
-      f(y)
-      y += hh + gap
-    }
-  }
+  setView(h)
+  const { rects } = view
 
   if (scr) {
     if (h.cleared) drawCleared(h.cleared)
@@ -781,300 +470,782 @@ export function drawModal(h: HudDraw): UiRect[] | null {
     return rects
   }
 
-  const sharing = mode === 'share',
-    entry = mode === 'entry' || sharing,
-    shareRow = shareButtonsUp(),
-    wave = formWave,
-    bh = Math.max(phone ? 48 : 40, minU),
-    byBase = phone ? bot - 20 - bh - 56 : Math.floor(bot) - 28 - bh,
-    px = phone ? Math.round(left + 16) : cx - 110,
-    pw = phone ? Math.round(aw - 32) : 220,
-    psc = phone ? 3 : 2
-  const bottomBase = entry ? byBase - (phone ? 16 : 20) : byBase - (phone ? 40 : 57)
-  let by = byBase,
-    bottomTop = bottomBase
-  const play = (compact?: { x: number; w: number }) => {
-    const bx = compact ? compact.x : px,
-      bw = compact ? compact.w : pw
-    if (overActive)
-      button('lb-play', bx, by, bw, bh, 'PLAY AGAIN', psc, entry ? 'normal' : 'primary', restart)
-    else button('lb-close', bx, by, bw, bh, 'CLOSE', psc, 'primary', closeModal)
-    const note = shareMsgNow()
-    if (note) {
-      const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
-      T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
-    } else if (overActive && !entry && !compact && blinkOn()) {
-      beacon('LIGHT THE BEACON', by - (phone ? 26 : 41), phone ? 2 : 3)
-    }
-  }
-  const shareButtons = (y: number, hh: number, L: number, R: number) => {
-    const gap = 10,
-      bw = Math.floor((R - L - gap) / 2),
-      sc = Math.min(fit('SHARE SCORE', psc, bw - 12), fit('INVITE', psc, bw - 12))
-    button('lb-share', L, y, bw, hh, 'SHARE SCORE', sc, 'normal', shareScore)
-    button('lb-invite', R - bw, y, bw, hh, 'INVITE', sc, 'normal', invite)
-  }
-  const shareRowCompact = (L: number, R: number) => {
-    const gap = 10,
-      side = Math.floor((R - L - gap * 2) * 0.33),
-      mid = R - L - gap * 2 - side * 2,
-      sc = Math.min(fit('SHARE SCORE', psc, side - 12), fit('INVITE', psc, side - 12))
-    button('lb-share', L, by, side, bh, 'SHARE SCORE', sc, 'normal', shareScore)
-    button('lb-invite', R - side, by, side, bh, 'INVITE', sc, 'normal', invite)
-    play({ x: L + side + gap, w: mid })
-  }
-  const resLine = (y: number, str: string, sc: number, col: string) =>
-    T(str, cx, y, fit(str, sc, aw - 32), col, { align: 'c' })
-  const gameOver = (y: number, sc: number) => heading('GAME OVER', y, sc, ember, EMBER_D)
-
-  const lettersBlock = (
-    y: number,
-    sp: number,
-    ls: number,
-    cs: number,
-    gUL: number,
-    gLU: number,
-    gUD: number,
-  ) => {
-    const ch = 5 * cs,
-      yL = y + ch + gUL,
-      yUn = yL + 7 * ls + gLU,
-      yD = yUn + 6 + gUD,
-      zw = sp - 8
-    for (let i = 0; i < NAME_LENGTH; i++) {
-      const lx = cx + (i - 1) * sp,
-        sel = i === initials.cursor,
-        zx = lx - zw / 2,
-        upTop = Math.min(y - 6, yL - 1 - Math.max(minU, ch + gUL + 5)),
-        dnTop = yD - gUD,
-        dnH = Math.max(minU, ch + gUD + 8)
-      const step = (d: number) => () => {
-        initials = cycleLetter(selectLetter(initials, i), d)
-        h.click()
-      }
-      const hu = mk('lb-up' + i, zx, upTop, zw, yL - upTop, step(1)),
-        hd = mk('lb-down' + i, zx, dnTop, zw, dnH, step(-1))
-      mk('lb-letter' + i, zx, yL, zw, dnTop - yL, () => {
-        initials = selectLetter(initials, i)
-        h.click()
-      })
-      const cw = 7 * cs,
-        al = sel ? 1 : 0.5
-      icon(sel || hu ? 'chevLit' : 'chevDim', lx - cw / 2, y, cs, false, hu ? 1 : al)
-      icon(sel || hd ? 'chevLit' : 'chevDim', lx - cw / 2, yD, cs, true, hd ? 1 : al)
-      if (!sel || blinkOn())
-        T(String.fromCharCode(65 + initials.letters[i]!), lx, yL, ls, sel ? amber : tx, {
-          align: 'c',
-        })
-      const lw = 5 * ls
-      fill(lx - lw / 2, yUn + (sel ? 0 : 3), lw, sel ? 6 : 3, sel ? amber : colr.bd!)
-    }
-    return { end: yD + ch, yD }
-  }
-
-  const drawTable = (
-    L: number,
-    R: number,
-    y0: number,
-    y1: number,
-    sc: number,
-    pad: number,
-    rankR: number,
-    nameX: number,
-    dl: number,
-  ) => {
-    const status = statusFor(board),
-      rows = status === 'ok' ? rowsFor(board!) : []
-    if (status !== 'ok') {
-      T(status === 'offline' ? 'LEADERBOARD UNAVAILABLE' : 'NO SCORES YET', cx, y0 + 12, 2, dim, {
-        align: 'c',
-      })
-      return
-    }
-    const rh = Math.min(40, Math.floor((y1 - y0) / 11)),
-      maxW = String(Math.max(...rows.map((r) => r.wave))),
-      dr = mw(maxW, sc) + 3 * sc
-    let hi = -1
-    if (mine) hi = rows.findIndex((r) => r.name === mine!.name && r.wave === mine!.wave)
-    rows.forEach((r, i) => {
-      const y = y0 + i * rh,
-        ty = y + Math.round((rh - 7 * sc) / 2)
-      let col = colr[RANK_COLS[i]!]!,
-        dc = colr.bd!
-      if (i === hi) {
-        const bx = L - pad,
-          bw = R - L + 2 * pad
-        if (blinkOn()) {
-          fill(bx, y + 2, bw, rh - 4, amber)
-          col = dark
-          dc = dark
-        } else {
-          fill(bx, y + 2, bw, 3, amber)
-          fill(bx, y + rh - 5, bw, 3, amber)
-          fill(bx, y + 2, 3, rh - 4, amber)
-          fill(bx + bw - 3, y + 2, 3, rh - 4, amber)
-          col = amber
-        }
-        if (!phone) {
-          const fy = y + Math.round((rh - 20) / 2)
-          icon('flame', bx - 28, fy, 2)
-          icon('flame', bx + bw + 12, fy, 2)
-        }
-      }
-      T(ordinal(r.rank), L + rankR, ty, sc, col, { align: 'r' })
-      T(r.name, L + nameX, ty, sc, col)
-      dots(L + dl, R - dr, ty, sc, dc)
-      T(String(r.wave), R, ty, sc, col, { align: 'r' })
-    })
-    const yy = y0 + rows.length * rh + 8
-    if (!overActive) return
-    if (mine && hi >= 0)
-      T('NEW HIGH SCORE! ' + ordinal(hi + 1) + ' PLACE', cx, yy + 4, 2, amber, { align: 'c' })
-    else if (!qualified) {
-      fill(L, yy - 4, R - L, 2, colr.bd!)
-      resLine(yy + 6, 'NOT IN THE TOP 10 · YOUR WAVE ' + wave, 2, tx)
-    }
-  }
-
-  if (entry) {
-    const buildEntry = (t: number): Plan => {
-      const g = t ? 0.55 : 1,
-        G = (n: number) => Math.round(n * g),
-        ops: (() => void)[] = []
-      let y = top0 + (t ? 12 : phone ? 44 : 48)
-      const put = (hgt: number, gap: number, f: (y: number) => void) => {
-        const yy = y
-        ops.push(() => f(yy))
-        y += hgt + gap
-      }
-      const sp = phone ? (t ? 90 : 100) : t ? 90 : 110,
-        ls = phone ? (t ? 8 : 10) : t ? 8 : 12,
-        cs = t ? 4 : 5,
-        wv = phone ? (t ? 3 : 4) : t ? 4 : 5
-      if (phone && !t) {
-        put(63, 17, (yy) => T('GAME', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
-        put(63, 27, (yy) => T('OVER', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
-      } else
-        put(7 * (phone ? 6 : t ? 8 : 14), G(phone ? 20 : 30), (yy) =>
-          gameOver(yy, phone ? 6 : t ? 8 : 14),
-        )
-      put(14, G(8), (yy) => resLine(yy, result, 2, dim))
-      put(7 * wv, G(phone ? 20 : 23), (yy) => T('WAVE ' + wave, cx, yy, wv, amber, { align: 'c' }))
-      const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
-        headCol = sharing ? tx : colr.ok!
-      put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
-        phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
-      )
-      if (!phone && !sharing)
-        put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
-      let block = { end: 0, yD: 0 }
-      const hgt =
-        5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
-      put(hgt, G(phone ? 37 : 23), (yy) => {
-        block = lettersBlock(yy, sp, ls, cs, phone ? 25 : 13, phone ? 6 : 10, phone ? 26 : 10)
-        const m = msg || (sending ? 'Saving' : '')
-        if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
-      })
-      const sw = phone ? Math.floor((aw - 40) / 2) : 140
-      put(bh, G(24), (yy) => {
-        const x1 = phone ? Math.round(left + 16) : cx - 150,
-          x2 = phone ? Math.round(left + 24 + sw) : cx + 10
-        if (sharing) {
-          button('lb-save', x1, yy, sw, bh, 'SHARE', psc, 'primary', confirmShare)
-          button('lb-skip', x2, yy, sw, bh, 'CANCEL', psc, 'quiet', cancelShare)
-        } else {
-          button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
-          button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
-        }
-      })
-      if (!h.touch && !phone)
-        put(14, 0, (yy) =>
-          T(
-            sharing
-              ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
-              : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP',
-            cx,
-            yy,
-            2,
-            dim,
-            { align: 'c' },
-          ),
-        )
-      return {
-        end: y,
-        ok: y <= bottomTop,
-        draw: () => {
-          ops.forEach((f) => f())
-          play()
-        },
-      }
-    }
-    pick(buildEntry)
-  } else {
-    const buildBoard = (t: number): Plan => {
-      const ops: (() => void)[] = [],
-        rowGap = t ? 8 : 12,
-        compact = t === 2,
-        shift = shareRow && !phone ? bh + rowGap : 0
-      by = compact ? Math.floor(bot) - 10 - bh : byBase - shift
-      bottomTop = compact ? by - 28 : bottomBase - shift
-      let y = top0 + (overActive ? (t ? 12 : phone ? 28 : 36) : phone ? 28 : 36)
-      const put = (hgt: number, gap: number, f: (y: number) => void) => {
-        const yy = y
-        ops.push(() => f(yy))
-        y += hgt + gap
-      }
-      const g = t ? 0.5 : 1,
-        G = (n: number) => Math.round(n * g)
-      if (overActive) {
-        const gs = phone ? (t ? 5 : 6) : compact ? 4 : t ? 6 : 10
-        put(7 * gs, G(phone ? 22 : 24), (yy) => gameOver(yy, gs))
-        if (phone) {
-          put(14, G(8), (yy) => resLine(yy, result, 2, tx))
-          put(21, G(17), (yy) => T('WAVE ' + wave, cx, yy, 3, amber, { align: 'c' }))
-        } else put(14, G(18), (yy) => resLine(yy, result + ' · WAVE ' + wave, 2, tx))
-      }
-      const hs = phone ? 3 : t ? 3 : 4,
-        fs = phone ? 2 : t ? 2 : 3,
-        title = 'LEADERBOARD',
-        half = Math.min(phone ? 170 : 240, Math.floor((aw - 24) / 2)),
-        L = cx - half,
-        R = cx + half,
-        rankR = phone ? 70 : 80,
-        nameX = phone ? 90 : 110,
-        dl = phone ? 155 : 180
-      if (!compact)
-        put(7 * hs, G(phone ? 17 : 20), (yy) => {
-          const w = mw(title, hs),
-            fy = yy + Math.round((7 * hs - 10 * fs) / 2),
-            fg = phone ? 8 : 14
-          T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
-          flames(w, fy, fs, fg)
-        })
-      put(14, phone ? 6 : 8, (yy) => {
-        T('RANK', L + rankR, yy, 2, dim, { align: 'r' })
-        T('NAME', L + nameX, yy, 2, dim)
-        T('WAVE', R, yy, 2, dim, { align: 'r' })
-      })
-      const y0 = y,
-        rh = Math.min(40, Math.floor((bottomTop - y0) / 11)),
-        sc = rh >= 26 ? 3 : 2
-      ops.push(() => drawTable(L, R, y0, bottomTop, sc, phone ? 12 : 20, rankR, nameX, dl))
-      return {
-        end: y0 + rh * 11,
-        ok: rh >= 26,
-        draw: () => {
-          ops.forEach((f) => f())
-          if (compact) shareRowCompact(L, R)
-          else {
-            play()
-            if (shareRow) shareButtons(by + bh + rowGap, bh, L, R)
-          }
-        },
-      }
-    }
-    pick(buildBoard, shareRow && !phone ? 2 : 1)
-  }
+  setFoot()
+  if (foot.entry) pick(entryPlan)
+  else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
   rects.push(backdrop)
   return rects
+}
+
+const X = (n: number) => Math.round(n * view.k)
+
+function T(str: string, x: number, y: number, sc: number, col: string, o: PxOpts = {}) {
+  PX.text(view.c, str, X(x), X(y), sc * view.k, col, o)
+}
+
+function fill(x: number, y: number, w: number, hh: number, col: string) {
+  view.c.fillStyle = col
+  view.c.fillRect(X(x), X(y), X(w), X(hh))
+}
+
+const mw = (str: string, sc: number) => PX.measure(str) * sc
+
+function fit(str: string, sc: number, max: number) {
+  while (sc > 1 && mw(str, sc) > max) sc--
+  return sc
+}
+
+function icon(name: string, x: number, y: number, sc: number, flip = false, al = 1) {
+  const { c, k } = view,
+    ih = (PX.iconSize(name)[1] ?? 0) * sc * k,
+    iy = X(y)
+  c.save()
+  if (flip) {
+    c.translate(0, 2 * iy + ih)
+    c.scale(1, -1)
+  }
+  PX.icon(c, name, X(x), iy, sc * k, al)
+  c.restore()
+}
+
+function mk(id: string, x: number, y: number, w: number, hh: number, fn: () => void) {
+  const r = { x: X(x), y: X(y), w: X(w), h: X(hh) },
+    hot = view.h.over(r.x, r.y, r.w, r.h)
+  view.rects.push({ id, ...r, hot, fn, hud: true })
+  return hot
+}
+
+function box(x: number, y: number, w: number, hh: number, bd: string, bg: string) {
+  fill(x + 2, y + 2, w - 4, hh - 4, bg)
+  fill(x + 2, y, w - 4, 2, bd)
+  fill(x + 2, y + hh - 2, w - 4, 2, bd)
+  fill(x, y + 2, 2, hh - 4, bd)
+  fill(x + w - 2, y + 2, 2, hh - 4, bd)
+}
+
+function button(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  hh: number,
+  label: string,
+  sc: number,
+  kind: Kind,
+  fn: () => void,
+) {
+  const { h, colr, amber, tx, dim, dark } = view
+  const hot = mk(id, x, y, w, hh, () => {
+    h.click()
+    fn()
+  })
+  const bd = kind === 'primary' ? YEL : kind === 'normal' ? amber : colr.bd!,
+    bg = hot ? (kind === 'primary' ? YEL : BTN_HOT) : kind === 'primary' ? amber : BTN_BG,
+    col = kind === 'primary' ? dark : kind === 'normal' ? tx : dim
+  box(x, y, w, hh, bd, bg)
+  T(label, x + w / 2, y + (hh - 7 * sc) / 2, sc, col, { align: 'c' })
+}
+
+/** Draws the first plan, from tier 0 up to `last`, that fits above the buttons. */
+function pick(build: (t: number) => Plan, last = 1) {
+  let p = build(0)
+  for (let t = 1; t <= last && !p.ok; t++) p = build(t)
+  p.draw()
+}
+
+function flames(w: number, fy: number, fs: number, gap: number, mid = view.cx, anim = false) {
+  const f = Math.floor(performance.now() / 125),
+    pick = (i: number) => (anim ? FLAME_FRAMES[(f + i) % 4]! : 'flame')
+  icon(pick(0), mid - w / 2 - gap - 8 * fs, fy, fs)
+  icon(pick(1), mid + w / 2 + gap, fy, fs)
+}
+
+function beacon(str: string, y: number, sc: number, mid = view.cx, anim = false) {
+  T(str, mid, y, sc, view.ember, { align: 'c', shadow: EMBER_D })
+  flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
+}
+
+function dots(x0: number, x1: number, ty: number, sc: number, col: string) {
+  for (let dx = x0; dx < x1; dx += 3 * sc) fill(dx, ty + 6 * sc, sc, sc, col)
+}
+
+function heading(str: string, y: number, sc: number, col: string, sh: string) {
+  T(str, view.cx, y, fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
+}
+
+/** Draws the loosest tier of a start or cleared screen that fits the height `ah`. */
+function drawColumn(build: (tier: number) => Column, ah: number) {
+  let plan = build(0)
+  for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
+  let y = Math.round(view.top0 + Math.max(6, (ah - plan.total) * 0.45))
+  for (const [hh, gap, f] of plan.parts) {
+    f(y)
+    y += hh + gap
+  }
+}
+
+function startButton(x: number, y: number, w: number, sbh: number, psc2: number) {
+  button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN))
+}
+
+type StartRow = [string, string, string, string]
+
+function startTitleSize(cap: number) {
+  const { phone, aw } = view,
+    gap = phone ? 8 : 12,
+    fsOf = (s: number) => Math.max(2, Math.round((7 * s) / 9))
+  let sc = cap
+  while (sc > 2 && mw('CINDERWATCH', sc) + 2 * (8 * fsOf(sc) + gap) > aw - 24) sc--
+  return { sc, fs: fsOf(sc), gap }
+}
+
+function startTitle(y: number, sc: number, fs: number, gap: number) {
+  const { cx, ember } = view
+  T('CINDERWATCH', cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
+  flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
+}
+
+function challengeLine(y: number) {
+  const { h, cx, aw, amber } = view
+  if (h.challenge) T(h.challenge, cx, y, fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
+}
+
+const iconH = (name: string, is: number) => (PX.iconSize(name)[1] ?? 0) * is
+
+const iconW = (rows: StartRow[], is: number) =>
+  Math.max(...rows.map((r) => (PX.iconSize(r[0])[0] ?? 0) * is))
+
+function startRow(
+  r: StartRow,
+  x: number,
+  y: number,
+  rh: number,
+  is: number,
+  l1: number,
+  l2: number,
+  tw0: number,
+) {
+  icon(r[0], x, y + Math.round((rh - iconH(r[0], is)) / 2), is)
+  const ty = y + Math.round((rh - (l2 ? 7 * l1 + 5 + 7 * l2 : 7 * l1)) / 2)
+  T(r[1], x + tw0, ty, l1, r[3])
+  if (l2) T(r[2], x + tw0, ty + 7 * l1 + 5, l2, view.dim)
+}
+
+function drawStart() {
+  const { h, bot, top0, aw, phone, minU, amber, tx } = view,
+    ah = bot - top0,
+    land = aw > ah * 1.25 && ah < 480,
+    sbh = Math.max(phone ? 48 : 40, minU),
+    psc2 = phone || land ? 3 : 2,
+    rows = [
+      ['skull', 'MONSTERS ATTACK', 'THEY WANT YOUR BEACON', tx],
+      ['helm', 'AI PLAYS FOR YOU', 'PRESS START AND WATCH', amber],
+      ['hand', 'TAKE OVER ANY TIME', (h.touch ? 'TAP' : 'CLICK') + ' A ROUND STONE PAD', tx],
+    ] as StartRow[]
+  if (land) drawStartWide(rows, ah, sbh, psc2)
+  else drawColumn((tier) => startPlan(tier, rows, sbh, psc2), ah)
+}
+
+/** The start screen on a short, wide window: rows on the left, START on the right. */
+function drawStartWide(rows: StartRow[], ah: number, sbh: number, psc2: number) {
+  const { h, top0, cx, aw } = view
+  const t = startTitleSize(6),
+    is = 3,
+    iw = iconW(rows, is),
+    gapI = 12,
+    colGap = 36,
+    rightW = Math.max(mw('LIGHT THE BEACON', 2) + 2 * (16 + 12), 200),
+    availL = aw - 32 - colGap - rightW - iw - gapI
+  let l1 = 3
+  for (const r of rows) l1 = Math.min(l1, fit(r[1], 3, availL))
+  const leftW = iw + gapI + Math.max(...rows.map((r) => mw(r[1], l1))),
+    rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
+    roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
+    rowG = roomy ? 20 : 14,
+    block = 3 * rowH + 2 * rowG,
+    side = sbh + 14 + 14,
+    titleH = 7 * t.sc + (h.challenge ? 28 : 0) + (roomy ? 28 : 18),
+    total = titleH + block,
+    y0 = Math.round(top0 + Math.max(6, (ah - total) / 2)),
+    gl = Math.round(cx - (leftW + colGap + rightW) / 2),
+    rcx = gl + leftW + colGap + rightW / 2,
+    by0 = y0 + titleH + Math.round((block - side) / 2)
+  startTitle(y0, t.sc, t.fs, t.gap)
+  challengeLine(y0 + 7 * t.sc + 14)
+  rows.forEach((r, i) =>
+    startRow(r, gl, y0 + titleH + i * (rowH + rowG), rowH, is, l1, 0, iw + gapI),
+  )
+  if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx, true)
+  startButton(Math.round(rcx - 100), by0 + 28, 200, sbh, psc2)
+}
+
+function startPlan(tier: number, rows: StartRow[], sbh: number, psc2: number): Column {
+  const { h, cx, aw, phone } = view
+  const small = tier > 1,
+    G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+    t = startTitleSize(phone ? 12 : small ? 6 : 10),
+    is = small ? 2 : phone ? 3 : 4,
+    iw = iconW(rows, is),
+    gapI = 12,
+    availT = aw - 32 - iw - gapI
+  let l1 = 3,
+    l2 = 2
+  for (const r of rows) {
+    l1 = Math.min(l1, fit(r[1], 3, availT))
+    l2 = Math.min(l2, fit(r[2], 2, availT))
+  }
+  const textW = Math.max(...rows.map((r) => Math.max(mw(r[1], l1), mw(r[2], l2)))),
+    rowL = Math.round(cx - (iw + gapI + textW) / 2),
+    rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1 + 5 + 7 * l2),
+    rowG = G(phone ? 34 : 32, phone ? 26 : 24),
+    ps = phone ? 2 : 3,
+    bw = phone ? Math.round(aw - 32) : 220,
+    parts: [number, number, (y: number) => void][] = []
+  parts.push([
+    7 * t.sc,
+    G(phone ? 48 : 52, phone ? 28 : 30),
+    (y) => startTitle(y, t.sc, t.fs, t.gap),
+  ])
+  if (h.challenge) parts.push([14, G(30, 20), challengeLine])
+  parts.push([
+    3 * rowH + 2 * rowG,
+    G(phone ? 64 : 60, phone ? 40 : 36),
+    (y) =>
+      rows.forEach((r, i) => startRow(r, rowL, y + i * (rowH + rowG), rowH, is, l1, l2, iw + gapI)),
+  ])
+  parts.push([
+    7 * ps,
+    G(phone ? 32 : 30, phone ? 20 : 18),
+    (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
+  ])
+  parts.push([sbh, 0, (y) => startButton(Math.round(cx - bw / 2), y, bw, sbh, psc2)])
+  const total = parts.reduce((n, p) => n + p[0] + p[1], 0)
+  return { total, parts }
+}
+
+type Stat = [string, string, string]
+
+function statRow(s: Stat, x: number, y: number, w: number, sc: number, rh: number) {
+  const { tx, amber, colr } = view,
+    is = sc >= 3 ? 3 : 2,
+    iw = 9 * is,
+    ty = y + Math.round((rh - 7 * sc) / 2)
+  icon(
+    s[0],
+    x + Math.round((iw - (PX.iconSize(s[0])[0] ?? 0) * is) / 2),
+    y + Math.round((rh - (PX.iconSize(s[0])[1] ?? 0) * is) / 2),
+    is,
+  )
+  const lx = x + iw + 10,
+    vw = mw(s[2], sc)
+  T(s[1], lx, ty, sc, tx)
+  T(s[2], x + w, ty, sc, amber, { align: 'r' })
+  dots(lx + mw(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
+}
+
+const statW = (stats: Stat[], sc: number) =>
+  9 * (sc >= 3 ? 3 : 2) + 10 + Math.max(...stats.map((s) => mw(s[1], sc) + 12 * sc + mw(s[2], sc)))
+
+function countdownBar(
+  blocks: number,
+  mid: number,
+  y: number,
+  bw: number,
+  gap: number,
+  bhh: number,
+) {
+  const { amber, colr } = view,
+    total = 10 * bw + 9 * gap
+  for (let i = 0; i < 10; i++)
+    fill(Math.round(mid - total / 2 + i * (bw + gap)), y, bw, bhh, i < blocks ? amber : colr.bd!)
+}
+
+function nextLine(next: string, mid: number, y: number, sc: number) {
+  const str = 'NEXT: ' + next,
+    sc2 = fit(str, sc, view.aw - 32 - 40),
+    w = mw(str, sc2) + 9 * sc2 + 8,
+    x = Math.round(mid - w / 2)
+  icon('banner', x, y + Math.round((7 * sc2 - 10 * sc2) / 2), sc2)
+  T(str, x + 9 * sc2 + 8, y, sc2, view.tx)
+}
+
+function countdown(d: ClearedInfo, mid: number, y: number, sc: number, bw: number, gap: number) {
+  const str = 'AI STARTS IN ' + d.left,
+    w = mw(str, sc) + 9 * sc + 8,
+    x = Math.round(mid - w / 2)
+  icon('helm', x, y + Math.round((7 * sc - 8 * sc) / 2), sc)
+  T(str, x + 9 * sc + 8, y, sc, view.amber)
+  countdownBar(d.blocks, mid, y + 7 * sc + 10, bw, gap, 8)
+}
+
+const flameSc = (sc: number, stack: boolean) =>
+  Math.max(2, Math.round(stack ? sc * 0.9 : (7 * sc) / 9))
+
+function titleSc(strs: string[], cap: number, stack: boolean, gap: number, avail: number) {
+  const wide = Math.max(...strs.map((x) => mw(x, 1)))
+  let sc = cap
+  while (sc > 2 && wide * sc + 2 * (8 * flameSc(sc, stack) + gap) > avail) sc--
+  return sc
+}
+
+function titleFlames(
+  str: string,
+  y: number,
+  sc: number,
+  block: number,
+  stack: boolean,
+  gap: number,
+  mid: number,
+) {
+  const fs = flameSc(sc, stack)
+  flames(mw(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
+}
+
+function drawCleared(d: ClearedInfo) {
+  const { bot, top0, aw, phone, minU } = view,
+    ah = bot - top0,
+    land = aw > ah * 1.25 && ah < 480,
+    sbh = Math.max(phone ? 48 : 40, minU),
+    psc2 = phone || land ? 3 : 2,
+    stats = [
+      ['skull', 'MONSTERS SLAIN', d.slain],
+      ['flame', 'LIVES LOST', d.lives],
+      ['coin', 'GOLD EARNED', d.gold],
+      ['hourglass', 'TIME', d.time],
+    ] as Stat[]
+  if (land) drawClearedWide(d, stats, ah, sbh, psc2)
+  else drawColumn((tier) => clearedPlan(tier, d, stats, sbh, psc2), ah)
+}
+
+/** The cleared screen on a short, wide window: results on the left, START on the right. */
+function drawClearedWide(d: ClearedInfo, stats: Stat[], ah: number, sbh: number, psc2: number) {
+  const { top0, cx, aw, amber } = view
+  const bw = 170,
+    LW = aw - 32 - bw - 28,
+    gl = Math.round(cx - (aw - 32) / 2),
+    lmid = gl + LW / 2
+  let sc = 2
+  while (sc > 1 && 2 * statW(stats, sc) + 36 > LW) sc--
+  const cw = Math.min(statW(stats, sc), Math.floor((LW - 36) / 2)),
+    rh = 9 * (sc >= 3 ? 3 : 2) + 6,
+    tsc = titleSc(['BATTLEFIELD CLEARED'], 4, false, 10, LW),
+    tail = d.ai ? 7 * 2 + 10 + 8 : 14,
+    wideTotal = 7 * tsc + 20 + 14 + 22 + 2 * rh + 16 + 26 + 14 + 20 + tail,
+    roomy = wideTotal <= ah - 24,
+    gT = roomy ? 20 : 12,
+    gN = roomy ? 22 : 14,
+    gR = roomy ? 16 : 10,
+    gS = roomy ? 26 : 16,
+    gC = roomy ? 20 : 12,
+    total = 7 * tsc + gT + 14 + gN + 2 * rh + gR + gS + 14 + gC + tail,
+    y0 = Math.round(top0 + Math.max(6, (ah - total) / 2))
+  let y = y0
+  T('BATTLEFIELD CLEARED', lmid, y, tsc, YEL, { align: 'c', shadow: GOLD_D })
+  titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 10, lmid)
+  y += 7 * tsc + gT
+  T(d.name, lmid, y, 2, amber, { align: 'c' })
+  y += 14 + gN
+  const sy = y
+  stats.forEach((s, i) =>
+    statRow(
+      s,
+      Math.round(lmid - cw - 18 + (i % 2) * (cw + 36)),
+      sy + Math.floor(i / 2) * (rh + gR),
+      cw,
+      sc,
+      rh,
+    ),
+  )
+  y += 2 * rh + gR + gS
+  nextLine(d.next, lmid, y, 2)
+  y += 14 + gC
+  if (d.ai) countdown(d, lmid, y, 2, 14, 4)
+  else if (blinkOn()) beacon('LIGHT THE NEXT BEACON', y, 2, lmid, true)
+  startButton(Math.round(gl + LW + 28), Math.round(sy + (y - sy) / 2 - sbh / 2 + 10), bw, sbh, psc2)
+}
+
+function clearedPlan(
+  tier: number,
+  d: ClearedInfo,
+  stats: Stat[],
+  sbh: number,
+  psc2: number,
+): Column {
+  const { cx, aw, phone, amber } = view
+  const small = tier > 1,
+    G = (wide: number, n: number) => (tier === 0 ? wide : small ? Math.round(n * 0.6) : n),
+    sc = small || phone ? 2 : 3,
+    rh = 9 * (sc >= 3 ? 3 : 2) + (tier === 0 ? (phone ? 16 : 24) : phone ? 12 : 18),
+    rw = Math.min(520, aw - 32),
+    bw = phone ? Math.round(aw - 32) : 220,
+    ps = phone ? 2 : 3,
+    parts: [number, number, (y: number) => void][] = []
+  let tsc = 0
+  if (phone) {
+    tsc = titleSc(['BATTLEFIELD', 'CLEARED'], 8, true, 8, aw - 24)
+    parts.push([
+      7 * tsc,
+      G(14, 14),
+      (y) => {
+        heading('BATTLEFIELD', y, tsc, YEL, GOLD_D)
+        titleFlames('BATTLEFIELD', y, tsc, 14 * tsc + G(14, 14), true, 8, cx)
+      },
+    ])
+    parts.push([7 * tsc, G(40, 22), (y) => heading('CLEARED', y, tsc, YEL, GOLD_D)])
+  } else {
+    tsc = titleSc(['BATTLEFIELD CLEARED'], small ? 5 : 8, false, 14, aw - 24)
+    parts.push([
+      7 * tsc,
+      G(36, 20),
+      (y) => {
+        heading('BATTLEFIELD CLEARED', y, tsc, YEL, GOLD_D)
+        titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
+      },
+    ])
+  }
+  parts.push([
+    7 * 3,
+    G(phone ? 50 : 52, phone ? 28 : 30),
+    (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
+  ])
+  const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
+  parts.push([
+    4 * rh,
+    G(phone ? 52 : 50, phone ? 30 : 28),
+    (y) => stats.forEach((s, i) => statRow(s, Math.round(cx - rw / 2), y + i * rh, rw, rsc, rh)),
+  ])
+  parts.push([7 * ps, G(phone ? 44 : 40, phone ? 26 : 24), (y) => nextLine(d.next, cx, y, ps)])
+  if (d.ai)
+    parts.push([
+      7 * ps + 10 + 8,
+      G(phone ? 38 : 36, phone ? 22 : 20),
+      (y) => countdown(d, cx, y, ps, phone ? 16 : 20, 4),
+    ])
+  else
+    parts.push([
+      7 * ps,
+      G(phone ? 38 : 36, phone ? 22 : 20),
+      (y) => blinkOn() && beacon('LIGHT THE NEXT BEACON', y, ps, cx, true),
+    ])
+  parts.push([sbh, 0, (y) => startButton(Math.round(cx - bw / 2), y, bw, sbh, psc2)])
+  return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+}
+
+function setFoot() {
+  const { phone, minU, bot, left, cx, aw } = view
+  const sharing = mode === 'share',
+    entry = mode === 'entry' || sharing,
+    bh = Math.max(phone ? 48 : 40, minU),
+    byBase = phone ? bot - 20 - bh - 56 : Math.floor(bot) - 28 - bh
+  foot.sharing = sharing
+  foot.entry = entry
+  foot.shareRow = shareButtonsUp()
+  foot.wave = formWave
+  foot.bh = bh
+  foot.byBase = byBase
+  foot.px = phone ? Math.round(left + 16) : cx - 110
+  foot.pw = phone ? Math.round(aw - 32) : 220
+  foot.psc = phone ? 3 : 2
+  foot.bottomBase = entry ? byBase - (phone ? 16 : 20) : byBase - (phone ? 40 : 57)
+  foot.by = byBase
+  foot.bottomTop = foot.bottomBase
+}
+
+function playRow(compact?: { x: number; w: number }) {
+  const { cx, phone, colr } = view,
+    { by, bh, psc, px, pw, entry } = foot
+  const bx = compact ? compact.x : px,
+    bw = compact ? compact.w : pw
+  if (overActive)
+    button('lb-play', bx, by, bw, bh, 'PLAY AGAIN', psc, entry ? 'normal' : 'primary', restart)
+  else button('lb-close', bx, by, bw, bh, 'CLOSE', psc, 'primary', closeModal)
+  const note = shareMsgNow()
+  if (note) {
+    const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
+    T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
+  } else if (overActive && !entry && !compact && blinkOn()) {
+    beacon('LIGHT THE BEACON', by - (phone ? 26 : 41), phone ? 2 : 3)
+  }
+}
+
+function shareButtons(y: number, hh: number, L: number, R: number) {
+  const { psc } = foot,
+    gap = 10,
+    bw = Math.floor((R - L - gap) / 2),
+    sc = Math.min(fit('SHARE SCORE', psc, bw - 12), fit('INVITE', psc, bw - 12))
+  button('lb-share', L, y, bw, hh, 'SHARE SCORE', sc, 'normal', shareScore)
+  button('lb-invite', R - bw, y, bw, hh, 'INVITE', sc, 'normal', invite)
+}
+
+function shareRowCompact(L: number, R: number) {
+  const { by, bh, psc } = foot,
+    gap = 10,
+    side = Math.floor((R - L - gap * 2) * 0.33),
+    mid = R - L - gap * 2 - side * 2,
+    sc = Math.min(fit('SHARE SCORE', psc, side - 12), fit('INVITE', psc, side - 12))
+  button('lb-share', L, by, side, bh, 'SHARE SCORE', sc, 'normal', shareScore)
+  button('lb-invite', R - side, by, side, bh, 'INVITE', sc, 'normal', invite)
+  playRow({ x: L + side + gap, w: mid })
+}
+
+function resLine(y: number, str: string, sc: number, col: string) {
+  T(str, view.cx, y, fit(str, sc, view.aw - 32), col, { align: 'c' })
+}
+
+function gameOver(y: number, sc: number) {
+  heading('GAME OVER', y, sc, view.ember, EMBER_D)
+}
+
+function lettersBlock(
+  y: number,
+  sp: number,
+  ls: number,
+  cs: number,
+  gUL: number,
+  gLU: number,
+  gUD: number,
+) {
+  const { h, cx, minU, amber, tx, colr } = view
+
+  const ch = 5 * cs,
+    yL = y + ch + gUL,
+    yUn = yL + 7 * ls + gLU,
+    yD = yUn + 6 + gUD,
+    zw = sp - 8
+  for (let i = 0; i < NAME_LENGTH; i++) {
+    const lx = cx + (i - 1) * sp,
+      sel = i === initials.cursor,
+      zx = lx - zw / 2,
+      upTop = Math.min(y - 6, yL - 1 - Math.max(minU, ch + gUL + 5)),
+      dnTop = yD - gUD,
+      dnH = Math.max(minU, ch + gUD + 8)
+    const step = (d: number) => () => {
+      initials = cycleLetter(selectLetter(initials, i), d)
+      h.click()
+    }
+    const hu = mk('lb-up' + i, zx, upTop, zw, yL - upTop, step(1)),
+      hd = mk('lb-down' + i, zx, dnTop, zw, dnH, step(-1))
+    mk('lb-letter' + i, zx, yL, zw, dnTop - yL, () => {
+      initials = selectLetter(initials, i)
+      h.click()
+    })
+    const cw = 7 * cs,
+      al = sel ? 1 : 0.5
+    icon(sel || hu ? 'chevLit' : 'chevDim', lx - cw / 2, y, cs, false, hu ? 1 : al)
+    icon(sel || hd ? 'chevLit' : 'chevDim', lx - cw / 2, yD, cs, true, hd ? 1 : al)
+    if (!sel || blinkOn())
+      T(String.fromCharCode(65 + initials.letters[i]!), lx, yL, ls, sel ? amber : tx, {
+        align: 'c',
+      })
+    const lw = 5 * ls
+    fill(lx - lw / 2, yUn + (sel ? 0 : 3), lw, sel ? 6 : 3, sel ? amber : colr.bd!)
+  }
+  return { end: yD + ch, yD }
+}
+
+function drawTable(
+  L: number,
+  R: number,
+  y0: number,
+  y1: number,
+  sc: number,
+  pad: number,
+  rankR: number,
+  nameX: number,
+  dl: number,
+) {
+  const { cx, phone, colr, amber, dim, tx, dark } = view,
+    status = statusFor(board),
+    rows = status === 'ok' ? rowsFor(board!) : []
+  if (status !== 'ok') {
+    T(status === 'offline' ? 'LEADERBOARD UNAVAILABLE' : 'NO SCORES YET', cx, y0 + 12, 2, dim, {
+      align: 'c',
+    })
+    return
+  }
+  const rh = Math.min(40, Math.floor((y1 - y0) / 11)),
+    maxW = String(Math.max(...rows.map((r) => r.wave))),
+    dr = mw(maxW, sc) + 3 * sc
+  let hi = -1
+  if (mine) hi = rows.findIndex((r) => r.name === mine!.name && r.wave === mine!.wave)
+  rows.forEach((r, i) => {
+    const y = y0 + i * rh,
+      ty = y + Math.round((rh - 7 * sc) / 2)
+    let col = colr[RANK_COLS[i]!]!,
+      dc = colr.bd!
+    if (i === hi) {
+      const bx = L - pad,
+        bw = R - L + 2 * pad
+      if (blinkOn()) {
+        fill(bx, y + 2, bw, rh - 4, amber)
+        col = dark
+        dc = dark
+      } else {
+        fill(bx, y + 2, bw, 3, amber)
+        fill(bx, y + rh - 5, bw, 3, amber)
+        fill(bx, y + 2, 3, rh - 4, amber)
+        fill(bx + bw - 3, y + 2, 3, rh - 4, amber)
+        col = amber
+      }
+      if (!phone) {
+        const fy = y + Math.round((rh - 20) / 2)
+        icon('flame', bx - 28, fy, 2)
+        icon('flame', bx + bw + 12, fy, 2)
+      }
+    }
+    T(ordinal(r.rank), L + rankR, ty, sc, col, { align: 'r' })
+    T(r.name, L + nameX, ty, sc, col)
+    dots(L + dl, R - dr, ty, sc, dc)
+    T(String(r.wave), R, ty, sc, col, { align: 'r' })
+  })
+  const yy = y0 + rows.length * rh + 8
+  if (!overActive) return
+  if (mine && hi >= 0)
+    T('NEW HIGH SCORE! ' + ordinal(hi + 1) + ' PLACE', cx, yy + 4, 2, amber, { align: 'c' })
+  else if (!qualified) {
+    fill(L, yy - 4, R - L, 2, colr.bd!)
+    resLine(yy + 6, 'NOT IN THE TOP 10 · YOUR WAVE ' + foot.wave, 2, tx)
+  }
+}
+
+/** The game over screen with the initials form, for a top ten score or a share. */
+function entryPlan(t: number): Plan {
+  const { h, top0, cx, aw, left, phone, colr, amber, dim, tx, ember } = view,
+    { sharing, wave, bh, psc } = foot
+  const g = t ? 0.55 : 1,
+    G = (n: number) => Math.round(n * g),
+    ops: (() => void)[] = []
+  let y = top0 + (t ? 12 : phone ? 44 : 48)
+  const put = (hgt: number, gap: number, f: (y: number) => void) => {
+    const yy = y
+    ops.push(() => f(yy))
+    y += hgt + gap
+  }
+  const sp = phone ? (t ? 90 : 100) : t ? 90 : 110,
+    ls = phone ? (t ? 8 : 10) : t ? 8 : 12,
+    cs = t ? 4 : 5,
+    wv = phone ? (t ? 3 : 4) : t ? 4 : 5
+  if (phone && !t) {
+    put(63, 17, (yy) => T('GAME', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
+    put(63, 27, (yy) => T('OVER', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
+  } else
+    put(7 * (phone ? 6 : t ? 8 : 14), G(phone ? 20 : 30), (yy) =>
+      gameOver(yy, phone ? 6 : t ? 8 : 14),
+    )
+  put(14, G(8), (yy) => resLine(yy, result, 2, dim))
+  put(7 * wv, G(phone ? 20 : 23), (yy) => T('WAVE ' + wave, cx, yy, wv, amber, { align: 'c' }))
+  const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
+    headCol = sharing ? tx : colr.ok!
+  put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
+    phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
+  )
+  if (!phone && !sharing)
+    put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
+  let block = { end: 0, yD: 0 }
+  const hgt =
+    5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
+  put(hgt, G(phone ? 37 : 23), (yy) => {
+    block = lettersBlock(yy, sp, ls, cs, phone ? 25 : 13, phone ? 6 : 10, phone ? 26 : 10)
+    const m = msg || (sending ? 'Saving' : '')
+    if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
+  })
+  const sw = phone ? Math.floor((aw - 40) / 2) : 140
+  put(bh, G(24), (yy) => {
+    const x1 = phone ? Math.round(left + 16) : cx - 150,
+      x2 = phone ? Math.round(left + 24 + sw) : cx + 10
+    if (sharing) {
+      button('lb-save', x1, yy, sw, bh, 'SHARE', psc, 'primary', confirmShare)
+      button('lb-skip', x2, yy, sw, bh, 'CANCEL', psc, 'quiet', cancelShare)
+    } else {
+      button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
+      button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
+    }
+  })
+  if (!h.touch && !phone)
+    put(14, 0, (yy) =>
+      T(
+        sharing
+          ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
+          : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP',
+        cx,
+        yy,
+        2,
+        dim,
+        { align: 'c' },
+      ),
+    )
+  return {
+    end: y,
+    ok: y <= foot.bottomTop,
+    draw: () => {
+      ops.forEach((f) => f())
+      playRow()
+    },
+  }
+}
+
+/** The table, under GAME OVER when a run just ended. */
+function boardPlan(t: number): Plan {
+  const { top0, bot, cx, aw, phone, amber, dim, tx } = view,
+    { shareRow, wave, bh, byBase, bottomBase } = foot
+  const ops: (() => void)[] = [],
+    rowGap = t ? 8 : 12,
+    compact = t === 2,
+    shift = shareRow && !phone ? bh + rowGap : 0
+  foot.by = compact ? Math.floor(bot) - 10 - bh : byBase - shift
+  foot.bottomTop = compact ? foot.by - 28 : bottomBase - shift
+  let y = top0 + (overActive ? (t ? 12 : phone ? 28 : 36) : phone ? 28 : 36)
+  const put = (hgt: number, gap: number, f: (y: number) => void) => {
+    const yy = y
+    ops.push(() => f(yy))
+    y += hgt + gap
+  }
+  const g = t ? 0.5 : 1,
+    G = (n: number) => Math.round(n * g)
+  if (overActive) {
+    const gs = phone ? (t ? 5 : 6) : compact ? 4 : t ? 6 : 10
+    put(7 * gs, G(phone ? 22 : 24), (yy) => gameOver(yy, gs))
+    if (phone) {
+      put(14, G(8), (yy) => resLine(yy, result, 2, tx))
+      put(21, G(17), (yy) => T('WAVE ' + wave, cx, yy, 3, amber, { align: 'c' }))
+    } else put(14, G(18), (yy) => resLine(yy, result + ' · WAVE ' + wave, 2, tx))
+  }
+  const hs = phone ? 3 : t ? 3 : 4,
+    fs = phone ? 2 : t ? 2 : 3,
+    title = 'LEADERBOARD',
+    half = Math.min(phone ? 170 : 240, Math.floor((aw - 24) / 2)),
+    L = cx - half,
+    R = cx + half,
+    rankR = phone ? 70 : 80,
+    nameX = phone ? 90 : 110,
+    dl = phone ? 155 : 180
+  if (!compact)
+    put(7 * hs, G(phone ? 17 : 20), (yy) => {
+      const w = mw(title, hs),
+        fy = yy + Math.round((7 * hs - 10 * fs) / 2),
+        fg = phone ? 8 : 14
+      T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
+      flames(w, fy, fs, fg)
+    })
+  put(14, phone ? 6 : 8, (yy) => {
+    T('RANK', L + rankR, yy, 2, dim, { align: 'r' })
+    T('NAME', L + nameX, yy, 2, dim)
+    T('WAVE', R, yy, 2, dim, { align: 'r' })
+  })
+  const y0 = y,
+    rh = Math.min(40, Math.floor((foot.bottomTop - y0) / 11)),
+    sc = rh >= 26 ? 3 : 2
+  ops.push(() => drawTable(L, R, y0, foot.bottomTop, sc, phone ? 12 : 20, rankR, nameX, dl))
+  return {
+    end: y0 + rh * 11,
+    ok: rh >= 26,
+    draw: () => {
+      ops.forEach((f) => f())
+      if (compact) shareRowCompact(L, R)
+      else {
+        playRow()
+        if (shareRow) shareButtons(foot.by + bh + rowGap, bh, L, R)
+      }
+    },
+  }
 }
