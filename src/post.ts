@@ -63,7 +63,7 @@ function fsMat(frag: string, uniforms: Record<string, THREE.IUniform>) {
   })
 }
 
-export function initRenderer() {
+function createScene() {
   const canvas = (R.canvas = document.getElementById('gl') as HTMLCanvasElement)
   const r = (R.renderer = new THREE.WebGLRenderer({
     canvas,
@@ -85,7 +85,9 @@ export function initRenderer() {
     R.lightPos.push(new THREE.Vector3())
     R.lightCol.push(new THREE.Vector3())
   }
+}
 
+function createFullscreenPass() {
   const g = new THREE.BufferGeometry()
   g.setAttribute(
     'position',
@@ -94,9 +96,11 @@ export function initRenderer() {
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
   fsScene = new THREE.Scene()
   fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  return g
+}
 
-  const M = R.mats
-  M.atmo = fsMat(
+function atmoMat() {
+  return fsMat(
     `
 precision highp float;
 varying vec2 vUv;
@@ -155,8 +159,10 @@ void main(){
       uWind: { value: new THREE.Vector2() },
     },
   )
+}
 
-  M.dof = fsMat(
+function dofMat() {
+  return fsMat(
     `
 precision highp float;
 varying vec2 vUv;
@@ -197,8 +203,10 @@ void main(){
       uDither: { value: R.ditherOfs },
     },
   )
+}
 
-  M.bright = fsMat(
+function brightMat() {
+  return fsMat(
     `
 precision highp float; varying vec2 vUv; uniform sampler2D tColor; uniform vec2 uPx; uniform vec2 uThr;
 void main(){
@@ -213,7 +221,10 @@ void main(){
       uThr: { value: new THREE.Vector2(1.1, 1.6) },
     },
   )
-  M.blur = fsMat(
+}
+
+function blurMat() {
+  return fsMat(
     `
 precision highp float; varying vec2 vUv; uniform sampler2D tColor; uniform vec2 uDir;
 void main(){
@@ -224,8 +235,10 @@ void main(){
 }`,
     { tColor: { value: null }, uDir: { value: new THREE.Vector2() } },
   )
+}
 
-  M.comp = fsMat(
+function compositeMat() {
+  return fsMat(
     `
 precision highp float; varying vec2 vUv;
 uniform sampler2D tColor; uniform sampler2D tBloomA; uniform sampler2D tBloomB;
@@ -262,8 +275,10 @@ void main(){
       uDA: { value: 1 },
     },
   )
+}
 
-  M.up = fsMat(
+function upscaleMat() {
+  return fsMat(
     `
 precision highp float; varying vec2 vUv;
 uniform sampler2D tColor; uniform vec2 uTex; uniform vec2 uOut; uniform vec2 uSub; uniform float uGrain; uniform float uSeed;
@@ -286,7 +301,18 @@ void main(){
       uSeed: { value: 0 },
     },
   )
+}
 
+export function initRenderer() {
+  createScene()
+  const g = createFullscreenPass()
+  const M = R.mats
+  M.atmo = atmoMat()
+  M.dof = dofMat()
+  M.bright = brightMat()
+  M.blur = blurMat()
+  M.comp = compositeMat()
+  M.up = upscaleMat()
   fsMesh = new THREE.Mesh(g, M.atmo)
   fsMesh.frustumCulled = false
   fsScene.add(fsMesh)
