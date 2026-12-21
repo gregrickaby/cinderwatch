@@ -15,7 +15,8 @@ Modules export functions and typed state objects, never IIFE namespaces.
 
 ## Consequences
 
-- Importers use `import * as X`.
+- `ui`, `audio` and `pixelfont` are imported with `import * as X`, so calls still read
+  `UI.banner()`. Other modules are imported by name.
 - State that other modules write lives in an exported state object, such as `UI.state`,
   `AU.state` and `CAM`.
 - Module exports can't be patched. A check that needs to see internal calls uses a hook,

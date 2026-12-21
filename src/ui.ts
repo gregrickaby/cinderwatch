@@ -1071,8 +1071,7 @@ export function draw() {
   let hot: UiRect | null = null
   const pix = Math.max(1, Math.round(R.dh / R.ih))
   const mt = state.menu && state.menu.tower ? state.menu.tower : null
-  if (mt && mt !== state.cueMenuT && state.cues && state.cues.some((q) => q.idx === mt.idx))
-    mt.cueSeen = mt.lvl
+  if (mt && mt !== state.cueMenuT && state.cues.some((q) => q.idx === mt.idx)) mt.cueSeen = mt.lvl
   state.cueMenuT = mt
   state.cues = []
   if (G.phase === 'play')
