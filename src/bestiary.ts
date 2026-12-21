@@ -106,12 +106,14 @@ function golemKit(cap: number) {
   return k
 }
 
-export function initBestiary(I: Kit) {
+interface GearOpts {
+  rad: number
+  shadow: boolean
+}
+
+function addCasterGear(I: Kit, N: GearOpts) {
   const cloth = C(0x3b3048),
-    clothL = C(0x6a4a78),
-    wrap = C(0xcdbf9a),
-    N = { rad: 0.2, shadow: false }
-  const golem = golemKit(8)
+    clothL = C(0x6a4a78)
   I.hood = new PartBatch(
     (S: Soup) => {
       S.add(gDome(8, 4), { s: [0.2, 0.17, 0.21], p: [0, 0.19, -0.03], c: cloth, l: L_CLOTH })
@@ -164,6 +166,9 @@ export function initBestiary(I: Kit) {
     12,
     N,
   )
+}
+
+function addWarbandGear(I: Kit, N: GearOpts) {
   I.drum = new PartBatch(
     (S: Soup) => {
       const T = new Soup()
@@ -219,6 +224,10 @@ export function initBestiary(I: Kit) {
     12,
     N,
   )
+}
+
+function addMummyGear(I: Kit, N: GearOpts) {
+  const wrap = C(0xcdbf9a)
   I.wraps = new PartBatch(
     (S: Soup) => {
       let k = 0
@@ -291,6 +300,9 @@ export function initBestiary(I: Kit) {
     2,
     N,
   )
+}
+
+function addIceClub(I: Kit) {
   I.iceclub = new PartBatch(
     (S: Soup) => {
       S.seg([0, -0.12, 0], [0, 0.5, 0], 0.045, 0.06, COL.wood, { l: L_WOOD, n: 6 })
@@ -307,8 +319,10 @@ export function initBestiary(I: Kit) {
     2,
     { rad: 0.1, shadow: false },
   )
+}
 
-  const spider: Kit = {
+function spiderKit(): Kit {
+  return {
     body: new PartBatch(
       (S: Soup) => {
         const c: RGB = [0.3, 0.27, 0.27],
@@ -338,7 +352,10 @@ export function initBestiary(I: Kit) {
       { rad: 0.05, shadow: false },
     ),
   }
-  const wolf: Kit = {
+}
+
+function wolfKit(): Kit {
+  return {
     body: new PartBatch(
       (S: Soup) => {
         const f: RGB = [0.3, 0.3, 0.33],
@@ -380,7 +397,10 @@ export function initBestiary(I: Kit) {
       { rad: 0.05, shadow: false },
     ),
   }
-  const wraith: Kit = {
+}
+
+function wraithKit(): Kit {
+  return {
     body: new PartBatch(
       (S: Soup) => {
         const c: RGB = [0.2, 0.25, 0.32],
@@ -434,7 +454,10 @@ export function initBestiary(I: Kit) {
       { rad: 0.08, shadow: false },
     ),
   }
-  const garg: Kit = {
+}
+
+function gargKit(): Kit {
+  return {
     body: new PartBatch(
       (S: Soup) => {
         const st: RGB = [0.3, 0.31, 0.35],
@@ -480,7 +503,10 @@ export function initBestiary(I: Kit) {
       { rad: 0.15, shadow: false },
     ),
   }
-  const wisp: Kit = {
+}
+
+function wispKit(): Kit {
+  return {
     core: new PartBatch(
       (S: Soup) => {
         S.ico(0.07, 0, 0, 0, [0.5, 0.5, 0.5], { d: 1, emis: 0.45, jit: 0 })
@@ -489,6 +515,9 @@ export function initBestiary(I: Kit) {
       { rad: 0.07, shadow: false },
     ),
   }
+}
+
+function toadKit(): Kit {
   const tc: RGB = [0.2, 0.29, 0.15],
     tcd: RGB = [0.13, 0.2, 0.1],
     pale: RGB = [0.46, 0.46, 0.28]
@@ -502,7 +531,7 @@ export function initBestiary(I: Kit) {
       40,
       { rad: 0.1, shadow: false },
     )
-  const toad: Kit = {
+  return {
     body: new PartBatch(
       (S: Soup) => {
         S.ico(0.27, 0, 0.17, -0.02, tc, {
@@ -533,7 +562,24 @@ export function initBestiary(I: Kit) {
     legR: toadLeg(1),
     legL: toadLeg(-1),
   }
-  return { golem, spider, wolf, wraith, garg, wisp, toad }
+}
+
+function initBestiary(I: Kit) {
+  const N = { rad: 0.2, shadow: false }
+  const golem = golemKit(8)
+  addCasterGear(I, N)
+  addWarbandGear(I, N)
+  addMummyGear(I, N)
+  addIceClub(I)
+  return {
+    golem,
+    spider: spiderKit(),
+    wolf: wolfKit(),
+    wraith: wraithKit(),
+    garg: gargKit(),
+    wisp: wispKit(),
+    toad: toadKit(),
+  }
 }
 
 export function rigSpider(e: RigEntity) {
