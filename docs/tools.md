@@ -81,7 +81,7 @@ node tools/compare-frames.ts share-desk towers-touch
 BASE=<ref> node tools/compare-frames.ts
 ```
 
-`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 34 scripted scenes on both sides at desktop and touch size, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look.
+`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 34 scripted scenes on both sides at desktop and touch size, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look. When the dependencies in `package-lock.json` differ from the base, it compares nothing, says why and exits 2. A change to only the game's own version number is fine.
 
 The base frames are cached in the system temp folder, so the first run against a new ref takes longer. `JOBS` sets how many Chromes run at once (4 by default).
 

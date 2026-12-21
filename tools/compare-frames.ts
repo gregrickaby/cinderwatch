@@ -607,6 +607,17 @@ async function pool<T>(items: T[], work: (item: T) => Promise<void>) {
 const git = (...args: string[]) =>
   execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim()
 
+/** The lockfile without the game's own version, which a release bumps. */
+function dependencies(json: string) {
+  const lock = JSON.parse(json) as {
+    version?: string
+    packages: Record<string, { version?: string }>
+  }
+  delete lock.version
+  delete lock.packages['']?.version
+  return JSON.stringify(lock)
+}
+
 let tree = ''
 function removeTree() {
   if (!tree) return
@@ -709,9 +720,10 @@ async function main() {
   }
   const scenes = wanted.length ? SCENES.filter((s) => wanted.includes(s.name)) : SCENES
   const sha = git('rev-parse', '--verify', `${process.env.BASE || 'origin/main'}^{commit}`)
-  if (git('diff', '--name-only', sha, '--', 'package-lock.json')) {
+  const lock = fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')
+  if (dependencies(git('show', `${sha}:package-lock.json`)) !== dependencies(lock)) {
     console.log(
-      'package-lock.json differs from the base, and both sides use the installed packages, so this compare cannot judge dependency changes',
+      'the dependencies in package-lock.json differ from the base, and both sides use the installed packages, so this compare cannot judge dependency changes',
     )
     return 2
   }
@@ -744,6 +756,7 @@ async function main() {
       try {
         const shots = await capture(work.url, scene)
         if (cached(baseDir, scene)) fails.push(...compare(baseDir, diffDir, scene, shots))
+        else fails.push(`${scene.name}: not compared, base frames missing`)
       } catch (e) {
         fails.push(`${scene.name}: ${oneLine(e)}`)
       }
