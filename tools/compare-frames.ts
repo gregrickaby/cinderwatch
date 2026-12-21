@@ -351,6 +351,34 @@ function over(view: View): Scene {
   }
 }
 
+function share(view: View): Scene {
+  const sharing = `__cw.UI.lbState().mode === 'share'`
+  return {
+    name: `share-${view}`,
+    view,
+    hash: over(view).hash,
+    moments: [
+      [
+        'form',
+        `__cw.UI.setManual(true); __cw.G.lives = 0; __sc.tick(101)
+         let bad = __sc.click('lb-skip'); if (bad) return bad
+         __sc.tick(60)
+         bad = __sc.click('lb-share'); if (bad) return bad
+         __sc.tick(30)
+         ${need(sharing, `'expected share, got ' + __cw.UI.lbState().mode`)}`,
+      ],
+      [
+        'rejected',
+        `const press = (key, n) => { for (let i = 0; i < n; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key })) }
+         press('ArrowRight', 1); press('ArrowDown', 8); press('ArrowRight', 1); press('ArrowDown', 8)
+         const bad = __sc.click('lb-save'); if (bad) return bad
+         __sc.tick(2)
+         ${need(`${sharing} && __cw.UI.lbState().msg`, `'no error line for ' + __cw.UI.lbState().name`)}`,
+      ],
+    ],
+  }
+}
+
 function leaderboard(view: View): Scene {
   return {
     name: `leaderboard-${view}`,
@@ -375,7 +403,7 @@ const SCENES: Scene[] = [
   ...LANDS.map((land, i) => boss(land, i, 'desk')),
   boss('ashen', 0, 'touch'),
   ...BOTH.flatMap((v) =>
-    [towers, bestiary, menus, hud, start, cleared, over, leaderboard].map((make) => make(v)),
+    [towers, bestiary, menus, hud, start, cleared, over, share, leaderboard].map((make) => make(v)),
   ),
 ]
 
