@@ -73,6 +73,20 @@ On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell`
 
 With a fixed seed the game starts in Ashen Pass, so `level=5` and `level=10` keep each battlefield in its usual land with its usual boss. Other values pair them differently from a real run.
 
+## Frame compare
+
+```bash
+node tools/compare-frames.ts
+node tools/compare-frames.ts share-desk towers-touch
+BASE=<ref> node tools/compare-frames.ts
+```
+
+`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 38 scripted scenes on both sides at desktop size, at phone size with touch and on a phone held sideways, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. Only the start, cleared, game over and share screens are drawn sideways. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look. When the dependencies in `package-lock.json` differ from the base, it compares nothing, says why and exits 2. A change to only the game's own version number is fine.
+
+The base frames are cached in the system temp folder, so the first run against a new ref takes longer. `JOBS` sets how many Chromes run at once (4 by default). It ignores `URL`, because it serves both sides itself.
+
+It can't see everything. The fight, HUD, menus and leaderboard button on a phone held sideways, the challenge line on the start screen, the cleared screen with a player in command, a score outside the top 10, the menu of a level 4 tower, the armed sell button, sound, the share picker, the sound button while sound is on, touch drag and pinch, gamepad, resizing, WebGL context loss, saved progress, offline and failed-save messages, and how board building is spread over loading frames all need another check.
+
 ## release.ts
 
 `node tools/release.ts status` prints the last published GitHub release (read with `gh`, so it needs `gh auth login`), the version in `package.json`, and the non-merge commits since that release's tag, grouped as `feat`, `fix` and `other`. It stops with one line if `gh` fails or the tag is missing locally (run `git fetch --tags`).

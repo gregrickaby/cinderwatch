@@ -89,12 +89,14 @@ export function connect(ws: Socket, onEvent?: (m: CdpMessage) => void): Connecti
   }
 }
 
+export const chromePath = () => process.env.CHROME || MAC_CHROME
+
 export async function launchChrome(opts: {
   flags: string[]
   chrome?: string
   onEvent?: (m: CdpMessage) => void
 }): Promise<Page> {
-  const chrome = opts.chrome || process.env.CHROME || MAC_CHROME
+  const chrome = opts.chrome || chromePath()
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cinderwatch-'))
   const proc: ChildProcess = spawn(
     chrome,

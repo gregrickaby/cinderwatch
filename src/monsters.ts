@@ -739,26 +739,92 @@ function blastAround(m: Monster, ex: NonNullable<MonDef['explode']>) {
     }
   }
 }
-export function killMonster(m: Monster, kind: string, dx: number, dz: number, tower: Tower | null) {
-  const B = G.B,
-    def = m.def,
-    t = m.type,
-    dth = def.death
-  if (tower) tower.kills++
-  if (def.boss) {
-    m.dying = 1.9
-    m.hp = 0
-    m.foe = null
-    G.slowmo = 1.4
-    sfx('roar', m.x, m.z, 1, 1)
-    return
+function rockBurst(m: Monster, ix: number, iz: number, up: number) {
+  const sc = m.scale
+  shatter((e) => rigMonster(e), m, [ix + m.vx * 0.4, 1.4 * up, iz + m.vz * 0.4], {
+    spread: 1.8,
+    life: 0.9,
+  })
+  sfx('hammer', m.x, m.z, 1, rnd())
+  fxDust(m.x, m.y + 0.2, m.z, 6 + Math.round(sc * 3), 0.7 * sc, { speed: 2.4 })
+  for (let i = 0; i < 5; i++) {
+    _tm.compose(
+      _tv.set(m.x + rr(-0.3, 0.3) * sc, m.y + rr(0.2, 1) * sc, m.z + rr(-0.3, 0.3) * sc),
+      _tq.identity(),
+      _ts.setScalar(rr(0.6, 1.2)),
+    )
+    addDebris(
+      KIT.rubble,
+      _tm,
+      m.tint,
+      rr(-2.5, 2.5) + ix,
+      rr(2, 4.5),
+      rr(-2.5, 2.5) + iz,
+      rr(3, 9),
+      rr(2.5, 4),
+    )
   }
-  G.slain++
-  addSlain(TOTALS)
-  G.waveKills++
-  const ix = (dx || 0) * 2.2,
-    iz = (dz || 0) * 2.2,
-    up = kind === 'blast' ? 1.7 : 1,
+}
+function ghostBurst(m: Monster, ix: number, iz: number) {
+  shatter((e) => rigMonster(e), m, [ix * 0.4, 2.2, iz * 0.4], { spread: 0.8, life: 0.45 })
+  sfx('batScreech', m.x, m.z, 0.45, 0.1)
+  fxTimed(5, m.x, m.y + 0.8, m.z, 2.4, 2.4, 0.5, 1.1, 2.2, 0.9, 0.3)
+  for (let i = 0; i < 6; i++)
+    fxSmoke(
+      m.x + rr(-0.2, 0.2),
+      m.y + rr(0.2, 1.2),
+      m.z + rr(-0.2, 0.2),
+      rr(-0.5, 0.5),
+      rr(0.6, 1.6),
+      rr(-0.5, 0.5),
+      rr(0.6, 1.1),
+      0.4,
+      0.7,
+      0.3,
+      0.42,
+      0.6,
+      0.4,
+      { drag: 1.5, rise: 0.3 },
+    )
+}
+function gooBurst(m: Monster, ix: number, iz: number) {
+  const B = G.B,
+    t = m.type,
+    sc = m.scale
+  const big = t === 'slime',
+    n = big ? 14 : 7
+  for (let i = 0; i < n; i++) {
+    _tm.compose(
+      _tv.set(m.x + rr(-0.2, 0.2) * sc, m.y + rr(0.1, 0.5) * sc, m.z + rr(-0.2, 0.2) * sc),
+      _tq.identity(),
+      _ts.setScalar(rr(0.8, 1.8) * sc),
+    )
+    addDebris(KIT.goo, _tm, null, rr(-3, 3) + ix, rr(2, 5.5), rr(-3, 3) + iz, 0, 2, { goo: 1 })
+  }
+  FX.decals.add(B.heightAt, m.x, m.z, 0.95 * sc + 0.2, 0.012, 0.034, 0.014, 0.75, 22)
+  fxTimed(4, m.x, m.y + 0.08, m.z, 2.6 * sc, 2.6 * sc, 0.25, 0.8, 0.2, 0.6, 0.3, { ground: true })
+  for (let i = 0; i < 5; i++)
+    fxSmoke(
+      m.x,
+      m.y + 0.3,
+      m.z,
+      rr(-1, 1),
+      rr(0.5, 1.5),
+      rr(-1, 1),
+      rr(0.4, 0.8),
+      0.35 * sc,
+      0.5,
+      0.12,
+      0.3,
+      0.12,
+      0.5,
+      { drag: 3 },
+    )
+  sfx('squelch', m.x, m.z, 0.8, big ? 0.8 : 0.2)
+}
+function deathBurst(m: Monster, kind: string, ix: number, iz: number, up: number) {
+  const B = G.B,
+    dth = m.def.death,
     sc = m.scale
   if (dth === 'bones') {
     shatter((e) => rigMonster(e), m, [ix, 1.2 * up, iz], {
@@ -804,87 +870,36 @@ export function killMonster(m: Monster, kind: string, dx: number, dz: number, to
         { drag: 3 },
       )
   } else if (dth === 'rock') {
-    shatter((e) => rigMonster(e), m, [ix + m.vx * 0.4, 1.4 * up, iz + m.vz * 0.4], {
-      spread: 1.8,
-      life: 0.9,
-    })
-    sfx('hammer', m.x, m.z, 1, rnd())
-    fxDust(m.x, m.y + 0.2, m.z, 6 + Math.round(sc * 3), 0.7 * sc, { speed: 2.4 })
-    for (let i = 0; i < 5; i++) {
-      _tm.compose(
-        _tv.set(m.x + rr(-0.3, 0.3) * sc, m.y + rr(0.2, 1) * sc, m.z + rr(-0.3, 0.3) * sc),
-        _tq.identity(),
-        _ts.setScalar(rr(0.6, 1.2)),
-      )
-      addDebris(
-        KIT.rubble,
-        _tm,
-        m.tint,
-        rr(-2.5, 2.5) + ix,
-        rr(2, 4.5),
-        rr(-2.5, 2.5) + iz,
-        rr(3, 9),
-        rr(2.5, 4),
-      )
-    }
+    rockBurst(m, ix, iz, up)
   } else if (dth === 'ghost') {
-    shatter((e) => rigMonster(e), m, [ix * 0.4, 2.2, iz * 0.4], { spread: 0.8, life: 0.45 })
-    sfx('batScreech', m.x, m.z, 0.45, 0.1)
-    fxTimed(5, m.x, m.y + 0.8, m.z, 2.4, 2.4, 0.5, 1.1, 2.2, 0.9, 0.3)
-    for (let i = 0; i < 6; i++)
-      fxSmoke(
-        m.x + rr(-0.2, 0.2),
-        m.y + rr(0.2, 1.2),
-        m.z + rr(-0.2, 0.2),
-        rr(-0.5, 0.5),
-        rr(0.6, 1.6),
-        rr(-0.5, 0.5),
-        rr(0.6, 1.1),
-        0.4,
-        0.7,
-        0.3,
-        0.42,
-        0.6,
-        0.4,
-        { drag: 1.5, rise: 0.3 },
-      )
+    ghostBurst(m, ix, iz)
   } else if (dth === 'wisp') {
     const c = m.tint || [1, 1, 1]
     fxTimed(5, m.x, m.y, m.z, 1.5, 1.5, c[0] * 2, c[1] * 2, c[2] * 2, 0.9, 0.22)
     fxSparks(m.x, m.y, m.z, 7, 3.2, c[0] * 2.4, c[1] * 2.4, c[2] * 2.4, { size: 0.05, grav: 2 })
     sfx('ignite', m.x, m.z, 0.35, rnd())
   } else {
-    const big = t === 'slime',
-      n = big ? 14 : 7
-    for (let i = 0; i < n; i++) {
-      _tm.compose(
-        _tv.set(m.x + rr(-0.2, 0.2) * sc, m.y + rr(0.1, 0.5) * sc, m.z + rr(-0.2, 0.2) * sc),
-        _tq.identity(),
-        _ts.setScalar(rr(0.8, 1.8) * sc),
-      )
-      addDebris(KIT.goo, _tm, null, rr(-3, 3) + ix, rr(2, 5.5), rr(-3, 3) + iz, 0, 2, { goo: 1 })
-    }
-    FX.decals.add(B.heightAt, m.x, m.z, 0.95 * sc + 0.2, 0.012, 0.034, 0.014, 0.75, 22)
-    fxTimed(4, m.x, m.y + 0.08, m.z, 2.6 * sc, 2.6 * sc, 0.25, 0.8, 0.2, 0.6, 0.3, { ground: true })
-    for (let i = 0; i < 5; i++)
-      fxSmoke(
-        m.x,
-        m.y + 0.3,
-        m.z,
-        rr(-1, 1),
-        rr(0.5, 1.5),
-        rr(-1, 1),
-        rr(0.4, 0.8),
-        0.35 * sc,
-        0.5,
-        0.12,
-        0.3,
-        0.12,
-        0.5,
-        { drag: 3 },
-      )
-    sfx('squelch', m.x, m.z, 0.8, big ? 0.8 : 0.2)
+    gooBurst(m, ix, iz)
   }
+}
+export function killMonster(m: Monster, kind: string, dx: number, dz: number, tower: Tower | null) {
+  const def = m.def
+  if (tower) tower.kills++
+  if (def.boss) {
+    m.dying = 1.9
+    m.hp = 0
+    m.foe = null
+    G.slowmo = 1.4
+    sfx('roar', m.x, m.z, 1, 1)
+    return
+  }
+  G.slain++
+  addSlain(TOTALS)
+  G.waveKills++
+  const ix = (dx || 0) * 2.2,
+    iz = (dz || 0) * 2.2,
+    up = kind === 'blast' ? 1.7 : 1
+  deathBurst(m, kind, ix, iz, up)
   if (def.split && G.mons.length < 90) {
     const [ty, n] = def.split
     for (let i = 0; i < n; i++) {
@@ -1052,53 +1067,51 @@ const EYES: Record<string, number[] | null> = {
   gargoyle: [0.045, 0.15, 0.28, 0.045],
   wisp: null,
 }
-export function drawMonster(m: Monster, t: number) {
-  const M = rigMonster(m),
-    ey = EYES[m.type],
-    c = m.def.eye,
-    sc = m.scale,
-    tw = 0.8 + 0.2 * Math.sin(t * 9 + m.lseed * 7),
-    ty = m.type
-  if (ey) {
-    for (const sg of [-1, 1]) {
-      _tv.set(sg * ey[0]!, ey[1]!, ey[2]!).applyMatrix4(M)
-      FX.add.push(
-        _tv.x,
-        _tv.y,
-        _tv.z,
-        ey[3]! * sc * 1.5,
-        ey[3]! * sc * 1.5,
-        0,
-        0,
-        c[0]!,
-        c[1]!,
-        c[2]!,
-        tw,
-        0,
-        0,
-        0,
-        0,
-      )
-    }
-    _tv.set(0, ey[1]!, ey[2]!).applyMatrix4(M)
+function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
+  const c = m.def.eye,
+    sc = m.scale
+  for (const sg of [-1, 1]) {
+    _tv.set(sg * ey[0]!, ey[1]!, ey[2]!).applyMatrix4(M)
     FX.add.push(
       _tv.x,
       _tv.y,
       _tv.z,
-      ey[3]! * sc * 9,
-      ey[3]! * sc * 9,
+      ey[3]! * sc * 1.5,
+      ey[3]! * sc * 1.5,
       0,
       0,
-      c[0]! * 0.3,
-      c[1]! * 0.3,
-      c[2]! * 0.3,
-      0.5 * tw,
-      2,
+      c[0]!,
+      c[1]!,
+      c[2]!,
+      tw,
+      0,
       0,
       0,
       0,
     )
   }
+  _tv.set(0, ey[1]!, ey[2]!).applyMatrix4(M)
+  FX.add.push(
+    _tv.x,
+    _tv.y,
+    _tv.z,
+    ey[3]! * sc * 9,
+    ey[3]! * sc * 9,
+    0,
+    0,
+    c[0]! * 0.3,
+    c[1]! * 0.3,
+    c[2]! * 0.3,
+    0.5 * tw,
+    2,
+    0,
+    0,
+    0,
+  )
+}
+function drawTypeGlow(m: Monster, t: number, tw: number) {
+  const sc = m.scale,
+    ty = m.type
   if (ty === 'wisp') {
     const k = m.tint || [1, 1, 1]
     FX.add.push(m.x, m.y, m.z, 0.26, 0.26, 0, 0, k[0] * 2.2, k[1] * 2.2, k[2] * 2.2, tw, 0, 0, 0, 0)
@@ -1192,6 +1205,14 @@ export function drawMonster(m: Monster, t: number) {
       0.15,
       { drag: 0.3, wob: 1, rise: 0.3 },
     )
+}
+export function drawMonster(m: Monster, t: number) {
+  const M = rigMonster(m),
+    ey = EYES[m.type],
+    sc = m.scale,
+    tw = 0.8 + 0.2 * Math.sin(t * 9 + m.lseed * 7)
+  if (ey) drawEyes(m, M, ey, tw)
+  drawTypeGlow(m, t, tw)
   if (m.torch && m.flame) {
     const p = RIGOUT.torch
     m.flame.x = p.x
@@ -1549,12 +1570,8 @@ export function drawFootman(f: Footman) {
 }
 
 const _units: (Monster | Footman)[] = []
-export function updateUnits(dt: number) {
-  const B = G.B,
-    mons = G.mons,
-    men = G.men,
-    L = B.L,
-    maxLatBase = ROAD_HALF + 0.04
+const MAX_LAT = ROAD_HALF + 0.04
+function updateMen(men: Footman[], dt: number) {
   for (let i = men.length - 1; i >= 0; i--) {
     const f = men[i]
     if (f!.gone) {
@@ -1564,6 +1581,9 @@ export function updateUnits(dt: number) {
     footmanThink(f!, dt)
     if (f!.gone) swapRemove(men, i)
   }
+}
+// everyone who takes up room on the road, and the haste that auras give
+function gatherUnits(mons: Monster[], men: Footman[]) {
   _units.length = 0
   for (const m of mons) {
     m.haste = 0
@@ -1575,267 +1595,310 @@ export function updateUnits(dt: number) {
         if (m !== d && !m.dead && !m.fly && !m.def.boss && Math.abs(m.s - d.s) < d.def.aura[0])
           m.haste = d.def.aura[1]
   for (const f of men) if (!f.dead && f.onRoad) _units.push(f)
-  const U = _units,
-    nu = U.length
-  for (const m of mons) {
-    if (m.dead) continue
-    m.flash = Math.max(0, m.flash - dt * 7)
-    m.flinch = Math.max(0, m.flinch - dt * 4.2)
-    if (m.slowT > 0) {
-      m.slowT -= dt
-      if (m.slowT <= 0) m.slowF = 0
+}
+// slow and poison; true when the poison killed it
+function tickStatus(m: Monster, dt: number) {
+  m.flash = Math.max(0, m.flash - dt * 7)
+  m.flinch = Math.max(0, m.flinch - dt * 4.2)
+  if (m.slowT > 0) {
+    m.slowT -= dt
+    if (m.slowT <= 0) m.slowF = 0
+  }
+  if (m.poisonT! > 0 && !m.dying) {
+    m.poisonT! -= dt
+    const pb = m.poisonBy && m.poisonBy.alive ? m.poisonBy : null
+    m.hp -= m.poisonD! * dt
+    m.hitAt = G.t
+    if (pb) {
+      pb.dealt += m.poisonD! * dt
+      pb.recent += m.poisonD! * dt
     }
-    if (m.poisonT! > 0 && !m.dying) {
-      m.poisonT! -= dt
-      const pb = m.poisonBy && m.poisonBy.alive ? m.poisonBy : null
-      m.hp -= m.poisonD! * dt
-      m.hitAt = G.t
-      if (pb) {
-        pb.dealt += m.poisonD! * dt
-        pb.recent += m.poisonD! * dt
-      }
-      if ((m.vis || m.fly) && rnd() < dt * 7)
-        fxPart(
-          m.x + rr(-0.2, 0.2) * m.scale,
-          m.y + (m.fly ? 0 : m.hitH) + rr(-0.1, 0.3),
-          m.z + rr(-0.2, 0.2) * m.scale,
-          rr(-0.1, 0.1),
-          rr(0.3, 0.8),
-          rr(-0.1, 0.1),
-          rr(0.4, 0.8),
-          rr(0.04, 0.07),
-          0.5,
-          2.2,
-          0.35,
-          { drag: 1, wob: 1, rise: 0.2 },
-        )
-      if (m.hp <= 0) {
-        killMonster(m, 'poison', 0, 0, pb)
-        continue
-      }
-    }
-    if (m.fly) {
-      updateBat(m, dt)
-      continue
-    }
-    const def = m.def,
-      maxLat = Math.max(0, maxLatBase - m.rad * 0.7)
-    if (m.dying > 0) {
-      m.dying -= dt
-      m.flinch = 0.5 + 0.5 * Math.sin(m.dying * 22)
-      m.mv = 0
-      m.atk = -1
-      m.y -= dt * 0.12
-      if (rnd() < dt * 14)
-        fxDust(m.x + rr(-0.8, 0.8), m.y + rr(0.4, 2.6), m.z + rr(-0.8, 0.8), 1, 0.7, { a: 0.4 })
-      if (m.dying <= 0) finishBoss(m)
-      continue
-    }
-    if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null
-    if (def.explode && m.foe) {
-      m.hp = 0
-      killMonster(m, 'blast', 0, 0, null)
-      continue
-    }
-    if (def.regen && m.hp < m.maxHp && G.t - m.hitAt > 2.2)
-      m.hp = Math.min(m.maxHp, m.hp + m.maxHp * def.regen * dt)
-    if (def.ghost) {
-      m.gT = (m.gT + dt) % (def.ghost[0] + def.ghost[1])
-      m.eth = m.gT < def.ghost[0]
-    }
-    if (def.aura) {
-      const b0 = m.beat
-      m.beat += dt * 7.5
-      if (m.vis && Math.floor(m.beat / TAU) !== Math.floor(b0 / TAU))
-        fxTimed(
-          4,
-          m.x,
-          m.y + 0.08,
-          m.z,
-          def.aura[0] * 1.5,
-          def.aura[0] * 1.5,
-          1.4,
-          0.5,
-          0.2,
-          0.22,
-          0.5,
-          { ground: true },
-        )
-    }
-    if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1)
-    if (def.summon && m.vis) {
-      m.sumT -= dt
-      if (m.sumT <= 0 && m.sumN < def.summon.max && mons.length < 78) {
-        const sm = def.summon
-        m.sumT = sm.every
-        m.sumN++
-        m.cast = 1
-        sfx('ignite', m.x, m.z, 0.7, 0.3)
-        for (let i = 0; i < sm.n; i++) {
-          const q = spawnMonster(sm.type, {
-            s: Math.max(0.5, m.s - 0.6 - 0.3 * i - (def.boss ? 1.2 : 0)),
-            lat: clamp(m.lat + (i - (sm.n - 1) / 2) * 0.8 + rr(-0.1, 0.1), -0.9, 0.9),
-            hpMul: (m.maxHp / def.hp) * sm.hp,
-            pop: 1,
-          })
-          fxTimed(4, q.x, q.y + 0.08, q.z, 1.8, 1.8, 0.4, 1.6, 0.7, 0.6, 0.5, { ground: true })
-          fxDust(q.x, q.y + 0.1, q.z, 4, 0.6, { a: 0.4, c: [0.2, 0.34, 0.24] })
-        }
-      }
-    }
-    if (def.stomp && m.vis) {
-      m.stT -= dt
-      if (m.stT <= 0) {
-        const sp = def.stomp
-        m.stT = sp.every
-        FX.shake = Math.min(1.2, FX.shake + 0.8)
-        sfx('bossStep', m.x, m.z, 1.2, 1)
-        sfx('roar', m.x, m.z, 0.6, 0.4)
-        fxTimed(4, m.x, m.y + 0.08, m.z, sp.r * 2, sp.r * 2, 0.6, 1.2, 2.2, 0.8, 0.7, {
-          ground: true,
-        })
-        fxDust(m.x, m.y + 0.1, m.z, 16, 1.8, { speed: 4, c: [0.6, 0.7, 0.85] })
-        lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, 0.5, 16)
-        for (const tw of G.towers)
-          if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, m.x, m.z) < sp.r * sp.r) {
-            tw.stun = sp.stun
-            fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, 0.6, 1.2, 2.4, 0.9, 0.3)
-          }
-      }
-    }
-    let want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste),
-      hopMul = 1
-    if (def.frenzy) want *= 1 + def.frenzy * (1 - m.hp / m.maxHp)
-    if (def.enrage && m.hp < m.maxHp * def.enrage[0]) {
-      want *= def.enrage[1]
-      if (!m.rage) {
-        m.rage = true
-        sfx('roar', m.x, m.z, 1, 0.9)
-        fxEmbers(m.x, m.y + 2, m.z, 40, 1.2)
-        FX.shake = Math.min(1.2, FX.shake + 0.6)
-      }
-    }
-    if (def.hop) {
-      if (!m.foe) m.hop = (m.hop + dt * def.hop[0] * (1 - m.slowF * 0.6)) % 1
-      hopMul = m.hop > 0.22 && m.hop < 0.62 ? def.hop[1] : 0.1
-    }
-    let v = want * hopMul,
-      obstacle = null,
-      og = 9
-    if (def.boss) {
-      if (!m.foe)
-        for (const f of men)
-          if (
-            !f.dead &&
-            f.onRoad &&
-            f.s > m.s - 0.3 &&
-            f.s - m.s < 1.9 &&
-            Math.abs(f.lat - m.lat) < 1.4
-          ) {
-            m.foe = f
-            break
-          }
-      if (m.foe) v *= 0.55
-    } else if (m.foe) v = 0
-    else if (!def.ghost)
-      for (let j = 0; j < nu; j++) {
-        const o = U[j]
-        if (o === m || (def.slip && o!.isMan)) continue
-        const ds = o!.s - m.s
-        if (ds <= 0 || ds > 1.7 + m.rad + o!.rad) continue
-        if (Math.abs(o!.lat - m.lat) > (m.rad + o!.rad) * 0.92) continue
-        const gap = ds - (m.rad + o!.rad),
-          lim = Math.max(0, (o!.vf || 0) + gap * 2.6)
-        if (lim < v) {
-          v = lim
-          obstacle = o
-          og = gap
-        }
-      }
-    if (!m.foe && obstacle && obstacle.isMan && og < 0.3 && obstacle.foes < (obstacle.hold || 2))
-      m.foe = obstacle
-    if (obstacle && v < want * 0.55 && !m.foe) {
-      if (m.laneT === undefined || m.laneT <= 0) {
-        m.laneT = 0.35
-        const first = rnd() < 0.5 ? 1 : -1
-        for (const d of [first * 0.5, -first * 0.5, first * 1.0, -first * 1.0]) {
-          const cand = clamp(m.lat + d, -maxLat, maxLat)
-          if (Math.abs(cand - m.lat) < 0.2) continue
-          let free = true
-          for (let j = 0; j < nu && free; j++) {
-            const o = U[j]
-            if (o === m) continue
-            const ds = o!.s - m.s
-            if (ds < -0.5 - o!.rad || ds > 1.3 + o!.rad) continue
-            if (Math.abs(o!.lat - cand) < (m.rad + o!.rad) * 0.97) free = false
-          }
-          if (free) {
-            m.lane = cand
-            break
-          }
-        }
-      } else m.laneT -= dt
-    } else if (!obstacle) m.lane = damp(m.lane!, m.home!, 0.25, dt)
-    m.vf = v
-    m.spdNow = damp(m.spdNow, want * (m.foe ? (def.boss ? 0.55 : 0) : 1), 3, dt)
-    const kd = Math.exp(-7 * dt)
-    m.s += (v - m.ks * 0) * dt + m.ks * dt
-    m.lat += m.kl * dt
-    m.ks *= kd
-    m.kl *= kd
-    m.lat += clamp(m.lane! - m.lat, -1.3 * dt, 1.3 * dt)
-    m.lat = clamp(m.lat, -maxLat, maxLat)
-    m.s = Math.max(0.3, m.s)
-    const moved = v * dt
-    if (def.death === 'fur' || def.death === 'bug')
-      m.ph +=
-        moved * (def.boss ? 2.4 : def.death === 'bug' ? 9 / Math.sqrt(m.scale) : 7.5 / m.scale)
-    else if (def.boss) m.ph += ((moved * 6.0) / m.scale) * 1.15
-    else m.ph += (moved * 5.6) / (m.scale || 1)
-    m.mv = damp(m.mv, sat(v / (want * 0.5 + 0.01)), 10, dt)
-    m.cd -= dt
-    if (m.atk >= 0) {
-      m.atk += (dt / def.atkT) * 1.7
-      if (m.atk >= 0.5 && !m.struck) {
-        m.struck = true
-        const f = m.foe
-        if (
-          f &&
-          !f.dead &&
-          Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : 0.8)
-        )
-          strike(m, f, def.dmg * G.dmgMul, false)
-      }
-      if (m.atk >= 1) {
-        m.atk = -1
-        m.cd = def.atkT * rr(0.35, 0.5)
-      }
-    } else if (m.foe && m.cd <= 0) {
-      m.atk = 0
-      m.struck = false
-      if (def.boss) sfx('roar', m.x, m.z, 0.5, 0.7)
-    }
-    if (def.boss && v > 0.05) {
-      const st = Math.floor(m.ph / PI)
-      if (st !== m.step) {
-        m.step = st
-        const p = pathAt(B, m.s, _ap),
-          sd = st & 1 ? 1 : -1
-        const fxp = m.x - p.tz * sd * 0.5,
-          fzp = m.z + p.tx * sd * 0.5
-        fxDust(fxp, m.y + 0.05, fzp, 7, 1.0, { speed: 2.2 })
-        FX.shake = Math.min(1.1, FX.shake + 0.4)
-        sfx('bossStep', m.x, m.z, 1, 0.6)
-        FX.decals.add(B.heightAt, fxp, fzp, 0.55, 0.02, 0.017, 0.015, 0.5, 9)
-      }
-    }
-    if (m.s >= L - 0.35) {
-      leak(m)
-      continue
+    if ((m.vis || m.fly) && rnd() < dt * 7)
+      fxPart(
+        m.x + rr(-0.2, 0.2) * m.scale,
+        m.y + (m.fly ? 0 : m.hitH) + rr(-0.1, 0.3),
+        m.z + rr(-0.2, 0.2) * m.scale,
+        rr(-0.1, 0.1),
+        rr(0.3, 0.8),
+        rr(-0.1, 0.1),
+        rr(0.4, 0.8),
+        rr(0.04, 0.07),
+        0.5,
+        2.2,
+        0.35,
+        { drag: 1, wob: 1, rise: 0.2 },
+      )
+    if (m.hp <= 0) {
+      killMonster(m, 'poison', 0, 0, pb)
+      return true
     }
   }
-  for (const u of U) if (u.isMan) u.foes = 0
+  return false
+}
+function tickDyingBoss(m: Monster, dt: number) {
+  m.dying -= dt
+  m.flinch = 0.5 + 0.5 * Math.sin(m.dying * 22)
+  m.mv = 0
+  m.atk = -1
+  m.y -= dt * 0.12
+  if (rnd() < dt * 14)
+    fxDust(m.x + rr(-0.8, 0.8), m.y + rr(0.4, 2.6), m.z + rr(-0.8, 0.8), 1, 0.7, { a: 0.4 })
+  if (m.dying <= 0) finishBoss(m)
+}
+function useAbilities(m: Monster, mons: Monster[], dt: number) {
+  const def = m.def
+  if (def.regen && m.hp < m.maxHp && G.t - m.hitAt > 2.2)
+    m.hp = Math.min(m.maxHp, m.hp + m.maxHp * def.regen * dt)
+  if (def.ghost) {
+    m.gT = (m.gT + dt) % (def.ghost[0] + def.ghost[1])
+    m.eth = m.gT < def.ghost[0]
+  }
+  if (def.aura) {
+    const b0 = m.beat
+    m.beat += dt * 7.5
+    if (m.vis && Math.floor(m.beat / TAU) !== Math.floor(b0 / TAU))
+      fxTimed(
+        4,
+        m.x,
+        m.y + 0.08,
+        m.z,
+        def.aura[0] * 1.5,
+        def.aura[0] * 1.5,
+        1.4,
+        0.5,
+        0.2,
+        0.22,
+        0.5,
+        { ground: true },
+      )
+  }
+  if (m.cast > 0) m.cast = Math.max(0, m.cast - dt * 1.1)
+  if (def.summon && m.vis) {
+    m.sumT -= dt
+    if (m.sumT <= 0 && m.sumN < def.summon.max && mons.length < 78) {
+      const sm = def.summon
+      m.sumT = sm.every
+      m.sumN++
+      m.cast = 1
+      sfx('ignite', m.x, m.z, 0.7, 0.3)
+      for (let i = 0; i < sm.n; i++) {
+        const q = spawnMonster(sm.type, {
+          s: Math.max(0.5, m.s - 0.6 - 0.3 * i - (def.boss ? 1.2 : 0)),
+          lat: clamp(m.lat + (i - (sm.n - 1) / 2) * 0.8 + rr(-0.1, 0.1), -0.9, 0.9),
+          hpMul: (m.maxHp / def.hp) * sm.hp,
+          pop: 1,
+        })
+        fxTimed(4, q.x, q.y + 0.08, q.z, 1.8, 1.8, 0.4, 1.6, 0.7, 0.6, 0.5, { ground: true })
+        fxDust(q.x, q.y + 0.1, q.z, 4, 0.6, { a: 0.4, c: [0.2, 0.34, 0.24] })
+      }
+    }
+  }
+  if (def.stomp && m.vis) {
+    m.stT -= dt
+    if (m.stT <= 0) {
+      const sp = def.stomp
+      m.stT = sp.every
+      FX.shake = Math.min(1.2, FX.shake + 0.8)
+      sfx('bossStep', m.x, m.z, 1.2, 1)
+      sfx('roar', m.x, m.z, 0.6, 0.4)
+      fxTimed(4, m.x, m.y + 0.08, m.z, sp.r * 2, sp.r * 2, 0.6, 1.2, 2.2, 0.8, 0.7, {
+        ground: true,
+      })
+      fxDust(m.x, m.y + 0.1, m.z, 16, 1.8, { speed: 4, c: [0.6, 0.7, 0.85] })
+      lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, 0.5, 16)
+      for (const tw of G.towers)
+        if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, m.x, m.z) < sp.r * sp.r) {
+          tw.stun = sp.stun
+          fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, 0.6, 1.2, 2.4, 0.9, 0.3)
+        }
+    }
+  }
+}
+function wantedSpeed(m: Monster) {
+  const def = m.def
+  let want = def.spd * m.spdMul * (1 - m.slowF) * (1 + m.haste)
+  if (def.frenzy) want *= 1 + def.frenzy * (1 - m.hp / m.maxHp)
+  if (def.enrage && m.hp < m.maxHp * def.enrage[0]) {
+    want *= def.enrage[1]
+    if (!m.rage) {
+      m.rage = true
+      sfx('roar', m.x, m.z, 1, 0.9)
+      fxEmbers(m.x, m.y + 2, m.z, 40, 1.2)
+      FX.shake = Math.min(1.2, FX.shake + 0.6)
+    }
+  }
+  return want
+}
+function hopPace(m: Monster, dt: number) {
+  const def = m.def
+  if (!def.hop) return 1
+  if (!m.foe) m.hop = (m.hop + dt * def.hop[0] * (1 - m.slowF * 0.6)) % 1
+  return m.hop > 0.22 && m.hop < 0.62 ? def.hop[1] : 0.1
+}
+function changeLane(m: Monster, maxLat: number) {
+  const U = _units,
+    nu = U.length
+  const first = rnd() < 0.5 ? 1 : -1
+  for (const d of [first * 0.5, -first * 0.5, first * 1.0, -first * 1.0]) {
+    const cand = clamp(m.lat + d, -maxLat, maxLat)
+    if (Math.abs(cand - m.lat) < 0.2) continue
+    let free = true
+    for (let j = 0; j < nu && free; j++) {
+      const o = U[j]
+      if (o === m) continue
+      const ds = o!.s - m.s
+      if (ds < -0.5 - o!.rad || ds > 1.3 + o!.rad) continue
+      if (Math.abs(o!.lat - cand) < (m.rad + o!.rad) * 0.97) free = false
+    }
+    if (free) {
+      m.lane = cand
+      break
+    }
+  }
+}
+// slows behind whoever is ahead, picks a footman to fight and drifts to a free lane
+function steer(
+  m: Monster,
+  men: Footman[],
+  want: number,
+  hopMul: number,
+  maxLat: number,
+  dt: number,
+) {
+  const def = m.def,
+    U = _units,
+    nu = U.length
+  let v = want * hopMul,
+    obstacle = null,
+    og = 9
+  if (def.boss) {
+    if (!m.foe)
+      for (const f of men)
+        if (
+          !f.dead &&
+          f.onRoad &&
+          f.s > m.s - 0.3 &&
+          f.s - m.s < 1.9 &&
+          Math.abs(f.lat - m.lat) < 1.4
+        ) {
+          m.foe = f
+          break
+        }
+    if (m.foe) v *= 0.55
+  } else if (m.foe) v = 0
+  else if (!def.ghost)
+    for (let j = 0; j < nu; j++) {
+      const o = U[j]
+      if (o === m || (def.slip && o!.isMan)) continue
+      const ds = o!.s - m.s
+      if (ds <= 0 || ds > 1.7 + m.rad + o!.rad) continue
+      if (Math.abs(o!.lat - m.lat) > (m.rad + o!.rad) * 0.92) continue
+      const gap = ds - (m.rad + o!.rad),
+        lim = Math.max(0, (o!.vf || 0) + gap * 2.6)
+      if (lim < v) {
+        v = lim
+        obstacle = o
+        og = gap
+      }
+    }
+  if (!m.foe && obstacle && obstacle.isMan && og < 0.3 && obstacle.foes < (obstacle.hold || 2))
+    m.foe = obstacle
+  if (obstacle && v < want * 0.55 && !m.foe) {
+    if (m.laneT === undefined || m.laneT <= 0) {
+      m.laneT = 0.35
+      changeLane(m, maxLat)
+    } else m.laneT -= dt
+  } else if (!obstacle) m.lane = damp(m.lane!, m.home!, 0.25, dt)
+  return v
+}
+function advance(m: Monster, v: number, want: number, maxLat: number, dt: number) {
+  const def = m.def
+  m.vf = v
+  m.spdNow = damp(m.spdNow, want * (m.foe ? (def.boss ? 0.55 : 0) : 1), 3, dt)
+  const kd = Math.exp(-7 * dt)
+  m.s += (v - m.ks * 0) * dt + m.ks * dt
+  m.lat += m.kl * dt
+  m.ks *= kd
+  m.kl *= kd
+  m.lat += clamp(m.lane! - m.lat, -1.3 * dt, 1.3 * dt)
+  m.lat = clamp(m.lat, -maxLat, maxLat)
+  m.s = Math.max(0.3, m.s)
+  const moved = v * dt
+  if (def.death === 'fur' || def.death === 'bug')
+    m.ph += moved * (def.boss ? 2.4 : def.death === 'bug' ? 9 / Math.sqrt(m.scale) : 7.5 / m.scale)
+  else if (def.boss) m.ph += ((moved * 6.0) / m.scale) * 1.15
+  else m.ph += (moved * 5.6) / (m.scale || 1)
+  m.mv = damp(m.mv, sat(v / (want * 0.5 + 0.01)), 10, dt)
+}
+function tickAttack(m: Monster, dt: number) {
+  const def = m.def
+  m.cd -= dt
+  if (m.atk >= 0) {
+    m.atk += (dt / def.atkT) * 1.7
+    if (m.atk >= 0.5 && !m.struck) {
+      m.struck = true
+      const f = m.foe
+      if (f && !f.dead && Math.hypot(f.x - m.x, f.z - m.z) < m.rad + f.rad + (def.boss ? 1.4 : 0.8))
+        strike(m, f, def.dmg * G.dmgMul, false)
+    }
+    if (m.atk >= 1) {
+      m.atk = -1
+      m.cd = def.atkT * rr(0.35, 0.5)
+    }
+  } else if (m.foe && m.cd <= 0) {
+    m.atk = 0
+    m.struck = false
+    if (def.boss) sfx('roar', m.x, m.z, 0.5, 0.7)
+  }
+}
+function bossStride(m: Monster) {
+  const B = G.B,
+    st = Math.floor(m.ph / PI)
+  if (st !== m.step) {
+    m.step = st
+    const p = pathAt(B, m.s, _ap),
+      sd = st & 1 ? 1 : -1
+    const fxp = m.x - p.tz * sd * 0.5,
+      fzp = m.z + p.tx * sd * 0.5
+    fxDust(fxp, m.y + 0.05, fzp, 7, 1.0, { speed: 2.2 })
+    FX.shake = Math.min(1.1, FX.shake + 0.4)
+    sfx('bossStep', m.x, m.z, 1, 0.6)
+    FX.decals.add(B.heightAt, fxp, fzp, 0.55, 0.02, 0.017, 0.015, 0.5, 9)
+  }
+}
+function updateMonster(m: Monster, men: Footman[], mons: Monster[], dt: number) {
+  if (tickStatus(m, dt)) return
+  if (m.fly) {
+    updateBat(m, dt)
+    return
+  }
+  const def = m.def,
+    maxLat = Math.max(0, MAX_LAT - m.rad * 0.7)
+  if (m.dying > 0) {
+    tickDyingBoss(m, dt)
+    return
+  }
+  if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null
+  if (def.explode && m.foe) {
+    m.hp = 0
+    killMonster(m, 'blast', 0, 0, null)
+    return
+  }
+  useAbilities(m, mons, dt)
+  const want = wantedSpeed(m),
+    hopMul = hopPace(m, dt),
+    v = steer(m, men, want, hopMul, maxLat, dt)
+  advance(m, v, want, maxLat, dt)
+  tickAttack(m, dt)
+  if (def.boss && v > 0.05) bossStride(m)
+  if (m.s >= G.B.L - 0.35) leak(m)
+}
+function countFoes(mons: Monster[]) {
+  for (const u of _units) if (u.isMan) u.foes = 0
   for (const m of mons) if (!m.dead && m.foe) m.foe.foes++
+}
+function placeOnRoad(mons: Monster[]) {
+  const B = G.B
   for (const m of mons) {
     if (m.dead || m.fly) continue
     const p = pathAt(B, m.s, _ap)
@@ -1847,6 +1910,10 @@ export function updateUnits(dt: number) {
     m._x0 = m.x
     m._z0 = m.z
   }
+}
+function separateUnits() {
+  const U = _units,
+    nu = U.length
   for (let i = 0; i < nu; i++) {
     const a = U[i]
     if (a!.dead) continue
@@ -1870,11 +1937,15 @@ export function updateUnits(dt: number) {
       b!.z += (dz / d) * ov * wb
     }
   }
+}
+function settleMonsters(mons: Monster[], dt: number) {
+  const B = G.B,
+    L = B.L
   for (const m of mons) {
     if (m.dead || m.fly) continue
     const dx = m.x - m._x0!,
       dz = m.z - m._z0!,
-      maxLat = Math.max(0, maxLatBase - m.rad * 0.7)
+      maxLat = Math.max(0, MAX_LAT - m.rad * 0.7)
     if (dx || dz) {
       m.s = Math.max(0.3, m.s + clamp(dx * m._tx! + dz * m._tz!, -0.12, 0.12))
       m.lat = clamp(m.lat + (-dx * m._tz! + dz * m._tx!), -maxLat, maxLat)
@@ -1892,6 +1963,17 @@ export function updateUnits(dt: number) {
     }
     if (m.pop > 0) m.pop = Math.max(0, m.pop - dt * 3)
   }
+}
+export function updateUnits(dt: number) {
+  const mons = G.mons,
+    men = G.men
+  updateMen(men, dt)
+  gatherUnits(mons, men)
+  for (const m of mons) if (!m.dead) updateMonster(m, men, mons, dt)
+  countFoes(mons)
+  placeOnRoad(mons)
+  separateUnits()
+  settleMonsters(mons, dt)
 }
 function updateBat(m: Monster, dt: number) {
   const B = G.B,

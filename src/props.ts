@@ -33,8 +33,8 @@ import type {
 } from './types'
 export const BIOME_DRESS: Record<string, (c: DressCtx) => void> = {}
 
-export const _segq = new THREE.Quaternion(),
-  _segd = new THREE.Vector3(),
+const _segq = new THREE.Quaternion()
+export const _segd = new THREE.Vector3(),
   _upv = new THREE.Vector3(0, 1, 0)
 Soup.prototype.seg = function (a, b, r0, r1, c, o = {}) {
   _segd.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
@@ -683,7 +683,7 @@ export function buildPads(B: Board) {
   }
 }
 
-export function buildKeep(B: Board) {
+function keepKit(B: Board) {
   const rng = B.rng,
     kx = B.kx,
     ky = B.keepY,
@@ -705,42 +705,55 @@ export function buildKeep(B: Board) {
     c?: RGB,
     o: SoupOpts = {},
   ) => S.box(w, h, d, x, y, z, c || mc(), Object.assign({ l: L_MASON }, o))
-  mas(TG, 10.6, 0.5, 6.0, 0, -0.2, -2.9, sdk)
-  for (let k = 0; k < 9; k++) mas(TG, 1.1, 0.16, 0.55, -4.4 + k * 1.1, 0.1, 0.25, mc())
-  const tower = (x: number, z: number, w: number, h: number, broken: boolean) => {
-    mas(TG, w + 0.34, 0.6, w + 0.34, x, 0.3, z, sdk)
-    mas(TG, w, h, w, x, h / 2, z, st, { jit: 0.03 })
-    for (let c = 0; c < 4; c++)
-      mas(TG, w + 0.04, 0.22, w + 0.04, x, 0.9 + (c * (h - 1.2)) / 3.2, z, mc())
-    mas(TG, w + 0.36, 0.3, w + 0.36, x, h + 0.12, z, sl)
-    for (const [dx, dz] of [
-      [-1, -1],
-      [0, -1],
-      [1, -1],
-      [-1, 0],
-      [1, 0],
-      [-1, 1],
-      [0, 1],
-      [1, 1],
-    ]) {
-      if (broken && rng() < 0.55) continue
-      mas(
-        TG,
-        0.42,
-        broken ? rng.range(0.2, 0.5) : 0.48,
-        0.42,
-        x + dx! * (w / 2 - 0.05),
-        h + 0.5,
-        z + dz! * (w / 2 - 0.05),
-      )
-    }
-    TG.box(0.14, 0.8, 0.1, x, h * 0.62, z + w / 2 + 0.01, COL.black, { jit: 0 })
-    TG.box(0.1, 0.8, 0.14, x + w / 2 + 0.01, h * 0.5, z, COL.black, { jit: 0 })
-    if (broken)
-      for (let k = 0; k < 3; k++)
-        TG.rock(rng.range(0.22, 0.4), x + rng.range(-1.2, 1.4), 0.15, z + rng.range(0.9, 1.6), mc())
+  return { B, rng, kx, ky, oz, TG, TT, st, sdk, sl, mc, mas }
+}
+
+type KeepKit = ReturnType<typeof keepKit>
+
+function buildRuinedTower(
+  keep: KeepKit,
+  x: number,
+  z: number,
+  w: number,
+  h: number,
+  broken: boolean,
+) {
+  const { rng, TG, st, sdk, sl, mc, mas } = keep
+  mas(TG, w + 0.34, 0.6, w + 0.34, x, 0.3, z, sdk)
+  mas(TG, w, h, w, x, h / 2, z, st, { jit: 0.03 })
+  for (let c = 0; c < 4; c++)
+    mas(TG, w + 0.04, 0.22, w + 0.04, x, 0.9 + (c * (h - 1.2)) / 3.2, z, mc())
+  mas(TG, w + 0.36, 0.3, w + 0.36, x, h + 0.12, z, sl)
+  for (const [dx, dz] of [
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+  ]) {
+    if (broken && rng() < 0.55) continue
+    mas(
+      TG,
+      0.42,
+      broken ? rng.range(0.2, 0.5) : 0.48,
+      0.42,
+      x + dx! * (w / 2 - 0.05),
+      h + 0.5,
+      z + dz! * (w / 2 - 0.05),
+    )
   }
-  tower(2.3, -0.75, 1.95, 3.9, true)
+  TG.box(0.14, 0.8, 0.1, x, h * 0.62, z + w / 2 + 0.01, COL.black, { jit: 0 })
+  TG.box(0.1, 0.8, 0.14, x + w / 2 + 0.01, h * 0.5, z, COL.black, { jit: 0 })
+  if (broken)
+    for (let k = 0; k < 3; k++)
+      TG.rock(rng.range(0.22, 0.4), x + rng.range(-1.2, 1.4), 0.15, z + rng.range(0.9, 1.6), mc())
+}
+
+function buildGateway(keep: KeepKit) {
+  const { TG, st, sl, mas } = keep
   mas(TG, 2.7, 1.25, 1.3, 0, 3.2, -0.75, st)
   for (let k = 0; k <= 8; k++) {
     const th = (PI * k) / 8
@@ -761,6 +774,10 @@ export function buildKeep(B: Board) {
   for (const by of [1.95, 2.4]) TG.box(2.0, 0.07, 0.07, 0, by, -0.3, COL.iron, { l: L_METAL })
   for (const bx of [-1.02, -0.34, 0.34, 1.02]) mas(TG, 0.42, 0.44, 0.42, bx, 4.05, -0.3)
   mas(TG, 2.9, 0.2, 1.5, 0, 3.9, -0.75, sl)
+}
+
+function buildCurtainWalls(keep: KeepKit) {
+  const { rng, TG, st, sl, mc, mas } = keep
   const run = (x0: number, dir: number, hs: number[]) =>
     hs.forEach((h, k) => {
       const x = x0 + dir * (k + 0.5) * 1.35
@@ -809,6 +826,10 @@ export function buildKeep(B: Board) {
       COL.woodD,
       { l: L_WOOD, n: 4 },
     )
+}
+
+function buildCourtyard(keep: KeepKit) {
+  const { B, rng, kx, ky, oz, TG } = keep
   PROP.barrel(TG, -3.6, 0.05, -2.2, 1.1, rng)
   PROP.barrel(TG, -3.1, 0.05, -2.6, 1, rng)
   PROP.crate(TG, -3.9, 0.05, -3.2, 0.55, rng, 0.4)
@@ -832,6 +853,10 @@ export function buildKeep(B: Board) {
     TG.cyl(0.09, 0.14, s * 1.32, 2.14, 0.34, COL.iron, { n: 6, l: L_METAL, rt: 1.4 })
     B.fires.push({ x: kx + s * 1.32, y: ky + 2.3, z: oz + 0.34, size: 0.42, type: 'sconce' })
   }
+}
+
+function buildBackTurret(keep: KeepKit) {
+  const { rng, TG, sdk, mas } = keep
   TG.cyl(1.5, 2.4, 2.4, 1.2, -4.2, sdk, { n: 8, l: L_MASON, rt: 0.92 })
   for (let k = 0; k < 8; k++) {
     const a = ((k + 0.5) / 8) * TAU,
@@ -851,9 +876,10 @@ export function buildKeep(B: Board) {
       },
     )
   }
-  const bx = -2.6,
-    bz = -0.95,
-    bh = 7.3
+}
+
+function buildBeaconTower(keep: KeepKit, bx: number, bz: number, bh: number) {
+  const { rng, TT, st, sdk, sl, mc, mas } = keep
   TT.cyl(1.9, 1.3, bx, 0.65, bz, sdk, { n: 8, l: L_MASON, rt: 0.84 })
   TT.cyl(1.52, bh, bx, bh / 2, bz, st, { n: 8, l: L_MASON, rt: 0.9, jit: 0.03 })
   for (let c = 0; c < 6; c++)
@@ -927,6 +953,22 @@ export function buildKeep(B: Board) {
     rng,
     sway: 0.45,
   })
+}
+
+export function buildKeep(B: Board) {
+  const keep = keepKit(B),
+    { kx, ky, oz, TG, TT, sdk, mc, mas } = keep
+  mas(TG, 10.6, 0.5, 6.0, 0, -0.2, -2.9, sdk)
+  for (let k = 0; k < 9; k++) mas(TG, 1.1, 0.16, 0.55, -4.4 + k * 1.1, 0.1, 0.25, mc())
+  buildRuinedTower(keep, 2.3, -0.75, 1.95, 3.9, true)
+  buildGateway(keep)
+  buildCurtainWalls(keep)
+  buildCourtyard(keep)
+  buildBackTurret(keep)
+  const bx = -2.6,
+    bz = -0.95,
+    bh = 7.3
+  buildBeaconTower(keep, bx, bz, bh)
   B.structs.push({
     soup: new Soup().merge(TG, { p: [kx, ky, oz], ao: [0, 0.9, 0.7] }),
     cx: kx,
@@ -1019,7 +1061,11 @@ export function buildCave(B: Board) {
   B.cave = { x: ox, y: y0!, z: zc, s: Math.max(0.6, (i0 - 5) * PATH_STEP) }
 }
 
-export function scatterProps(B: Board) {
+interface ScatterCtx extends DressCtx {
+  waterD: (x: number, z: number) => number
+}
+
+function scatterTools(B: Board): ScatterCtx {
   const rng = B.rng,
     placed: [number, number, number][] = [],
     H = B.heightAt
@@ -1082,7 +1128,6 @@ export function scatterProps(B: Board) {
     }
     return null
   }
-  const bio = B.bio
   const at = (x: number, z: number, build: (T: Soup) => void, r: number, T0?: Soup | null) => {
     if (Math.abs(x) > BH - 0.8 || Math.abs(z) > BH - 0.8) return
     const T = T0 || new Soup()
@@ -1090,6 +1135,10 @@ export function scatterProps(B: Board) {
     B.put(T, x, z, { ry: rng() * TAU })
     if (r) placed.push([x, z, r])
   }
+  return { B, rng, drop, find, beside, free, at, H, placed, slope, waterD }
+}
+
+function scatterLandmarks({ rng, drop }: ScatterCtx) {
   drop((T: Soup) => PROP.towerRuin(T, rng), 2.9, { far: 3.6 })
   drop((T: Soup) => PROP.well(T, rng), 1.3, { near: 5.5, far: 2.6 })
   drop((T: Soup) => PROP.statue(T), 1.2, { near: 6, far: 2.4 })
@@ -1098,38 +1147,42 @@ export function scatterProps(B: Board) {
     const len = rng.range(4, 7)
     drop((T: Soup) => PROP.wallRun(T, rng, len, rng.range(1.8, 3.2)), len * 0.5, { far: 1.6 })
   }
-  {
-    const g = find(3.2, { far: 3.4 })
-    if (g) {
-      const ry = rng() * TAU,
-        cs = Math.cos(ry),
-        sn = Math.sin(ry)
-      for (let r = 0; r < 3; r++)
-        for (let c = 0; c < 4; c++) {
-          if (rng() < 0.2) continue
-          const lx = (c - 1.5) * 1.15 + rng.range(-0.15, 0.15),
-            lz = (r - 1) * 1.5 + rng.range(-0.15, 0.15),
-            T = new Soup()
-          PROP.grave(T, rng)
-          B.put(T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, {
-            ry: ry + rng.range(-0.2, 0.2),
-          })
-        }
-      for (const [lx, lz, a, len] of [
-        [0, -2.5, 0, 4.6],
-        [-2.8, -0.2, HPI, 4.2],
-        [2.8, 0.5, HPI, 3],
-      ]) {
-        const T = new Soup()
-        PROP.fence(T, rng, len!)
-        B.put(T, g[0] + lx! * cs + lz! * sn, g[1] - lx! * sn + lz! * cs, { ry: ry + a! })
+}
+
+function scatterGraveyard({ B, rng, find, placed }: ScatterCtx) {
+  const g = find(3.2, { far: 3.4 })
+  if (g) {
+    const ry = rng() * TAU,
+      cs = Math.cos(ry),
+      sn = Math.sin(ry)
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 4; c++) {
+        if (rng() < 0.2) continue
+        const lx = (c - 1.5) * 1.15 + rng.range(-0.15, 0.15),
+          lz = (r - 1) * 1.5 + rng.range(-0.15, 0.15),
+          T = new Soup()
+        PROP.grave(T, rng)
+        B.put(T, g[0] + lx * cs + lz * sn, g[1] - lx * sn + lz * cs, {
+          ry: ry + rng.range(-0.2, 0.2),
+        })
       }
+    for (const [lx, lz, a, len] of [
+      [0, -2.5, 0, 4.6],
+      [-2.8, -0.2, HPI, 4.2],
+      [2.8, 0.5, HPI, 3],
+    ]) {
       const T = new Soup()
-      PROP.tree(T, rng, 3.6)
-      B.put(T, g[0] + 2.3 * cs - 2.0 * sn, g[1] - 2.3 * sn - 2.0 * cs, {})
-      placed.push([g[0], g[1], 3.2])
+      PROP.fence(T, rng, len!)
+      B.put(T, g[0] + lx! * cs + lz! * sn, g[1] - lx! * sn + lz! * cs, { ry: ry + a! })
     }
+    const T = new Soup()
+    PROP.tree(T, rng, 3.6)
+    B.put(T, g[0] + 2.3 * cs - 2.0 * sn, g[1] - 2.3 * sn - 2.0 * cs, {})
+    placed.push([g[0], g[1], 3.2])
   }
+}
+
+function scatterRoadside({ B, rng, drop, beside }: ScatterCtx) {
   for (let k = 0; k < 2; k++) {
     const p = beside(10, B.L - 8, 1.25, 1.1)
     if (p)
@@ -1169,6 +1222,9 @@ export function scatterProps(B: Board) {
     const p = beside(12, B.L * 0.6, 1.3, 0.6)
     if (p) drop((T: Soup) => PROP.gibbet(T), 0.6, { at: p, ry: -p[2] + HPI })
   }
+}
+
+function scatterPadClutter({ B, rng, placed }: ScatterCtx) {
   for (const pad of B.pads) {
     if (rng() < 0.35) continue
     const a = rng() * TAU,
@@ -1183,6 +1239,9 @@ export function scatterProps(B: Board) {
     B.put(T, x, z, { ry: rng() * TAU })
     placed.push([x, z, 0.8])
   }
+}
+
+function scatterRemains({ B, rng, drop, free }: ScatterCtx) {
   for (let k = 0; k < 6; k++) {
     const x = B.lay.cave.x + rng.range(1.8, 7),
       z = B.zc + rng.sign() * rng.range(1.9, 5)
@@ -1192,7 +1251,10 @@ export function scatterProps(B: Board) {
   for (let k = 0; k < 5; k++)
     drop((T: Soup) => PROP.bones(T, rng, rng.int(3, 5)), 0.45, { ao: null })
   for (let k = 0; k < 3; k++) drop((T: Soup) => PROP.cairn(T, rng), 0.5, {})
-  BIOME_DRESS[bio.key]!({ B, rng, drop, find, beside, free, at, H, placed, slope })
+}
+
+function scatterTrees({ B, rng, drop, H }: ScatterCtx) {
+  const bio = B.bio
   const trees: [Pt2 | [number, number, number, number], number][] = []
   for (const [kind, cnt, h0, h1] of bio.trees)
     for (let k = 0; k < cnt; k++) {
@@ -1220,6 +1282,10 @@ export function scatterProps(B: Board) {
     )
     B.put(T, p[0], p[1], { y, ao: null })
   }
+}
+
+function scatterStumpsAndRocks({ B, rng, drop }: ScatterCtx) {
+  const bio = B.bio
   for (let k = 0; k < bio.stumps; k++) drop((T: Soup) => PROP.stump(T, rng), 0.4, {})
   for (let k = 0; k < bio.rocks; k++) {
     const r = rng() < 0.2 ? rng.range(0.6, 1.25) : rng.range(0.16, 0.5)
@@ -1229,6 +1295,10 @@ export function scatterProps(B: Board) {
       ao: [0, r * 0.6, 0.6],
     })
   }
+}
+
+function scatterTufts({ B, rng, slope, waterD }: ScatterCtx) {
+  const bio = B.bio
   for (let k = 0; k < bio.tufts; k++) {
     const x = rng.range(-BH + 0.8, BH - 0.8),
       z = rng.range(-BH + 0.8, BH - 0.8)
@@ -1238,6 +1308,9 @@ export function scatterProps(B: Board) {
     PROP.tuft(T, rng)
     B.put(T, x, z, { ao: null, s: rng.range(0.8, 1.5) })
   }
+}
+
+function scatterPebbles({ B, rng }: ScatterCtx) {
   for (let k = 0; k < 60; k++) {
     const i = rng.int(16, B.n - 12),
       side = rng.sign(),
@@ -1250,4 +1323,19 @@ export function scatterProps(B: Board) {
     T.rock(r, 0, r * 0.3, 0, mixC(COL.roadD, COL.stone, rng()))
     B.put(T, x, z, { ao: null })
   }
+}
+
+export function scatterProps(B: Board) {
+  const ctx = scatterTools(B),
+    bio = B.bio
+  scatterLandmarks(ctx)
+  scatterGraveyard(ctx)
+  scatterRoadside(ctx)
+  scatterPadClutter(ctx)
+  scatterRemains(ctx)
+  BIOME_DRESS[bio.key]!(ctx)
+  scatterTrees(ctx)
+  scatterStumpsAndRocks(ctx)
+  scatterTufts(ctx)
+  scatterPebbles(ctx)
 }

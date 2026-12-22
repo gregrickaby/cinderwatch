@@ -986,21 +986,8 @@ export function removeFlame(f: Flame | null) {
   if (i >= 0) swapRemove(FX.flames, i)
 }
 
-export function updateFX(dt: number, t: number) {
-  const A = FX.add,
-    AL = FX.alpha,
-    SG = FX.segs,
-    groundAt = FX.groundAt
-  A.begin()
-  AL.begin()
-  SG.begin()
-  const rx = Math.cos(CAM.yaw),
-    rz = -Math.sin(CAM.yaw),
-    se = Math.sin(CAM.elev),
-    ce = Math.cos(CAM.elev),
-    ux = -se * Math.sin(CAM.yaw),
-    uy = ce,
-    uz = -se * Math.cos(CAM.yaw)
+function updateFlames(dt: number, t: number) {
+  const A = FX.add
   for (const f of FX.flames) {
     const on = f.on
     if (on <= 0.01) continue
@@ -1087,6 +1074,18 @@ export function updateFX(dt: number, t: number) {
       }
     }
   }
+}
+function updateParts(
+  dt: number,
+  t: number,
+  rx: number,
+  rz: number,
+  ux: number,
+  uy: number,
+  uz: number,
+) {
+  const A = FX.add,
+    groundAt = FX.groundAt
   const P = FX.parts
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]
@@ -1158,6 +1157,9 @@ export function updateFX(dt: number, t: number) {
         0,
       )
   }
+}
+function updateSmokes(dt: number) {
+  const AL = FX.alpha
   const Sm = FX.smokes
   for (let i = Sm.length - 1; i >= 0; i--) {
     const p = Sm[i]
@@ -1193,6 +1195,9 @@ export function updateFX(dt: number, t: number) {
       0,
     )
   }
+}
+function updateTimed(dt: number) {
+  const A = FX.add
   const Tm = FX.timed
   for (let i = Tm.length - 1; i >= 0; i--) {
     const s = Tm[i]
@@ -1221,6 +1226,9 @@ export function updateFX(dt: number, t: number) {
       s!.ground,
     )
   }
+}
+function updateBolts(dt: number) {
+  const SG = FX.segs
   const Bo = FX.bolts
   for (let i = Bo.length - 1; i >= 0; i--) {
     const b = Bo[i]
@@ -1290,6 +1298,23 @@ export function updateFX(dt: number, t: number) {
       )
     }
   }
+}
+export function updateFX(dt: number, t: number) {
+  FX.add.begin()
+  FX.alpha.begin()
+  FX.segs.begin()
+  const rx = Math.cos(CAM.yaw),
+    rz = -Math.sin(CAM.yaw),
+    se = Math.sin(CAM.elev),
+    ce = Math.cos(CAM.elev),
+    ux = -se * Math.sin(CAM.yaw),
+    uy = ce,
+    uz = -se * Math.cos(CAM.yaw)
+  updateFlames(dt, t)
+  updateParts(dt, t, rx, rz, ux, uy, uz)
+  updateSmokes(dt)
+  updateTimed(dt)
+  updateBolts(dt)
   FX.decals.update(dt)
   FX.shake = Math.max(0, FX.shake - dt * 2.6)
   const sh = FX.shake * FX.shake * FX.shakeK

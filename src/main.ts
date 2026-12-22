@@ -186,6 +186,95 @@ const _mm = new THREE.Matrix4(),
   _mv = new THREE.Vector3(),
   _ms = new THREE.Vector3(1, 1, 1),
   _torch: TorchCand[] = []
+function lavaSpray(f: NonNullable<Board['fallAt']>, dt: number) {
+  const ax = Math.abs(f.oz),
+    az = Math.abs(f.ox)
+  if (rnd() < dt * 9) {
+    const tau = rr(0.1, 1.1),
+      o = f.ext + f.v0 * tau,
+      sd = rr(-0.8, 0.8) * f.w
+    fxPart(
+      f.x + f.ox * o + ax * sd,
+      f.y - 4.5 * tau * tau,
+      f.z + f.oz * o + az * sd,
+      f.ox * rr(0.2, 1.2) + rr(-0.4, 0.4),
+      rr(0.2, 1.6),
+      f.oz * rr(0.2, 1.2) + rr(-0.4, 0.4),
+      rr(0.6, 1.3),
+      rr(0.045, 0.075),
+      rr(1.8, 3),
+      rr(0.6, 1.1),
+      0.12,
+      { grav: 2.5, drag: 0.4, wob: 1 },
+    )
+  }
+  if (rnd() < dt * 5) {
+    const tau = rr(0.5, 1.2),
+      o = f.ext + f.v0 * tau,
+      sd = rr(-0.7, 0.7) * f.w
+    fxSmoke(
+      f.x + f.ox * o + ax * sd,
+      f.y - 4.5 * tau * tau,
+      f.z + f.oz * o + az * sd,
+      f.ox * rr(0.1, 0.4),
+      rr(0.5, 1.3),
+      f.oz * rr(0.1, 0.4),
+      rr(1.6, 2.8),
+      rr(0.4, 0.7),
+      1.1,
+      0.16,
+      0.12,
+      0.11,
+      0.3,
+      { drag: 0.5, rise: 0.2 },
+    )
+  }
+}
+function waterSpray(f: NonNullable<Board['fallAt']>, dt: number) {
+  const ax = Math.abs(f.oz),
+    az = Math.abs(f.ox)
+  if (rnd() < dt * 16) {
+    const tau = rr(0.7, 1.25),
+      o = f.ext + f.v0 * tau,
+      d = 4.5 * tau * tau,
+      sd = rr(-0.8, 0.8) * f.w
+    fxSmoke(
+      f.x + f.ox * o + ax * sd,
+      f.y - d,
+      f.z + f.oz * o + az * sd,
+      f.ox * rr(0.1, 0.5),
+      rr(-1.6, -0.6),
+      f.oz * rr(0.1, 0.5),
+      rr(0.9, 1.7),
+      rr(0.3, 0.5),
+      0.8,
+      0.9,
+      1.15,
+      1.5,
+      0.14,
+      { drag: 0.5 },
+    )
+  }
+  if (rnd() < dt * 16) {
+    const tau = rr(0.05, 0.5),
+      o = f.ext + f.v0 * tau,
+      sd = rr(-0.9, 0.9) * f.w
+    fxPart(
+      f.x + f.ox * o + ax * sd,
+      f.y - 4.5 * tau * tau,
+      f.z + f.oz * o + az * sd,
+      f.ox * rr(0.8, 1.6) + rr(-0.3, 0.3),
+      rr(-1, 0.6) - 9 * tau,
+      f.oz * rr(0.8, 1.6) + rr(-0.3, 0.3),
+      rr(0.5, 0.9),
+      rr(0.04, 0.065),
+      0.3,
+      0.42,
+      0.62,
+      { grav: 9, drag: 0.2 },
+    )
+  }
+}
 function step(rdt: number) {
   G.slowmo = Math.max(0, G.slowmo - rdt)
   const dt = rdt * (G.slowmo > 0 ? lerp(1, 0.32, sat(G.slowmo / 0.35)) : 1)
@@ -225,97 +314,8 @@ function step(rdt: number) {
     }
   }
   const spray = B.bio.spray
-  if (live && B.fallAt && spray === 'lava') {
-    const f = B.fallAt,
-      ax = Math.abs(f.oz),
-      az = Math.abs(f.ox)
-    if (rnd() < dt * 9) {
-      const tau = rr(0.1, 1.1),
-        o = f.ext + f.v0 * tau,
-        sd = rr(-0.8, 0.8) * f.w
-      fxPart(
-        f.x + f.ox * o + ax * sd,
-        f.y - 4.5 * tau * tau,
-        f.z + f.oz * o + az * sd,
-        f.ox * rr(0.2, 1.2) + rr(-0.4, 0.4),
-        rr(0.2, 1.6),
-        f.oz * rr(0.2, 1.2) + rr(-0.4, 0.4),
-        rr(0.6, 1.3),
-        rr(0.045, 0.075),
-        rr(1.8, 3),
-        rr(0.6, 1.1),
-        0.12,
-        { grav: 2.5, drag: 0.4, wob: 1 },
-      )
-    }
-    if (rnd() < dt * 5) {
-      const tau = rr(0.5, 1.2),
-        o = f.ext + f.v0 * tau,
-        sd = rr(-0.7, 0.7) * f.w
-      fxSmoke(
-        f.x + f.ox * o + ax * sd,
-        f.y - 4.5 * tau * tau,
-        f.z + f.oz * o + az * sd,
-        f.ox * rr(0.1, 0.4),
-        rr(0.5, 1.3),
-        f.oz * rr(0.1, 0.4),
-        rr(1.6, 2.8),
-        rr(0.4, 0.7),
-        1.1,
-        0.16,
-        0.12,
-        0.11,
-        0.3,
-        { drag: 0.5, rise: 0.2 },
-      )
-    }
-  }
-  if (live && B.fallAt && spray === 'water') {
-    const f = B.fallAt,
-      ax = Math.abs(f.oz),
-      az = Math.abs(f.ox)
-    if (rnd() < dt * 16) {
-      const tau = rr(0.7, 1.25),
-        o = f.ext + f.v0 * tau,
-        d = 4.5 * tau * tau,
-        sd = rr(-0.8, 0.8) * f.w
-      fxSmoke(
-        f.x + f.ox * o + ax * sd,
-        f.y - d,
-        f.z + f.oz * o + az * sd,
-        f.ox * rr(0.1, 0.5),
-        rr(-1.6, -0.6),
-        f.oz * rr(0.1, 0.5),
-        rr(0.9, 1.7),
-        rr(0.3, 0.5),
-        0.8,
-        0.9,
-        1.15,
-        1.5,
-        0.14,
-        { drag: 0.5 },
-      )
-    }
-    if (rnd() < dt * 16) {
-      const tau = rr(0.05, 0.5),
-        o = f.ext + f.v0 * tau,
-        sd = rr(-0.9, 0.9) * f.w
-      fxPart(
-        f.x + f.ox * o + ax * sd,
-        f.y - 4.5 * tau * tau,
-        f.z + f.oz * o + az * sd,
-        f.ox * rr(0.8, 1.6) + rr(-0.3, 0.3),
-        rr(-1, 0.6) - 9 * tau,
-        f.oz * rr(0.8, 1.6) + rr(-0.3, 0.3),
-        rr(0.5, 0.9),
-        rr(0.04, 0.065),
-        0.3,
-        0.42,
-        0.62,
-        { grav: 9, drag: 0.2 },
-      )
-    }
-  }
+  if (live && B.fallAt && spray === 'lava') lavaSpray(B.fallAt, dt)
+  if (live && B.fallAt && spray === 'water') waterSpray(B.fallAt, dt)
   updateDebris(dt, FX.groundAt, (d) => {
     UI.coinFrom(d.p.x, d.p.y, d.p.z, d.value || 0)
     fxTimed(5, d.p.x, d.p.y, d.p.z, 0.5, 0.5, 2.4, 1.8, 0.6, 0.8, 0.12)
