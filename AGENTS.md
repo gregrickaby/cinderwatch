@@ -16,7 +16,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 ## Checks
 
 - Fast: `npm run check` runs the typecheck, oxlint, `npm test` and the oxfmt check; lefthook runs it before each push. `npm run format` fixes formatting. `npm test` runs Vitest, with 95% coverage required on the logic files, and the Worker's and release script's tests.
-- Browser: `npm run qa [name ...]` runs the ten `tools/check-*.ts` checks (or the named ones) against one Vite dev server and prints `ok` or one line per failure. Each check also runs alone and prints `ok` or what failed. The checks and `balance.ts` start their own server, so they need no build and no `npm run dev`. Only `tools/check-dist.ts` needs a build.
+- Browser: `npm run qa [name ...]` runs the ten `tools/check-*.ts` checks (or the named ones) against one Vite dev server and prints `ok` or one line per failure. Each check also runs alone and prints `ok` or what failed. The checks and `balance.ts` start their own server, so they need no build and no `npm run dev`. Only `tools/check-dist.ts` needs a build. CI doesn't run `npm run qa`, so a change to the game or its tools passes it locally before a push.
 - Regression gate, for a change that should not alter gameplay: `V=1 B=1 node tools/balance.ts 1-8 40` must match `docs/balance/pre-vite-1-8.txt` byte for byte. Runs are deterministic.
 - Frame compare, for a change that should not alter the look: `node tools/compare-frames.ts` draws 38 scenes and must print `ok` against `origin/main`.
 - Balance: `V=1 B=1 node tools/balance.ts <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.ts docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
@@ -45,6 +45,6 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 
 ## Commits
 
-- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Greg reviews and merges. A merge that changes the game deploys to Pages.
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. `claude[bot]` reviews and approves. The agent that opened the PR then turns on auto-merge (`gh pr merge --auto --merge`), but only once `claude[bot]` has approved the latest commit and each finding is fixed or answered. A green `claude-review` check is not an approval. Turn auto-merge off before another push. Greg merges two kinds of PR: `/release` version PRs, and PRs that edit `claude-code-review.yml`, which get no review. A merge that changes the game deploys to Pages.
 - Plain conventional commits, no trailers. `dist/` is never committed.
 - Release notes cover every player-facing change since the previous release, which can be older than the previous tag (`v1.0.1` has no release). `node tools/release.ts status` lists the commits. Account for each player-facing one of any type, not just the latest PR.

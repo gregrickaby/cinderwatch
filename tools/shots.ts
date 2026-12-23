@@ -1,4 +1,4 @@
-// Screenshots for the README: battle, the four lands, the game over screen and the leaderboard, written to media/.
+// Screenshots for the README: battle, the four lands, the game over screen, the leaderboard and the shared-link preview, written to media/.
 // The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API. Input is real pointer and key events.
 // Usage: node tools/shots.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. URL=<address> uses a page that is already served.
@@ -295,6 +295,13 @@ async function leaderboard(file: string) {
     fails.push(...(await leaderboard(lb)))
     if (!fails.length) {
       jpg([one.file], path.join(MEDIA, 'screenshot.jpg'))
+      jpg([one.file], path.join(MEDIA, 'link-preview.jpg'), [
+        '-resize',
+        '1200x',
+        '-crop',
+        '1200x630+0+0',
+        '+repage',
+      ])
       jpg(quads, path.join(MEDIA, 'biomes.jpg'))
       jpg([go], path.join(MEDIA, 'game-over.jpg'))
       jpg([lb], path.join(MEDIA, 'leaderboard.jpg'))
