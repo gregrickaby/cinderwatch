@@ -1265,6 +1265,7 @@ export interface GameState {
   slowmo: number
   bossDown: boolean
   queue: WaveEntry[]
+  next: WaveEntry[] | null
   waveT: number
   nextIn: number
   spawning: boolean
@@ -1413,6 +1414,8 @@ export interface UiMenu {
   psel: number | null
   sellArm: boolean
   pview?: number | null
+  /** HUD px the wave preview added under the HUD bar when the menu was first placed. */
+  extra?: number
 }
 
 export interface UiPtr {

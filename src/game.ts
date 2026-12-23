@@ -13,9 +13,10 @@ import {
   ROSTER,
   WPL,
   bossType,
-  buildWave,
   endWave,
   progressLabel,
+  queueNextWave,
+  takeWave,
   waveLabel,
   waveMenu,
 } from './waves'
@@ -119,7 +120,7 @@ export function takeStart() {
 
 function startWave() {
   G.k = (G.k % WPL) + 1
-  G.queue = buildWave(G.k, G.level)
+  G.queue = takeWave()
   waveStarted(SCORE, G.k === 1, UI.playerActive())
   saveBest()
   G.waveT = 0
@@ -172,6 +173,7 @@ export function updateWaves(dt: number) {
       } else {
         G.spawning = false
         endWave()
+        if (!G.bossWave) queueNextWave()
         G.nextIn = G.bossWave ? -1 : 6.5
         G.clearT = 0
       }
@@ -351,6 +353,7 @@ export function aiThink(dt: number) {
 
 export function setPhase(p: Phase) {
   G.phase = p
+  if (p !== 'play') G.next = null
   if (p !== 'defeat') cancelOver()
   G.phaseT = 0
   if (p === 'clear') {
@@ -520,6 +523,7 @@ export function beginBattle(first: boolean) {
   G.bossWave = false
   G.nextIn = first ? 0.9 : 1.6
   G.queue = []
+  G.next = null
   AI.think = 0.15
   AI.wait = 0
   const n = 4 + Math.min(3, G.level)

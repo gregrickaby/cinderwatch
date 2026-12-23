@@ -281,3 +281,74 @@ describe('endWave', () => {
     expect(c.G.gold).toBe(100 + 24 + 27 + 20)
   })
 })
+
+const entries = (...types: string[]) => types.map((type, t) => ({ type, t }))
+
+describe('wavePreview', () => {
+  it('puts bosses first, then the largest count', () => {
+    expect(c.wavePreview(entries('skel', 'rat', 'rat', 'giant'))).toEqual([
+      { type: 'giant', count: 1, boss: true },
+      { type: 'rat', count: 2, boss: false },
+      { type: 'skel', count: 1, boss: false },
+    ])
+  })
+
+  it('keeps first-spawn order on ties', () => {
+    const got = c.wavePreview(entries('wolf', 'bat', 'skel', 'bat', 'wolf', 'skel'))
+    expect(got.map((p) => p.type)).toEqual(['wolf', 'bat', 'skel'])
+  })
+
+  it('is empty for an empty queue', () => {
+    expect(c.wavePreview([])).toEqual([])
+  })
+})
+
+describe('takeWave', () => {
+  it('builds wave G.k when nothing is stored', async () => {
+    c.G.k = 1
+    const got = c.takeWave()
+    const c2 = await load()
+    expect(got).toEqual(c2.buildWave(1, 0))
+    expect(c2.G.next).toBeNull()
+  })
+
+  it('returns the stored queue once', () => {
+    const stored = entries('rat')
+    c.G.next = stored
+    expect(c.takeWave()).toBe(stored)
+    expect(c.G.next).toBeNull()
+  })
+})
+
+describe('fitPreview', () => {
+  const measure = (str: string) => str.length * 6
+  const group = (type: string, count: number, boss = false) => ({ type, count, boss })
+  // A count of one digit is 13 + 2 + 12 = 27 wide, "+2" is 12, the gap 6 and the padding 5 a side.
+  const three = [group('rat', 3), group('skel', 2), group('bat', 1)]
+
+  it('shows every group when they fit', () => {
+    const got = c.fitPreview(three, measure, 103)
+    expect(got.cells.map((q) => [q.type, q.label])).toEqual([
+      ['rat', '×3'],
+      ['skel', '×2'],
+      ['bat', '×1'],
+    ])
+    expect(got).toMatchObject({ more: '', w: 103 })
+  })
+
+  it('shows the largest that fit and the number of other types', () => {
+    const got = c.fitPreview(three, measure, 102)
+    expect(got.cells.map((q) => q.type)).toEqual(['rat', 'skel'])
+    expect(got).toMatchObject({ more: '+1', w: 88 })
+  })
+
+  it('keeps one group, however short the space', () => {
+    expect(c.fitPreview([group('rat', 3)], measure, 10)).toMatchObject({ more: '', w: 37 })
+  })
+
+  it('keeps the boss, first, when space is short', () => {
+    const got = c.fitPreview([group('giant', 1, true), ...three], measure, 70)
+    expect(got.cells.map((q) => [q.type, q.label, q.w])).toEqual([['giant', 'BOSS', 43]])
+    expect(got.more).toBe('+3')
+  })
+})

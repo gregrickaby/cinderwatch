@@ -1,3 +1,4 @@
+import { MONSTER_ICONS, MONSTER_PAL } from './monster-icons'
 import type { PxEntry, PxGlyph, PxOpts, PxRecorder } from './types'
 
 export const REC: { on: PxRecorder | null } = { on: null }
@@ -252,6 +253,7 @@ export function text(
 }
 
 const PAL: Record<string, string> = {
+  ...MONSTER_PAL,
   G: '#e8b04a',
   g: '#a8742a',
   Y: '#ffe2a0',
@@ -271,6 +273,7 @@ const PAL: Record<string, string> = {
 }
 
 const ICONS: Record<string, string[]> = {
+  ...MONSTER_ICONS,
   coin: [
     '..oooo..',
     '.oYYGGo.',
