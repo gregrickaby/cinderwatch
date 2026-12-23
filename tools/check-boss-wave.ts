@@ -136,7 +136,8 @@ if (boss) {
 const CASES: [string, string][] = [
   ['AI commands', killed(false)],
   ['player commands', killed(true)],
-  ['reinforcements', REINFORCE],
+  ['reinforcements, AI commands', 'c.UI.setManual(false);' + REINFORCE],
+  ['reinforcements, player commands', 'c.UI.setManual(true);' + REINFORCE],
   ['boss leaks', LEAK],
   ['boss not out', NOT_YET],
   ['40 s limit', LIMIT],
