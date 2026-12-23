@@ -496,8 +496,10 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   }
 
   setFoot()
-  if (foot.entry) pick(entryPlan)
-  else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
+  if (foot.entry) {
+    if (shortWide()) drawEntryWide()
+    else pick(entryPlan)
+  } else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
   rects.push(backdrop)
   return rects
 }
@@ -601,15 +603,22 @@ function heading(str: string, y: number, sc: number, col: string, sh: string) {
   T(str, view.cx, y, fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
 }
 
-/** Draws the loosest tier of a start or cleared screen that fits the height `ah`. */
-function drawColumn(build: (tier: number) => Column, ah: number) {
+/** Draws the loosest tier of a start, cleared or initials column that leaves `spare` of the height `ah`. */
+function drawColumn(build: (tier: number) => Column, ah: number, spare = 40) {
   let plan = build(0)
-  for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
+  for (let t = 1; t <= 2 && plan.total > ah - spare; t++) plan = build(t)
   let y = Math.round(view.top0 + Math.max(6, (ah - plan.total) * 0.45))
   for (const [hh, gap, f] of plan.parts) {
     f(y)
     y += hh + gap
   }
+}
+
+/** A window too short to stack a screen, which takes two columns. */
+function shortWide() {
+  const { aw, top0, bot } = view,
+    ah = bot - top0
+  return aw > ah * 1.25 && ah < 480
 }
 
 function startButton(x: number, y: number, w: number, sbh: number, psc2: number) {
@@ -705,9 +714,9 @@ function startRow(
 }
 
 function drawStart() {
-  const { h, bot, top0, aw, phone, minU, amber, tx } = view,
+  const { h, bot, top0, phone, minU, amber, tx } = view,
     ah = bot - top0,
-    land = aw > ah * 1.25 && ah < 480,
+    land = shortWide(),
     sbh = Math.max(phone ? 48 : 40, minU),
     psc2 = phone || land ? 3 : 2,
     rows = [
@@ -887,9 +896,9 @@ function titleFlames(
 }
 
 function drawCleared(d: ClearedInfo) {
-  const { bot, top0, aw, phone, minU } = view,
+  const { bot, top0, phone, minU } = view,
     ah = bot - top0,
-    land = aw > ah * 1.25 && ah < 480,
+    land = shortWide(),
     sbh = Math.max(phone ? 48 : 40, minU),
     psc2 = phone || land ? 3 : 2,
     stats = [
@@ -1081,6 +1090,10 @@ function gameOver(y: number, sc: number) {
   heading('GAME OVER', y, sc, view.ember, EMBER_D)
 }
 
+/** The height of `lettersBlock` for the same sizes and gaps. */
+const lettersHeight = (ls: number, cs: number, gUL: number, gLU: number, gUD: number) =>
+  10 * cs + gUL + 7 * ls + gLU + 6 + gUD
+
 function lettersBlock(
   y: number,
   sp: number,
@@ -1089,8 +1102,9 @@ function lettersBlock(
   gUL: number,
   gLU: number,
   gUD: number,
+  mid = view.cx,
 ) {
-  const { h, cx, minU, amber, tx, colr } = view
+  const { h, minU, amber, tx, colr } = view
 
   const ch = 5 * cs,
     yL = y + ch + gUL,
@@ -1098,7 +1112,7 @@ function lettersBlock(
     yD = yUn + 6 + gUD,
     zw = sp - 8
   for (let i = 0; i < NAME_LENGTH; i++) {
-    const lx = cx + (i - 1) * sp,
+    const lx = mid + (i - 1) * sp,
       sel = i === initials.cursor,
       zx = lx - zw / 2,
       upTop = Math.min(y - 6, yL - 1 - Math.max(minU, ch + gUL + 5)),
@@ -1193,10 +1207,29 @@ function drawTable(
   }
 }
 
+/** SAVE and SKIP, or SHARE and CANCEL in the share picker. */
+function formButtons(x1: number, y1: number, x2: number, y2: number, w: number, hh: number) {
+  const { sharing, psc } = foot
+  if (sharing) {
+    button('lb-save', x1, y1, w, hh, 'SHARE', psc, 'primary', confirmShare)
+    button('lb-skip', x2, y2, w, hh, 'CANCEL', psc, 'quiet', cancelShare)
+  } else {
+    button('lb-save', x1, y1, w, hh, 'SAVE', psc, 'primary', () => void save())
+    button('lb-skip', x2, y2, w, hh, 'SKIP', psc, 'quiet', skip)
+  }
+}
+
+const formHead = () => (foot.sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!')
+
+const keysHint = () =>
+  foot.sharing
+    ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
+    : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP'
+
 /** The game over screen with the initials form, for a top ten score or a share. */
 function entryPlan(t: number): Plan {
   const { h, top0, cx, aw, left, phone, colr, amber, dim, tx, ember } = view,
-    { sharing, wave, bh, psc } = foot
+    { sharing, wave, bh } = foot
   const g = t ? 0.55 : 1,
     G = (n: number) => Math.round(n * g),
     ops: (() => void)[] = []
@@ -1221,7 +1254,7 @@ function entryPlan(t: number): Plan {
   put(7 * wv, G(phone ? 20 : 23), (yy) =>
     T(wavesText(wave).toUpperCase(), cx, yy, wv, amber, { align: 'c' }),
   )
-  const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
+  const head = formHead(),
     headCol = sharing ? tx : colr.ok!
   put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
     phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
@@ -1229,10 +1262,9 @@ function entryPlan(t: number): Plan {
   if (!phone && !sharing)
     put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
   let block = { end: 0, yD: 0 }
-  const hgt =
-    5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
-  put(hgt, G(phone ? 37 : 23), (yy) => {
-    block = lettersBlock(yy, sp, ls, cs, phone ? 25 : 13, phone ? 6 : 10, phone ? 26 : 10)
+  const gaps: [number, number, number] = phone ? [25, 6, 26] : [13, 10, 10]
+  put(lettersHeight(ls, cs, ...gaps), G(phone ? 37 : 23), (yy) => {
+    block = lettersBlock(yy, sp, ls, cs, ...gaps)
     const m = msg || (sending ? 'Saving' : '')
     if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
   })
@@ -1240,27 +1272,9 @@ function entryPlan(t: number): Plan {
   put(bh, G(24), (yy) => {
     const x1 = phone ? Math.round(left + 16) : cx - 150,
       x2 = phone ? Math.round(left + 24 + sw) : cx + 10
-    if (sharing) {
-      button('lb-save', x1, yy, sw, bh, 'SHARE', psc, 'primary', confirmShare)
-      button('lb-skip', x2, yy, sw, bh, 'CANCEL', psc, 'quiet', cancelShare)
-    } else {
-      button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
-      button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
-    }
+    formButtons(x1, yy, x2, yy, sw, bh)
   })
-  if (!h.touch && !phone)
-    put(14, 0, (yy) =>
-      T(
-        sharing
-          ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
-          : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP',
-        cx,
-        yy,
-        2,
-        dim,
-        { align: 'c' },
-      ),
-    )
+  if (!h.touch && !phone) put(14, 0, (yy) => T(keysHint(), cx, yy, 2, dim, { align: 'c' }))
   return {
     end: y,
     ok: y <= foot.bottomTop,
@@ -1269,6 +1283,100 @@ function entryPlan(t: number): Plan {
       playRow()
     },
   }
+}
+
+// The two-column form's letter size, chevron size and gaps, as `lettersBlock` takes them.
+const WIDE_LETTERS = [8, 4, 13, 10, 10] as const
+const WIDE_LETTERS_H = lettersHeight(...WIDE_LETTERS)
+
+/** `str` on one line where it fits at scale 2, else broken at the space nearest the middle. */
+function wrap(str: string, w: number) {
+  if (mw(str, 2) <= w) return [str]
+  const off = (i: number) => Math.abs(i - str.length / 2)
+  let at = -1
+  for (let i = str.indexOf(' '); i >= 0; i = str.indexOf(' ', i + 1))
+    if (at < 0 || off(i) < off(at)) at = i
+  return at < 0 ? [str] : [str.slice(0, at), str.slice(at + 1)]
+}
+
+/** The line under the two-column letters: an error, a share message or the save in progress. */
+function formNote(y: number, mid: number, w: number) {
+  const { colr, dim } = view,
+    note = shareMsgNow()
+  const [str, col] = msg
+    ? [msg, colr.red!]
+    : note
+      ? [note, note === 'LINK COPIED' ? colr.ok! : colr.red!]
+      : [sending ? 'Saving' : '', dim]
+  if (!str) return
+  wrap(str.toUpperCase(), w).forEach((l, i) =>
+    T(l, mid, y + i * 16, fit(l, 2, w), col, { align: 'c' }),
+  )
+}
+
+/**
+ * The text and letters of the two-column initials form. Tier 0 has every line, tier 1 drops the
+ * second heading and the key hint, and tier 2 also drops the result and the waves.
+ */
+function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number) => void): Column {
+  const { h, colr, amber, dim, tx, ember } = view,
+    { sharing, wave } = foot,
+    full = tier === 0,
+    parts: Column['parts'] = []
+  const line = (str: string, sc: number, gap: number, col: string, shadow?: string) => {
+    const s = fit(str, sc, w)
+    parts.push([7 * s, gap, (y) => T(str, mid, y, s, col, { align: 'c', shadow })])
+  }
+  line('GAME OVER', 6, tier < 2 ? 12 : 18, ember, EMBER_D)
+  if (tier < 2) {
+    line(result, 2, 8, dim)
+    line(wavesText(wave).toUpperCase(), 4, 14, amber)
+  }
+  // A narrow column breaks the heading in two and keeps it at scale 2.
+  const head = wrap(formHead(), w),
+    headSc = head.length > 1 ? 2 : 3,
+    enter = 'ENTER YOUR INITIALS'
+  head.forEach((l, i) => {
+    const gap = i < head.length - 1 ? 4 : full ? 10 : 18
+    line(l, headSc, gap, sharing ? tx : colr.ok!)
+  })
+  if (full && !sharing && mw(enter, 2) <= w) line(enter, 2, 16, dim)
+  parts.push([
+    WIDE_LETTERS_H,
+    6,
+    (y) => {
+      onLetters(y)
+      lettersBlock(y, Math.min(90, Math.floor(w / 3)), ...WIDE_LETTERS, mid)
+    },
+  ])
+  // Room for the longest message, so that showing one moves nothing.
+  const noteH = mw('TOO MANY TRIES. WAIT A MINUTE.', 2) <= w ? 14 : 30,
+    hint = full && !h.touch && mw(keysHint(), 2) <= w
+  parts.push([noteH, hint ? 12 : 0, (y) => formNote(y, mid, w)])
+  if (hint) line(keysHint(), 2, 0, dim)
+  return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+}
+
+/** The initials form on a short, wide window: letters on the left, buttons on the right. */
+function drawEntryWide() {
+  const { top0, bot, cx, aw, minU } = view,
+    { bh } = foot,
+    // the buttons narrow where three letter targets would not fit beside them
+    bw = Math.min(200, aw - 60 - 3 * (Math.max(44, minU) + 8)),
+    LW = aw - 32 - bw - 28,
+    gl = Math.round(cx - (aw - 32) / 2),
+    rx = gl + LW + 28
+  let lettersY = 0
+  const column = (tier: number) => entryColumn(tier, gl + LW / 2, LW, (y) => (lettersY = y))
+  drawColumn(column, bot - top0, 6)
+  // PLAY AGAIN sits further from SKIP than SKIP from SAVE.
+  const skipY = bh + 12,
+    playY = skipY + bh + 24,
+    mid = lettersY + WIDE_LETTERS_H / 2,
+    y = Math.round(Math.max(top0 + 8, Math.min(bot - 8 - playY - bh, mid - (playY + bh) / 2)))
+  foot.psc = fit('PLAY AGAIN', 3, bw - 12)
+  formButtons(rx, y, rx, y + skipY, bw, bh)
+  button('lb-play', rx, y + playY, bw, bh, 'PLAY AGAIN', foot.psc, 'normal', restart)
 }
 
 /** The table, under GAME OVER when a run just ended. */

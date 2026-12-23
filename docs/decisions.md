@@ -81,3 +81,4 @@
 - 2026-12-23 [USER] Boss kill stops the cave (issue #46): "The level shouldn't keep spawning after the final boss is killed". Monsters already on the road: "whatever is already on the road is fine, just no more spawning out of the cave".
 - 2026-12-23 [USER] Summoners still on the road when the boss dies: "Yes, leave them (Recommended)". They may keep making monsters.
 - 2026-12-23 Leaked bosses, approved with the issue #46 ticket: a boss that reaches the beacon wasn't killed, so its escorts still come.
+- 2026-12-23 Sideways initials layout, approved with the issue #41 ticket: on a short, wide window, the letters go on the left and the buttons on the right, as on the cleared screen. PLAY AGAIN stays visible.
