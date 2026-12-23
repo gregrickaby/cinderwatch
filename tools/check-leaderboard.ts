@@ -62,6 +62,7 @@ interface Api {
   rect: (rid: string) => Promise<Rect | null>
   key: (key: string) => Promise<void>
   dpr: number
+  size: (w: number, h: number) => Promise<void>
   tapAt: (dx: number, dy: number) => Promise<void>
   tap: (rid: string) => Promise<void>
   shot: (name: string) => Promise<void>
@@ -101,7 +102,7 @@ const KEYS: Record<string, number> = {
 }
 
 async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
-  const touch = w < 600,
+  const touch = w < 600 || h < 500,
     dpr = touch ? 3 : 1
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
@@ -172,6 +173,21 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
         await api.tick(1)
       },
       dpr,
+      // turns the emulated screen and waits for the canvas to follow
+      size: async (w2: number, h2: number) => {
+        await send('Emulation.setDeviceMetricsOverride', {
+          width: w2,
+          height: h2,
+          deviceScaleFactor: dpr,
+          mobile: touch,
+        })
+        for (let i = 0; i < 40; i++) {
+          await sleep(100)
+          await api.tick(1)
+          if (await ev(`__cw.R.dw === ${w2 * dpr} && __cw.R.dh === ${h2 * dpr}`)) return
+        }
+        throw new Error('the canvas did not resize to ' + w2 + 'x' + h2)
+      },
       tapAt: async (dx: number, dy: number) => {
         const x = Math.round(dx / dpr),
           y = Math.round(dy / dpr)
@@ -276,6 +292,28 @@ async function overScreenChecks(a: Api) {
         if (hit(r.hits[i]!, r.hits[j]!)) f.push(r.hits[i]!.id + ' overlaps ' + r.hits[j]!.id)
   }
   return f
+}
+
+// Initials entry: every hit rect is on screen, at least 44 CSS px each way, and overlaps no other.
+async function entryLayout(a: Api, when: string) {
+  const r = (await a.ev(`(() => ({
+    W: __cw.R.dw, H: __cw.R.dh, touch: __cw.UI.touch,
+    rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
+  }))()`)) as { W: number; H: number; touch: boolean; rects: (Rect & { id: string })[] }
+  const f: string[] = [],
+    ids = r.rects.map((q) => q.id),
+    min = 44 * a.dpr
+  if (!r.touch) f.push('touch emulation did not set U.touch')
+  for (const id of ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i)))
+    if (!ids.includes(id)) f.push(id + ' missing')
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) if (!ids.includes(id)) f.push(id + ' missing')
+  r.rects.forEach((q, i) => {
+    if (q.x < 0 || q.y < 0 || q.x + q.w > r.W || q.y + q.h > r.H) f.push(q.id + ' is off screen')
+    if (q.w < min - 1 || q.h < min - 1)
+      f.push(q.id + ' hit rect is ' + q.w + 'x' + q.h + ', under 44 CSS px')
+    for (const o of r.rects.slice(0, i)) if (hit(q, o)) f.push(q.id + ' overlaps ' + o.id)
+  })
+  return f.map((x) => x + when)
 }
 
 // Ends the run with `cleared` waves counted toward the score.
@@ -408,6 +446,89 @@ const stored = async (a: Api) =>
         if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('Play again did not restart the run')
         if ((await a.state()).mode !== 'none') f.push('the screen stayed open after Play again')
         return f
+      }),
+    )
+
+  // Phone held sideways: the initials entry, without and with a message under the letters.
+  for (const [w, h] of [
+    [844, 390],
+    [667, 375],
+  ] as [number, number][])
+    add(
+      'sideways entry ' + w + 'x' + h,
+      await run('desk=1&k=1', w, h, async (a) => {
+        await defeat(a, true)
+        await a.tick(100)
+        if ((await a.state()).mode !== 'entry') return ['entry did not open']
+        const f = await entryLayout(a, '')
+        await a.shot('over-entry-' + w + 'x' + h)
+        for (let i = 0; i < 3; i++) {
+          for (let k = 0; k < 10; k++) await a.key('ArrowUp')
+          if (i < 2) await a.key('ArrowRight')
+        }
+        await a.key('Enter')
+        const s = await a.state()
+        if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+        f.push(...(await entryLayout(a, ' with a message')))
+        await a.shot('over-entry-msg-' + w + 'x' + h)
+        return f
+      }),
+    )
+
+  add(
+    'rotation during entry',
+    await run('desk=1&k=1', 390, 844, async (a) => {
+      await defeat(a, true)
+      await a.tick(100)
+      if ((await a.state()).mode !== 'entry') return ['entry did not open']
+      await a.tap('lb-up0')
+      await a.tap('lb-letter1')
+      await a.tap('lb-up1')
+      await a.tap('lb-up1')
+      const f = await entryLayout(a, ' before turning')
+      for (const [w, h, when] of [
+        [844, 390, ' turned sideways'],
+        [390, 844, ' turned back'],
+      ] as [number, number, string][]) {
+        await a.size(w, h)
+        const s = await a.state()
+        if (s.mode !== 'entry' || s.name !== 'BCA' || s.cursor !== 1)
+          f.push('entry was ' + JSON.stringify([s.mode, s.name, s.cursor]) + when)
+        f.push(...(await entryLayout(a, when)))
+      }
+      return f
+    }),
+  )
+
+  // Phone held sideways: a tap on each button does its own job and no other.
+  for (const [id, posted, mode, phase] of [
+    ['lb-save', 1, 'board', 'defeat'],
+    ['lb-skip', 0, 'board', 'defeat'],
+    ['lb-play', 0, 'none', 'crumble'],
+  ] as [string, number, string, string][])
+    add(
+      'sideways tap ' + id,
+      await run('desk=1&k=1', 844, 390, async (a) => {
+        await defeat(a, true)
+        await a.tick(100)
+        if ((await a.state()).mode !== 'entry') return ['entry did not open']
+        await a.tap(id)
+        await sleep(300)
+        await a.tick(2)
+        const got = [
+          await a.ev('__posts.length'),
+          (await a.state()).mode,
+          await a.ev('__cw.G.phase'),
+        ]
+        const want = [posted, mode, phase]
+        return JSON.stringify(got) === JSON.stringify(want)
+          ? []
+          : [
+              'the tap gave [posts, mode, phase] ' +
+                JSON.stringify(got) +
+                ', wanted ' +
+                JSON.stringify(want),
+            ]
       }),
     )
 
