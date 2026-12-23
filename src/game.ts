@@ -183,7 +183,7 @@ export function updateWaves(dt: number) {
     }
   } else if (G.bossWave) {
     G.clearT += dt
-    if (!G.mons.some((m) => !m.dead) || G.clearT > 40) {
+    if (G.lives > 0 && (!G.mons.some((m) => !m.dead) || G.clearT > 40)) {
       setPhase('clear')
     }
   } else {
