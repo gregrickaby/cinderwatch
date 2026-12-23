@@ -378,6 +378,73 @@ const stored = async (a: Api) =>
     `[localStorage.getItem('cinderwatch.bestCleared'), localStorage.getItem('cinderwatch.best7'), __cw.G.best]`,
   )) as [string | null, string | null, number]
 
+// Plays to wave 7, kills the boss once it is out with an escort on the road, waits for it to die and spawning to end, then leaves one escort, kept as window.__escort.
+// Returns what failed to be set up, or ''. The AI never gets to think, so it builds nothing that could kill the escort.
+async function beatBoss(a: Api, manual: boolean) {
+  await command(a, manual)
+  await a.ev('__cw.AI.think = 1e9')
+  await playTo(a, 7)
+  return (await a.ev(`(() => {
+    const c = __cw, G = c.G
+    const boss = () => G.mons.find((m) => m.def.boss && !m.dead)
+    const escorts = () => G.mons.filter((m) => !m.def.boss && !m.fly && !m.dead)
+    G.lives = G.maxLives = 999
+    for (let i = 0; i < 600 && G.phase === 'play' && !(boss() && escorts().length); i++) c.step(1 / 30)
+    const b = boss()
+    if (!b || !escorts().length) return 'no boss with an escort on the road, phase ' + G.phase
+    c.hitMonster(b, 1e9, 'blast', 0, 0, null)
+    for (let i = 0; i < 900 && G.phase === 'play' && (!b.dead || G.spawning); i++) c.step(1 / 30)
+    if (!b.dead) return 'the boss did not die, hp ' + b.hp
+    if (G.spawning) return 'spawning did not end'
+    if (G.phase !== 'play') return 'the phase was ' + G.phase + ' before the last step, wanted play'
+    const escort = escorts()[0]
+    G.mons.splice(0, G.mons.length, ...(escort ? [escort] : []))
+    window.__escort = escort
+    const alive = G.mons.filter((m) => !m.dead).length
+    if (alive !== 1) return alive + ' escorts alive, wanted 1'
+    if (c.UI.manual !== ${manual}) return 'the wrong commander, manual ' + c.UI.manual
+    return ''
+  })()`)) as string
+}
+
+// Beats the boss, runs `last` in the page, then steps until the phase leaves play and compares the phase, lives and cleared count.
+async function bossWaveEnd(
+  a: Api,
+  manual: boolean,
+  last: string,
+  want: { phase: 'clear' | 'defeat'; counts: number },
+) {
+  const setup = await beatBoss(a, manual)
+  if (setup) return ['setup: ' + setup]
+  const before = await counted(a)
+  const got = (await a.ev(`(() => {
+    const c = __cw, G = c.G
+    ${last}
+    for (let i = 0; i < 150 && G.phase === 'play'; i++) c.step(1 / 30)
+    return { phase: G.phase, lives: G.lives }
+  })()`)) as { phase: string; lives: number }
+  const after = await counted(a)
+  const livesOk = want.phase === 'clear' || got.lives <= 0
+  return got.phase === want.phase && livesOk && after === before + want.counts
+    ? []
+    : [
+        'the wave ended in phase ' +
+          got.phase +
+          ' with ' +
+          got.lives +
+          ' lives and ' +
+          after +
+          ' cleared, wanted ' +
+          want.phase +
+          (want.phase === 'defeat' ? ' with 0 lives or less and ' : ' and ') +
+          (before + want.counts) +
+          ' cleared',
+      ]
+}
+
+// Puts the last escort just before the beacon with one life left.
+const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
+
 ;(async () => {
   srv = await servePage()
   const fails: string[] = []
@@ -752,6 +819,14 @@ const stored = async (a: Api) =>
       return best === '7' ? [] : ['the best run after the boss was ' + best + ', wanted 7']
     }),
   )
+
+  for (const [tag, manual, last, phase, counts] of [
+    ['boss wave last life leaked, player commands', true, LAST_LIFE_LEAK, 'defeat', 0],
+    ['boss wave last life leaked, AI commands', false, LAST_LIFE_LEAK, 'defeat', 0],
+    ['boss wave no lives at the 40 s limit', true, 'G.lives = 0; G.clearT = 40', 'defeat', 0],
+    ['boss wave won on one life', true, 'G.lives = 1; G.mons.length = 0', 'clear', 1],
+  ] as [string, boolean, string, 'clear' | 'defeat', number][])
+    add(tag, await run('desk=1', 1487, 812, (a) => bossWaveEnd(a, manual, last, { phase, counts })))
 
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
