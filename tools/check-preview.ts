@@ -1,5 +1,5 @@
 // Next wave preview check: between waves a plate under the wave plate shows the queue that then spawns, stays on screen and clear of every other plate and button, and is gone before the first wave, during a wave and after a defeat.
-// A tap or click on the plate does nothing to the pad under it, and an open tower menu does not move when the plate comes or goes.
+// A tap or click on the plate reaches no pad under it and dismisses an open menu. An open tower menu does not move when the plate comes or goes, and still follows its pad when the camera pans or the phone turns.
 // The leaderboard fetch is stubbed in the page, so the LEADERBOARD button is there and nothing reaches the live board. Waves are reached by playing, and a wave is called with a real click or tap.
 // Usage: SHOTS=<dir> node tools/check-preview.ts   (prints one line: ok, or what failed; SHOTS saves a screenshot per viewport, and one of a boss next)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
@@ -89,6 +89,7 @@ interface Api {
   ev: <T>(e: string) => Promise<T>
   press: (r: Rect, dpr: number) => Promise<void>
   shot: (name: string) => Promise<void>
+  resize: (w: number, h: number) => Promise<void>
 }
 
 async function onPage(view: View, body: (api: Api) => Promise<void>) {
@@ -162,7 +163,16 @@ async function onPage(view: View, body: (api: Api) => Promise<void>) {
         Buffer.from(r.result!.data as string, 'base64'),
       )
     }
-    await body({ ev, press, shot })
+    const resize = async (w: number, h: number) => {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: w,
+        height: h,
+        deviceScaleFactor: view.dpr,
+        mobile: view.touch,
+      })
+      await sleep(500)
+    }
+    await body({ ev, press, shot, resize })
   } finally {
     await page.close()
   }
@@ -264,6 +274,17 @@ async function swallows(api: Api, tag: string) {
   if (now.manual) bad('took command from the AI')
   if (now.hover) bad('highlights the pad under it')
   if (now.called) bad('called the wave')
+  // A menu open on another pad, or an armed tower, is dismissed as by a tap on empty map.
+  await api.ev(`(() => { const c = __cw, pad = c.G.B.pads.find((q, j) => j !== ${i} && !q.tower)
+    c.UI.menu = { pad, tower: null, t: 1, focus: 0, sel: null, psel: null, sellArm: false }; c.tick(1 / 30, false) })()`)
+  await api.press(point, r.dpr)
+  const shut = await api.ev<State>(state)
+  if (shut.menu) bad('left a menu open, or opened one')
+  if (shut.towers !== was.towers || shut.manual) bad('with a menu open, reached a pad')
+  await api.ev(`__cw.UI.armed = 'archer'`)
+  await api.press(point, r.dpr)
+  if (await api.ev<boolean>('!!__cw.UI.armed')) bad('left a tower armed')
+  if ((await api.ev<State>(state)).towers !== was.towers) bad('with a tower armed, built it')
   if (!(await api.ev<boolean>(until('G.spawning')))) return bad('no wave')
   await api.ev(LOOK)
   await api.press(point, r.dpr)
@@ -319,6 +340,67 @@ async function menuHolds(api: Api, tag: string) {
     bad('moved from ' + open.rect!.y + ' to ' + next.rect!.y + ' when the gap started')
 }
 
+// Where pad 0 and its menu are drawn. y is the point the menu is placed from, over the tower's top.
+const PLACE = `(() => { const c = __cw, pad = c.G.B.pads[0]; c.FX.shake = 0; c.tick(1 / 30, false)
+  const r = c.UI.menuRect, p = c.UI.proj(pad.x, pad.y + ${LIFT}, pad.z)
+  return { rect: r, y: p.y, hudTop: c.R.hudTop, s: c.UI.s, W: c.R.dw, H: c.R.dh,
+    covered: !!r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h } })()`
+interface Place {
+  rect: Rect | null
+  y: number
+  hudTop: number
+  s: number
+  W: number
+  H: number
+  covered: boolean
+}
+
+/** An open tower menu still picks its side from where the pad is now, after the camera pans. */
+async function menuPans(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' open menu after a pan: ' + m)
+  }
+  await api.ev(`__cw.build(0, 'archer', 0); __cw.UI.titleT = 16`)
+  if (!(await api.ev<boolean>(BROKE('G.spawning')))) return bad('no wave')
+  await api.ev(OPEN)
+  const first = await api.ev<Place>(PLACE)
+  await api.ev('__cw.UI.closeMenu()')
+  const { hudTop, s, W } = first,
+    h = first.rect!.h
+  if ((await api.ev<number>(aim(0, LIFT, W / 2, hudTop + h + 35 * s))) > 4) return bad('not aimed')
+  await api.ev(OPEN)
+  const low = await api.ev<Place>(PLACE)
+  if (low.rect!.y >= low.y || low.covered) bad('did not open above its pad')
+  if ((await api.ev<number>(aim(0, LIFT, W / 2, hudTop + h / 2))) > 4) return bad('not aimed')
+  const high = await api.ev<Place>(PLACE)
+  if (high.rect!.y <= high.y) bad('did not flip below its pad')
+  if (high.covered) bad('covers its tower')
+}
+
+/** A menu opened with the preview showing still fits its pad after the phone turns sideways. */
+async function menuRotates(api: Api, view: View) {
+  const bad = (m: string) => {
+    fails.push(view.name + ' open menu after turning sideways: ' + m)
+  }
+  await api.ev(`__cw.build(0, 'archer', 0); __cw.UI.titleT = 16`)
+  if (!(await api.ev<boolean>(BROKE(GAP)))) return bad('no gap')
+  await api.ev(OPEN)
+  const first = await api.ev<Place>(PLACE)
+  await api.ev('__cw.UI.closeMenu()')
+  const tall = first.hudTop + first.rect!.h + 75 * first.s
+  if ((await api.ev<number>(aim(0, LIFT, first.W / 2, tall))) > 4) return bad('not aimed')
+  await api.ev(OPEN)
+  await api.ev(PLACE)
+  await api.resize(view.h, view.w)
+  const turned = await api.ev<Place>(PLACE)
+  if (turned.W <= turned.H) return bad('did not turn')
+  const wide = turned.hudTop + turned.rect!.h + 38 * turned.s
+  if ((await api.ev<number>(aim(0, LIFT, turned.W / 2, wide))) > 4) return bad('not aimed')
+  const r = await api.ev<Place>(PLACE)
+  if (r.covered) bad('covers its tower')
+  if (r.rect!.y < r.hudTop) bad('covers the HUD bar')
+}
+
 async function run(view: View) {
   const tag = view.name
   await onPage(view, async (api) => {
@@ -365,7 +447,10 @@ async function run(view: View) {
     await callEarly(api, tag + ' boss next')
   })
   await onPage(view, (api) => swallows(api, tag))
-  if (view.name === 'phone') await onPage(view, (api) => menuHolds(api, tag))
+  if (view.name !== 'phone') return
+  await onPage(view, (api) => menuHolds(api, tag))
+  await onPage(view, (api) => menuPans(api, tag))
+  await onPage(view, (api) => menuRotates(api, view))
 }
 
 try {

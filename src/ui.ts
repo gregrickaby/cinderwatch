@@ -759,7 +759,7 @@ function pickPad(mx: number, my: number) {
   }
   return best ? { pad: best, tower: best.tower } : null
 }
-/** True on the preview plate, which takes taps and hover from the pads under it. A menu is on top of it. */
+/** True on the preview plate, which keeps taps and hover from the pads under it. A menu is on top of it. */
 function onPreview(x: number, y: number) {
   const r = state.plates.find((q) => q.id === 'preview')
   return !modalOpen() && !inRect(state.menuRect, x, y) && inRect(r, x, y)
@@ -767,7 +767,7 @@ function onPreview(x: number, y: number) {
 function onTap(x: number, y: number, held?: UiRect | null) {
   const now = performance.now()
   const b = held && inRect(held, x, y, state.touch ? 44 : 8) ? held : btnAt(x, y)
-  if (onPreview(x, y) && (!b || b.hud)) return
+  if (onPreview(x, y) && (!b || b.hud)) return closeMenu()
   if (b) {
     if (!b.hud) touchInput()
     b.fn!()
@@ -1789,13 +1789,15 @@ function placeMenu(
   const { s, H, Wr } = hd,
     [iL, , , iB] = R.safe,
     Hb = H - iB
-  const fitsBelow = p.y + 26 * s + hP < Hb - 4 * s
-  m.held ??= { hudEnd, below: p.y - hP - 7 * s < hudEnd + 2 * s && fitsBelow }
-  const top = Math.min(m.held.hudEnd + 4 * s, Hb - hP - 4 * s)
+  // R.hudTop is where the HUD ends without the preview, so the preview coming or going moves no menu.
+  m.extra ??= (hudEnd - R.hudTop!) / s
+  const end = R.hudTop! + m.extra * s,
+    top = Math.min(end + 4 * s, Hb - hP - 4 * s),
+    below = p.y - hP - 7 * s < end + 2 * s && p.y + 26 * s + hP < Hb - 4 * s
   return [
     clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
-    m.held.below && fitsBelow
-      ? Math.max(Math.round(p.y + 26 * s), top)
+    below
+      ? Math.max(Math.round(p.y + 26 * s), m.extra ? top : 0)
       : clamp(Math.round(p.y - hP - 7 * s), top, Hb - hP - 4 * s),
   ]
 }

@@ -1414,8 +1414,8 @@ export interface UiMenu {
   psel: number | null
   sellArm: boolean
   pview?: number | null
-  /** Where the menu was first placed, so a HUD that grows or shrinks leaves it there. */
-  held?: { hudEnd: number; below: boolean }
+  /** HUD px the wave preview added under the HUD bar when the menu was first placed. */
+  extra?: number
 }
 
 export interface UiPtr {
