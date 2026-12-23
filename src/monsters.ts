@@ -934,7 +934,6 @@ function finishBoss(m: Monster) {
   FX.decals.add(G.B.heightAt, m.x, m.z, 2.6, 0.02, 0.017, 0.015, 0.8, 60)
   sfx('bossDie', m.x, m.z, 1.2, 1)
   dropCoins(m.x, m.y + 1.4, m.z, Math.round(m.def.bounty * G.bountyMul), 26)
-  G.bossDown = true
   removeMonster(m)
 }
 
