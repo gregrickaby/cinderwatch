@@ -154,15 +154,16 @@ export function updateWaves(dt: number) {
     G.waveT += dt
     // A killed boss falls for 1.9 s before it counts as dead; the cave stops at the killing blow.
     const bossBeaten = G.bossWave && (G.bossDown || G.mons.some((m) => m.def.boss && m.dying > 0))
-    if (bossBeaten) G.queue = []
+    if (bossBeaten) G.queue.length = 0
     while (G.queue.length && G.queue[0]!.t <= G.waveT) {
       if (G.mons.length > 84) break
       const e = G.queue.shift()
       spawnMonster(e!.type, { hpMul: e!.hpMul })
     }
     if (!G.queue.length) {
-      G.bossAlive = G.mons.some((m) => m.def.boss && !m.dead)
-      if (G.bossWave && G.bossAlive) {
+      const bossUp = G.mons.some((m) => m.def.boss && !m.dead)
+      G.bossAlive = bossUp && !bossBeaten
+      if (G.bossWave && bossUp) {
         G.trickle -= dt
         if (!bossBeaten && G.trickle <= 0 && G.trickleN! < 9) {
           G.trickleN!++
