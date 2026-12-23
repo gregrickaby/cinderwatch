@@ -165,6 +165,20 @@ async function deletes(d: Driver) {
   ck((await d.ev(RAW)) === null, 'defeat kept the save')
 }
 
+// The five lands, in the order of BIOMES in src/biome.ts.
+const LANDS = ['Ashen Pass', 'Frostfall', 'Mirefen', 'Emberscar', 'Duskmesa']
+// Moves the planted save to the land after the backdrop's, continues it, and collects each land and number the wave plate draws.
+const PLATE = `(() => { const lands = ${JSON.stringify(LANDS)}, back = __cw.G.B.bio.name, next = (lands.indexOf(back) + 1) % 5, s = JSON.parse(${RAW}); s.biomeStart = (next + 5 - (s.boardIndex % 5)) % 5; localStorage.setItem('cinderwatch.run', JSON.stringify(s)); if (!__cw.continueSaved()) return null; const pairs = new Set(); for (let i = 0; i < 900 && __cw.G.phase !== 'play'; i++) { const seen = []; __cw.REC.on = { text: (x) => seen.push(String(x)) }; __cw.tick(1 / 30, false); __cw.REC.on = null; const m = seen.map((x) => /^Battlefield (\\d+) · Wave/.exec(x)).find(Boolean); if (m) pairs.add(__cw.G.B.bio.name + ' ' + m[1]) } return { back: back + ' 1', saved: lands[next] + ' ' + (s.level + 1), pairs: [...pairs] } })()`
+
+async function plate(d: Driver) {
+  await d.ev(PLANT)
+  await d.reload()
+  const got = await d.ev<{ back: string; saved: string; pairs: string[] } | null>(PLATE)
+  ck(got?.pairs.includes(got.saved), 'the wave plate never showed the saved battlefield')
+  const wrong = got?.pairs.filter((p) => p !== got.back && p !== got.saved)
+  ck(!wrong?.length, 'the wave plate showed ' + wrong?.join(', '))
+}
+
 async function flags(d: Driver) {
   for (const hash of ['seed=4', 'level=2']) {
     await d.ev(PLANT)
@@ -197,6 +211,7 @@ try {
   await d.open('')
   await continueOnce(d, await reach(d))
   await deletes(d)
+  await plate(d)
   await flags(d)
 } catch (e) {
   fails.push(e instanceof Error ? e.message : String(e))

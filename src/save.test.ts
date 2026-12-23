@@ -147,7 +147,7 @@ describe('savingOn', () => {
     expect(savingOn(false, {})).toBe(false)
   })
 
-  it.each(['seed', 'level', 'board', 'biome'])('is off with #%s', (flag) => {
+  it.each(['seed', 'level', 'board', 'biome', 'k'])('is off with #%s', (flag) => {
     expect(savingOn(true, { [flag]: '1' })).toBe(false)
   })
 })

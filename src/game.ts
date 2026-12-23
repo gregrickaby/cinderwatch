@@ -86,13 +86,15 @@ export function savedRun() {
 }
 
 let continued = false
+// The wave plate names the board standing, so the saved level waits for the saved board to rise.
+let savedLevel: number | null = null
 /** Leaves the start screen for the saved battlefield. */
 export function continueSaved() {
   const store = saveStore()
   if (!store || SCREEN.kind !== 'start' || !screenUp(SCREEN)) return false
   const save = continueRun(store)
   if (!save) return false
-  G.level = save.level
+  savedLevel = save.level
   G.boardSeed = save.boardSeed
   G.boardIndex = save.boardIndex
   BIOME.start = save.biomeStart
@@ -603,6 +605,10 @@ export function updatePhase(dt: number) {
         G.level = 0
         G.restart = false
         resetScore(SCORE)
+      }
+      if (savedLevel !== null) {
+        G.level = savedLevel
+        savedLevel = null
       }
       setPhase('rise')
     }

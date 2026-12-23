@@ -36,7 +36,7 @@ const WHOLE: [keyof RunSave, number, number][] = [
 
 /** Pages that pick their own battlefield, or show no screens, leave the save alone. */
 export function savingOn(screens: boolean, flags: Record<string, string>): boolean {
-  return screens && ['seed', 'level', 'board', 'biome'].every((k) => flags[k] === undefined)
+  return screens && ['seed', 'level', 'board', 'biome', 'k'].every((k) => flags[k] === undefined)
 }
 
 function parse(text: string): Stored | null {
