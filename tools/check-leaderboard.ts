@@ -828,6 +828,45 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
   ] as [string, boolean, string, 'clear' | 'defeat', number][])
     add(tag, await run('desk=1', 1487, 812, (a) => bossWaveEnd(a, manual, last, { phase, counts })))
 
+  add(
+    'regular wave no lives as the next wave is due',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 3)
+      const setup = (await a.ev(`(() => { const c = __cw, G = c.G
+        G.lives = G.maxLives
+        for (let i = 0; i < 100 && G.phase === 'play' && G.spawning; i++) { G.mons.length = G.queue.length = 0; c.step(1 / 30) }
+        if (G.phase !== 'play') return 'the phase was ' + G.phase + ', wanted play'
+        if (G.spawning) return 'spawning did not end'
+        if (G.bossWave) return 'wave ' + G.k + ' was a boss wave'
+        return '' })()`)) as string
+      if (setup) return ['setup: ' + setup]
+      const before = await counted(a)
+      const wave = (await a.ev('__cw.G.k')) as number
+      const got = (await a.ev(`(() => { const c = __cw, G = c.G
+        G.lives = 0
+        G.nextIn = 0.001
+        c.step(1 / 30)
+        return { phase: G.phase, k: G.k } })()`)) as { phase: string; k: number }
+      const after = await counted(a)
+      return got.phase === 'defeat' && after === before && got.k === wave
+        ? []
+        : [
+            'the step gave phase ' +
+              got.phase +
+              ', wave ' +
+              got.k +
+              ' and ' +
+              after +
+              ' cleared, wanted defeat, wave ' +
+              wave +
+              ' and ' +
+              before +
+              ' cleared',
+          ]
+    }),
+  )
+
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
 })()
