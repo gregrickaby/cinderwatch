@@ -136,6 +136,13 @@ export function fitPreview(
     if (w <= maxW || n <= 1) return { cells, more, w }
   }
 }
+let lastFit: { queue: WaveEntry[]; maxW: number; fit: ReturnType<typeof fitPreview> } | undefined
+/** The preview cells for a queue, worked out again only when the queue array or maxW changes. */
+export function previewFit(queue: WaveEntry[], measure: (str: string) => number, maxW: number) {
+  if (lastFit?.queue !== queue || lastFit.maxW !== maxW)
+    lastFit = { queue, maxW, fit: fitPreview(wavePreview(queue), measure, maxW) }
+  return lastFit.fit
+}
 export function queueNextWave() {
   G.next = buildWave(G.k + 1, G.level)
 }
