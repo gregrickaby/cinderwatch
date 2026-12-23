@@ -5,7 +5,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 ## Layout
 
 - `index.html` is the Vite source page. `src/*.ts` are strict TypeScript ES modules; `src/main.ts` is the entry and `src/types.ts` holds the shared types. `npm run build` writes one self-contained `dist/index.html` (not committed), which the Pages, Android and iOS workflows build and ship.
-- Logic with unit tests is split from drawing code: `waves`, `economy`, `combat`, `command-score`, `layout`, `util`, `leaderboard`, `leaderboard-rows`, `initials`, `challenge` and `share`. Add a new logic file to the coverage list in `vitest.config.ts`.
+- Logic with unit tests is split from drawing code: `waves`, `economy`, `combat`, `command-score`, `layout`, `util`, `leaderboard`, `leaderboard-rows`, `initials`, `challenge`, `share` and `save`. Add a new logic file to the coverage list in `vitest.config.ts`.
 - `worker/` is the leaderboard API, a Cloudflare Worker with a D1 database. No workflow deploys it. Its blocklist must match the one in `src/leaderboard.ts`.
 - `android/` and `ios/` are thin web view apps around `dist/index.html`. The Android app has no internet permission, so it can't reach the leaderboard.
 - `tools/*.ts` are strict TypeScript ES modules that plain `node` runs by stripping the types, so imports need the `.ts` extension. [docs/tools.md](docs/tools.md) covers their usage and the `#key=value` URL flags (`HASH` in `src/util.ts`).

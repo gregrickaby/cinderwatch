@@ -428,7 +428,7 @@ function onKeyDown(e: KeyboardEvent) {
   if (modalOpen()) {
     state.keys.clear()
     if (screenUp(SCREEN)) audioGesture()
-    if (!e.repeat || e.key.startsWith('Arrow'))
+    if (!e.repeat || (e.key.startsWith('Arrow') && !screenUp(SCREEN)))
       handleModalKey(e.key, e.ctrlKey || e.metaKey || e.altKey)
     e.preventDefault()
     return

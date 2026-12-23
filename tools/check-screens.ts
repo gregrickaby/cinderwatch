@@ -572,6 +572,12 @@ function continueGroups() {
       await a.key('ArrowLeft')
       await a.key('Space')
     }),
+    pressGroup('held-arrow', 'continue', {}, async (a) => {
+      await a.key('ArrowRight')
+      await a.key('ArrowLeft')
+      await a.key('ArrowLeft', true)
+      await a.key('Enter')
+    }),
     pressGroup('tab-start', 'start', {}, async (a) => {
       await a.key('Tab')
       await a.key('Space')

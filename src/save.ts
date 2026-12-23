@@ -22,8 +22,7 @@ const MANY = 1e6
 const MAX_LEVEL = 999
 // The game keeps press between 0.6 and 2.5.
 const MAX_PRESS = 3
-// Seven waves a battlefield.
-const MAX_CLEARED = 7 * MAX_LEVEL
+const WAVES_PER_BATTLEFIELD = 7
 
 // Lowest and highest value of each whole-number field. A land is one of five, less the board index.
 const WHOLE: [keyof RunSave, number, number][] = [
@@ -32,7 +31,7 @@ const WHOLE: [keyof RunSave, number, number][] = [
   ['boardIndex', 0, MANY],
   ['biomeStart', -MANY, 4],
   ['run', 1, MANY],
-  ['cleared', 0, MAX_CLEARED],
+  ['cleared', 0, WAVES_PER_BATTLEFIELD * MAX_LEVEL],
 ]
 
 /** Pages that pick their own battlefield, or show no screens, leave the save alone. */
@@ -56,7 +55,7 @@ function parse(text: string): Stored | null {
     if (!Number.isInteger(n) || n < min || n > max) return null
     out[key] = n
   }
-  return out
+  return out.cleared <= WAVES_PER_BATTLEFIELD * out.level ? out : null
 }
 
 function load(store: SaveStore): Stored | null {

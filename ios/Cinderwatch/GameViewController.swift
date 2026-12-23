@@ -4,7 +4,7 @@ import WebKit
 /// Runs the single-file web build of Cinderwatch full screen in a WKWebView.
 ///
 /// The page is served from the app bundle on cinderwatch://app/, a fixed origin, so
-/// localStorage keeps the best run and the mute setting, with no network access.
+/// localStorage keeps the best run, the saved run and the mute setting, with no network access.
 /// What Safari would do for the page on a phone, the app does natively: hide the status
 /// bar and home indicator, keep the game clear of the notch, keep the screen on (see
 /// SceneDelegate), and turn the page's vibration taps into haptics.

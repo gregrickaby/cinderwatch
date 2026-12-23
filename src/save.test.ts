@@ -10,6 +10,7 @@ import {
   type RunSave,
   type SaveStore,
 } from './save'
+import { WPL } from './waves'
 
 const run: RunSave = {
   level: 2,
@@ -79,6 +80,11 @@ describe('field bounds', () => {
   it('takes the values at the limits', () => {
     const edge = { level: 999, boardIndex: 0, press: 2.5000000000000004, cleared: 0, run: 1 }
     expect(readSave(holding(edge))).toMatchObject(edge)
+  })
+
+  it('takes no more cleared waves than seven a battlefield', () => {
+    expect(readSave(holding({ cleared: WPL * run.level }))).toMatchObject({ cleared: 14 })
+    expect(readSave(holding({ cleared: WPL * run.level + 1 }))).toBeNull()
   })
 
   it('returns only the run fields', () => {

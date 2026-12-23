@@ -104,6 +104,7 @@ export function continueSaved() {
   SCORE.cleared = save.cleared
   UI.setManual(true)
   UI.state.msg = null
+  UI.state.titleT = 16
   continued = true
   pressStart(SCREEN)
   setPhase('crumble')

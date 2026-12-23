@@ -22,7 +22,7 @@ const UNTIL = `const until = (done) => { for (let i = 0; i < 1200 && !done(); i+
 // Reaches the first play frame of the next battlefield and reads it.
 const FIELD = `const field = () => { const G = __cw.G, B = G.B; return { level: G.level, land: B.bio.name, road: JSON.stringify([Array.from(B.px), Array.from(B.pz), B.pads.map((p) => [p.x, p.z, p.s])]), press: G.press, run: G.run, cleared: __cw.score.cleared } }`
 const NEXT = `(() => { ${UNTIL}; ${FIELD}; __cw.setPhase('clear'); __cw.setPhase('crumble'); return until(() => __cw.G.phase === 'play') ? field() : null })()`
-const CONTINUE = `(() => { ${UNTIL}; ${FIELD}; if (!__cw.continueSaved()) return null; const spent = __cw.savedRun() === null; if (!until(() => __cw.G.phase === 'play')) return null; const G = __cw.G; return Object.assign(field(), { spent, manual: __cw.UI.manual, k: G.k, monsters: G.mons.length, towers: G.towers.length, restart: !!G.restart, advance: !!G.advance }) })()`
+const CONTINUE = `(() => { ${UNTIL}; ${FIELD}; if (!__cw.continueSaved()) return null; const spent = __cw.savedRun() === null; for (let i = 0; i < 60; i++) __cw.tick(1 / 30, false); const title = __cw.UI.plates.some((p) => p.id === 'title'); until(() => __cw.G.phase === 'rise'); const banner = __cw.UI.msg?.text; if (!until(() => __cw.G.phase === 'play')) return null; const G = __cw.G; return Object.assign(field(), { spent, title, banner, manual: __cw.UI.manual, k: G.k, monsters: G.mons.length, towers: G.towers.length, restart: !!G.restart, advance: !!G.advance }) })()`
 const RAW = `localStorage.getItem('cinderwatch.run')`
 const PLANT = `localStorage.setItem('cinderwatch.run', JSON.stringify({ v: 1, level: 2, boardSeed: 321, boardIndex: 2, biomeStart: 1, press: 1.2, run: 2, cleared: 9, used: false })); 1`
 
@@ -36,6 +36,8 @@ interface Field {
 }
 interface Continued extends Field {
   spent: boolean
+  title: boolean
+  banner?: string
   manual: boolean
   k: number
   monsters: number
@@ -102,7 +104,9 @@ async function reach(d: Driver): Promise<Field | null> {
   ck((await d.ev('__cw.screen.kind')) === 'start', 'no start screen on a plain page')
   ck((await d.ev('__cw.savedRun()')) === null, 'a new profile has a save')
   await d.enter()
-  await d.ev('__cw.UI.setManual(true); __cw.G.run = 3; __cw.G.press = 1.4; __cw.score.cleared = 5')
+  await d.ev(
+    '__cw.UI.setManual(true); __cw.G.run = 3; __cw.G.press = 1.4; __cw.score.cleared = 5; __cw.G.nextIn = 99; __cw.score.open = false',
+  )
   const saved = await d.ev<Field | null>(NEXT)
   ck(saved && saved.level === 1 && saved.cleared === 5, 'battlefield 2 was not reached')
   ck(await d.ev('!!__cw.savedRun()'), 'battlefield 2 was not saved')
@@ -123,6 +127,8 @@ async function continueOnce(d: Driver, saved: Field | null) {
     for (const key of ['level', 'land', 'road', 'press', 'run', 'cleared'] as const)
       ck(got[key] === saved[key], 'continued ' + key + ' differs')
     ck(got.spent, 'the save was not used up before play')
+    ck(!got.title, 'the title card shows after Continue')
+    ck(got.banner === got.land, 'the saved land was not announced')
     ck(got.manual, 'the player is not in command')
     ck(got.k === 0 && got.towers === 0, 'wave or towers left from the backdrop')
     ck(got.monsters === 5, 'expected 5 monsters, got ' + got.monsters)
