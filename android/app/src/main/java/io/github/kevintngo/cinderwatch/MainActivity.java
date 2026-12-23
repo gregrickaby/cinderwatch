@@ -35,7 +35,7 @@ import java.util.Collections;
  * Runs the single-file web build of Cinderwatch full screen in a WebView.
  *
  * The page is served from the APK's assets on https://appassets.androidplatform.net,
- * so it gets a secure origin (localStorage keeps the best wave and the mute setting)
+ * so it gets a secure origin (localStorage keeps the best run and the mute setting)
  * without any network access. What the browser would do for the page on a phone, the
  * activity does natively: keep the screen on, hide the system bars, stay clear of the
  * display cutout, and pause when the app goes to the background.

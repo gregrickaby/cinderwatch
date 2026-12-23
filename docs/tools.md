@@ -110,4 +110,4 @@ Add them after `#`, as in `http://localhost:5173/#seed=4&fps=1` from `npm run de
 | `desk=1`, `desk=0`       | Force the desktop look and steady camera, or the touch look and follow camera         |
 | `manual=1`               | Do not start the loop (used by `record.ts`)                                           |
 | `screens=1`, `screens=0` | Force the start and cleared screens on or off. Default: on, off with `manual` or `ff` |
-| `vs=ABC-12`              | Show a challenge: initials and a wave from 1 to 500. Bad values are ignored           |
+| `vs=ABC-12`              | Show a challenge: initials and waves cleared, 1 to 500. Bad values are ignored        |

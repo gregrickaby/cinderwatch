@@ -18,7 +18,7 @@ This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/c
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
 - Every seventh wave is a boss. Survive it and you move on to a new battlefield with a different road, in the next of five lands.
 - The waves never stop coming. Reach the top 10 and you can put your three initials on the leaderboard that all players share.
-- When you lose, you can send a friend a link that challenges them to beat your wave.
+- When you lose, you can send a friend a link that challenges them to clear more waves than you did.
 
 ![The game over screen with the leaderboard and the Play again, Share score and Invite buttons](media/game-over.jpg)
 
