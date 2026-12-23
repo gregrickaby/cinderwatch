@@ -43,7 +43,7 @@ MOBILE=1 DPR=3 node tools/cdp.ts "seed=4&screens=0" 390,844 wait:2000 tap:195,50
 node tools/shots.ts
 ```
 
-`shots.ts` writes `media/screenshot.jpg`, `biomes.jpg`, `game-over.jpg` and `leaderboard.jpg`. It needs Chrome (`CHROME`) and ImageMagick (`MAGICK`, default `magick`). `QUALITY` sets the JPEG quality (default 88) and `BATTLE` the URL flags of the battle shot. The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API.
+`shots.ts` writes `media/screenshot.jpg`, `biomes.jpg`, `game-over.jpg`, `leaderboard.jpg` and `link-preview.jpg`, the picture on shared links, cut from the screenshot to 1200x630. It needs Chrome (`CHROME`) and ImageMagick (`MAGICK`, default `magick`). `QUALITY` sets the JPEG quality (default 88) and `BATTLE` the URL flags of the battle shot. The leaderboard fetch is stubbed in the page with made-up scores, so nothing reaches the live API.
 
 ## Record video
 

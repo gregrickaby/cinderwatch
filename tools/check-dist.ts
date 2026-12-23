@@ -1,4 +1,5 @@
-// Checks that the built dist/index.html is one self-contained file that holds the game.
+// Checks that the built dist/index.html is one self-contained file that holds the game
+// and its link preview tags.
 import fs from 'node:fs'
 import path from 'node:path'
 const FILE = path.resolve(
@@ -12,6 +13,23 @@ function fail(msg: string) {
 
 if (!fs.existsSync(FILE)) fail(FILE + ' does not exist (run npm run build)')
 const html = fs.readFileSync(FILE, 'utf8')
+// Link preview tags for chat apps, with an image that is in the repo.
+const SITE = 'https://gregrickaby.github.io/cinderwatch/'
+const metas = html.match(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi) ?? []
+function meta(name: string) {
+  const id = new RegExp(`\\s(?:property|name)\\s*=\\s*["']${name}["']`, 'i')
+  const tag = metas.find((t) => id.test(t))
+  const content = tag?.match(/\scontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+  return (content?.[1] ?? content?.[2] ?? '').trim()
+}
+for (const n of ['og:title', 'og:description', 'og:image', 'og:url', 'og:type', 'twitter:card'])
+  if (!meta(n)) fail('missing the ' + n + ' tag')
+if (meta('og:url') !== SITE) fail('og:url must be ' + SITE)
+const image = meta('og:image')
+if (!image.startsWith(SITE + 'media/')) fail('og:image must start with ' + SITE + 'media/')
+const imageFile = path.join(path.dirname(import.meta.dirname), image.slice(SITE.length))
+if (!fs.statSync(imageFile, { throwIfNoEntry: false })?.isFile())
+  fail('og:image file is not in the repo: ' + image.slice(SITE.length))
 const bad: [RegExp, string][] = [
   [/<script[^>]*\ssrc\s*=/i, '<script src=...>'],
   [/type\s*=\s*["']module["'][^>]*\ssrc\s*=/i, 'type="module" src=...'],
