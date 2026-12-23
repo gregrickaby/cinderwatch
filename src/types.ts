@@ -1265,6 +1265,7 @@ export interface GameState {
   slowmo: number
   bossDown: boolean
   queue: WaveEntry[]
+  next: WaveEntry[] | null
   waveT: number
   nextIn: number
   spawning: boolean

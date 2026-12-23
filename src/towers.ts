@@ -114,6 +114,7 @@ export const G: GameState = {
   slowmo: 0,
   bossDown: false,
   queue: [],
+  next: null,
   waveT: 0,
   nextIn: 0,
   spawning: false,

@@ -110,6 +110,21 @@ export function buildWave(k: number, level: number) {
   q.sort((a, b) => a.t - b.t)
   return q
 }
+export function wavePreview(queue: WaveEntry[]) {
+  const counts = new Map<string, number>()
+  for (const e of queue) counts.set(e.type, (counts.get(e.type) ?? 0) + 1)
+  return Array.from(counts, ([type, count]) => ({ type, count, boss: !!MON[type]!.boss })).sort(
+    (a, b) => Number(b.boss) - Number(a.boss) || b.count - a.count,
+  )
+}
+export function queueNextWave() {
+  G.next = buildWave(G.k + 1, G.level)
+}
+export function takeWave() {
+  const q = G.next ?? buildWave(G.k, G.level)
+  G.next = null
+  return q
+}
 export function endWave() {
   const l = G.waveLeaks
   if (l === 0) G.press *= 1.17

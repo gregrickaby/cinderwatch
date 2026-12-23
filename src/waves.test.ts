@@ -281,3 +281,41 @@ describe('endWave', () => {
     expect(c.G.gold).toBe(100 + 24 + 27 + 20)
   })
 })
+
+const entries = (...types: string[]) => types.map((type, t) => ({ type, t }))
+
+describe('wavePreview', () => {
+  it('puts bosses first, then the largest count', () => {
+    expect(c.wavePreview(entries('skel', 'rat', 'rat', 'giant'))).toEqual([
+      { type: 'giant', count: 1, boss: true },
+      { type: 'rat', count: 2, boss: false },
+      { type: 'skel', count: 1, boss: false },
+    ])
+  })
+
+  it('keeps first-spawn order on ties', () => {
+    const got = c.wavePreview(entries('wolf', 'bat', 'skel', 'bat', 'wolf', 'skel'))
+    expect(got.map((p) => p.type)).toEqual(['wolf', 'bat', 'skel'])
+  })
+
+  it('is empty for an empty queue', () => {
+    expect(c.wavePreview([])).toEqual([])
+  })
+})
+
+describe('takeWave', () => {
+  it('builds wave G.k when nothing is stored', async () => {
+    c.G.k = 1
+    const got = c.takeWave()
+    const c2 = await load()
+    expect(got).toEqual(c2.buildWave(1, 0))
+    expect(c2.G.next).toBeNull()
+  })
+
+  it('returns the stored queue once', () => {
+    const stored = entries('rat')
+    c.G.next = stored
+    expect(c.takeWave()).toBe(stored)
+    expect(c.G.next).toBeNull()
+  })
+})
