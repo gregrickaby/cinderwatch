@@ -13,6 +13,7 @@ import {
   upgradeTower,
 } from './game'
 import { challengeText } from './challenge'
+import { BEST_KEY, SCORE, commandLost, wavesText } from './command-score'
 import {
   SCREEN,
   TOTALS,
@@ -139,6 +140,7 @@ export function playerActive() {
 export function setManual(on: boolean) {
   state.manual = !!on
   if (!on) {
+    commandLost(SCORE)
     state.menu = null
     state.armed = null
   }
@@ -512,7 +514,7 @@ export function init() {
     for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, fixPageZoom)
   try {
     if (localStorage.getItem('cinderwatch.muted') === '1') AU.state.muted = true
-    G.best = +localStorage.getItem('cinderwatch.best7')! || 0
+    G.best = +localStorage.getItem(BEST_KEY)! || 0
   } catch {}
   listenKeys()
 }
@@ -2024,7 +2026,7 @@ function drawTitle(hd: HudDraw, zb: number) {
         tw(full) + pad * 4 > Wr - iL - 6 * s
           ? [G.B.bio.name, 'The commander plays', 'until you take over.']
           : [full]
-    if (G.best > 5) t2.push('Best run: wave ' + G.best)
+    if (G.best > 5) t2.push('Best run: ' + wavesText(G.best) + ' cleared')
     let w = PX.measure(t1) * sc
     for (const l of t2) w = Math.max(w, tw(l))
     w += pad * 4

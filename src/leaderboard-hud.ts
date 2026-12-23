@@ -9,6 +9,7 @@ import {
 import { ordinal, rowsFor, statusFor } from './leaderboard-rows'
 import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from './initials'
 import { GAME_URL, INVITE_TEXT, challengeLink, shareText } from './challenge'
+import { wavesText } from './command-score'
 import * as PX from './pixelfont'
 import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
@@ -243,10 +244,15 @@ function startShare(text: string, url: string) {
   })
 }
 
+function shareRun(name: string) {
+  if (formWave) startShare(shareText(formWave), challengeLink(name, formWave))
+  else startShare(INVITE_TEXT, GAME_URL)
+}
+
 function shareScore() {
   if (!shareButtonsUp() || shareBusy) return
   if (savedName) {
-    startShare(shareText(formWave), challengeLink(savedName, formWave))
+    shareRun(savedName)
     return
   }
   initials = newInitials()
@@ -268,7 +274,7 @@ function confirmShare() {
   msg = ''
   savedName = checked.name
   mode = 'board'
-  startShare(shareText(formWave), challengeLink(checked.name, formWave))
+  shareRun(checked.name)
 }
 
 function cancelShare() {
@@ -1110,7 +1116,7 @@ function drawTable(
     T('NEW HIGH SCORE! ' + ordinal(hi + 1) + ' PLACE', cx, yy + 4, 2, amber, { align: 'c' })
   else if (!qualified) {
     fill(L, yy - 4, R - L, 2, colr.bd!)
-    resLine(yy + 6, 'NOT IN THE TOP 10 · YOUR WAVE ' + foot.wave, 2, tx)
+    resLine(yy + 6, 'NOT IN THE TOP 10 · ' + wavesText(foot.wave).toUpperCase(), 2, tx)
   }
 }
 
@@ -1139,7 +1145,9 @@ function entryPlan(t: number): Plan {
       gameOver(yy, phone ? 6 : t ? 8 : 14),
     )
   put(14, G(8), (yy) => resLine(yy, result, 2, dim))
-  put(7 * wv, G(phone ? 20 : 23), (yy) => T('WAVE ' + wave, cx, yy, wv, amber, { align: 'c' }))
+  put(7 * wv, G(phone ? 20 : 23), (yy) =>
+    T(wavesText(wave).toUpperCase(), cx, yy, wv, amber, { align: 'c' }),
+  )
   const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
     headCol = sharing ? tx : colr.ok!
   put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
@@ -1213,8 +1221,9 @@ function boardPlan(t: number): Plan {
     put(7 * gs, G(phone ? 22 : 24), (yy) => gameOver(yy, gs))
     if (phone) {
       put(14, G(8), (yy) => resLine(yy, result, 2, tx))
-      put(21, G(17), (yy) => T('WAVE ' + wave, cx, yy, 3, amber, { align: 'c' }))
-    } else put(14, G(18), (yy) => resLine(yy, result + ' · WAVE ' + wave, 2, tx))
+      put(21, G(17), (yy) => T(wavesText(wave).toUpperCase(), cx, yy, 3, amber, { align: 'c' }))
+    } else
+      put(14, G(18), (yy) => resLine(yy, result + ' · ' + wavesText(wave).toUpperCase(), 2, tx))
   }
   const hs = phone ? 3 : t ? 3 : 4,
     fs = phone ? 2 : t ? 2 : 3,
@@ -1236,7 +1245,7 @@ function boardPlan(t: number): Plan {
   put(14, phone ? 6 : 8, (yy) => {
     T('RANK', L + rankR, yy, 2, dim, { align: 'r' })
     T('NAME', L + nameX, yy, 2, dim)
-    T('WAVE', R, yy, 2, dim, { align: 'r' })
+    T('WAVES', R, yy, 2, dim, { align: 'r' })
   })
   const y0 = y,
     rh = Math.min(40, Math.floor((foot.bottomTop - y0) / 11)),

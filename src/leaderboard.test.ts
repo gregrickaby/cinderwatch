@@ -100,6 +100,10 @@ describe('validWave', () => {
 })
 
 describe('makesTopTen', () => {
+  it('is false for a count of 0', () => {
+    expect(makesTopTen([], 0)).toBe(false)
+  })
+
   it('is true on an empty board', () => {
     expect(makesTopTen([], 1)).toBe(true)
   })

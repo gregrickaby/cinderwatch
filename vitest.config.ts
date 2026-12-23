@@ -23,6 +23,7 @@ export default defineConfig({
         'src/screens.ts',
         'src/screen-music.ts',
         'src/loading-progress.ts',
+        'src/command-score.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

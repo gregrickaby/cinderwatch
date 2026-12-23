@@ -61,6 +61,7 @@ export function validWave(n: unknown): n is number {
 }
 
 export function makesTopTen(board: readonly Entry[], wave: number): boolean {
+  if (wave < 1) return false
   if (board.length < TOP_N) return true
   return wave > (board[TOP_N - 1] as Entry).wave
 }

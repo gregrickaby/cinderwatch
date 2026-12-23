@@ -1,3 +1,4 @@
+import { wavesText } from './command-score'
 import { WAVE_CAP, validWave, validateName } from './leaderboard'
 import type { Challenge } from './types'
 
@@ -25,13 +26,13 @@ export function beatsChallenge(ch: Challenge | null, wave: number, isPlayer: boo
 }
 
 export function challengeText(ch: Challenge): string {
-  return ch.name + ' reached wave ' + ch.wave + '. Beat it.'
+  return ch.name + ' cleared ' + wavesText(ch.wave) + '. Beat it.'
 }
 
 export function beatenText(ch: Challenge): string {
-  return 'You beat ' + ch.name + '! Past wave ' + ch.wave + '.'
+  return 'You beat ' + ch.name + '! Past ' + wavesText(ch.wave) + '.'
 }
 
 export function shareText(wave: number): string {
-  return 'I reached wave ' + wave + ' in Cinderwatch. Beat it.'
+  return 'I cleared ' + wavesText(wave) + ' in Cinderwatch. Beat it.'
 }
