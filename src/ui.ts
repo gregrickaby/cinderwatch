@@ -1797,7 +1797,9 @@ function placeMenu(
   return [
     clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
     below
-      ? Math.max(Math.round(p.y + 26 * s), m.extra ? top : 0)
+      ? m.extra > 0
+        ? Math.max(Math.round(p.y + 26 * s), top)
+        : Math.round(p.y + 26 * s)
       : clamp(Math.round(p.y - hP - 7 * s), top, Hb - hP - 4 * s),
   ]
 }

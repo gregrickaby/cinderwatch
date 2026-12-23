@@ -377,6 +377,23 @@ async function menuPans(api: Api, tag: string) {
   if (high.covered) bad('covers its tower')
 }
 
+/** With no preview, a menu below its pad leaves the screen with it. */
+async function menuLeaves(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' open menu off the top: ' + m)
+  }
+  await api.ev(`__cw.build(0, 'archer', 0); __cw.UI.titleT = 16`)
+  if (!(await api.ev<boolean>(BROKE('G.spawning')))) return bad('no wave')
+  await api.ev(OPEN)
+  const first = await api.ev<Place>(PLACE)
+  const off = -60 * first.s
+  if ((await api.ev<number>(aim(0, LIFT, first.W / 2, off))) > 4)
+    return bad('the camera cannot put the pad ' + off + ' px up')
+  const r = await api.ev<Place>(PLACE)
+  if (r.rect!.y !== Math.round(r.y + 26 * r.s) || r.rect!.y >= 0)
+    bad('at y ' + r.rect!.y + ', the pad at ' + Math.round(r.y))
+}
+
 /** A menu opened with the preview showing still fits its pad after the phone turns sideways. */
 async function menuRotates(api: Api, view: View) {
   const bad = (m: string) => {
@@ -450,6 +467,7 @@ async function run(view: View) {
   if (view.name !== 'phone') return
   await onPage(view, (api) => menuHolds(api, tag))
   await onPage(view, (api) => menuPans(api, tag))
+  await onPage(view, (api) => menuLeaves(api, tag))
   await onPage(view, (api) => menuRotates(api, view))
 }
 
