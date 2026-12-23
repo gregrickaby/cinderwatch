@@ -496,8 +496,10 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   }
 
   setFoot()
-  if (foot.entry) pick(entryPlan)
-  else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
+  if (foot.entry) {
+    if (shortWide()) drawEntryWide()
+    else pick(entryPlan)
+  } else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
   rects.push(backdrop)
   return rects
 }
@@ -610,6 +612,13 @@ function drawColumn(build: (tier: number) => Column, ah: number) {
     f(y)
     y += hh + gap
   }
+}
+
+/** A window too short to stack a screen, which takes two columns. */
+function shortWide() {
+  const { aw, top0, bot } = view,
+    ah = bot - top0
+  return aw > ah * 1.25 && ah < 480
 }
 
 function startButton(x: number, y: number, w: number, sbh: number, psc2: number) {
@@ -887,9 +896,9 @@ function titleFlames(
 }
 
 function drawCleared(d: ClearedInfo) {
-  const { bot, top0, aw, phone, minU } = view,
+  const { bot, top0, phone, minU } = view,
     ah = bot - top0,
-    land = aw > ah * 1.25 && ah < 480,
+    land = shortWide(),
     sbh = Math.max(phone ? 48 : 40, minU),
     psc2 = phone || land ? 3 : 2,
     stats = [
@@ -1036,8 +1045,8 @@ function setFoot() {
   foot.bottomTop = foot.bottomBase
 }
 
-function playRow(compact?: { x: number; w: number }) {
-  const { cx, phone, colr } = view,
+function playRow(compact?: { x: number; w: number }, noteAt = { mid: view.cx, max: view.aw }) {
+  const { phone, colr } = view,
     { by, bh, psc, px, pw, entry } = foot
   const bx = compact ? compact.x : px,
     bw = compact ? compact.w : pw
@@ -1047,7 +1056,14 @@ function playRow(compact?: { x: number; w: number }) {
   const note = shareMsgNow()
   if (note) {
     const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
-    T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
+    T(
+      note,
+      noteAt.mid,
+      y,
+      fit(note, 2, noteAt.max),
+      shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!,
+      { align: 'c' },
+    )
   } else if (overActive && !entry && !compact && blinkOn()) {
     beacon('LIGHT THE BEACON', by - (phone ? 26 : 41), phone ? 2 : 3)
   }
@@ -1089,8 +1105,9 @@ function lettersBlock(
   gUL: number,
   gLU: number,
   gUD: number,
+  mid = view.cx,
 ) {
-  const { h, cx, minU, amber, tx, colr } = view
+  const { h, minU, amber, tx, colr } = view
 
   const ch = 5 * cs,
     yL = y + ch + gUL,
@@ -1098,7 +1115,7 @@ function lettersBlock(
     yD = yUn + 6 + gUD,
     zw = sp - 8
   for (let i = 0; i < NAME_LENGTH; i++) {
-    const lx = cx + (i - 1) * sp,
+    const lx = mid + (i - 1) * sp,
       sel = i === initials.cursor,
       zx = lx - zw / 2,
       upTop = Math.min(y - 6, yL - 1 - Math.max(minU, ch + gUL + 5)),
@@ -1193,10 +1210,29 @@ function drawTable(
   }
 }
 
+/** SAVE and SKIP, or SHARE and CANCEL in the share picker. */
+function formButtons(x1: number, y1: number, x2: number, y2: number, w: number, hh: number) {
+  const { sharing, psc } = foot
+  if (sharing) {
+    button('lb-save', x1, y1, w, hh, 'SHARE', psc, 'primary', confirmShare)
+    button('lb-skip', x2, y2, w, hh, 'CANCEL', psc, 'quiet', cancelShare)
+  } else {
+    button('lb-save', x1, y1, w, hh, 'SAVE', psc, 'primary', () => void save())
+    button('lb-skip', x2, y2, w, hh, 'SKIP', psc, 'quiet', skip)
+  }
+}
+
+const formHead = () => (foot.sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!')
+
+const keysHint = () =>
+  foot.sharing
+    ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
+    : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP'
+
 /** The game over screen with the initials form, for a top ten score or a share. */
 function entryPlan(t: number): Plan {
   const { h, top0, cx, aw, left, phone, colr, amber, dim, tx, ember } = view,
-    { sharing, wave, bh, psc } = foot
+    { sharing, wave, bh } = foot
   const g = t ? 0.55 : 1,
     G = (n: number) => Math.round(n * g),
     ops: (() => void)[] = []
@@ -1221,7 +1257,7 @@ function entryPlan(t: number): Plan {
   put(7 * wv, G(phone ? 20 : 23), (yy) =>
     T(wavesText(wave).toUpperCase(), cx, yy, wv, amber, { align: 'c' }),
   )
-  const head = sharing ? 'ENTER YOUR INITIALS' : 'YOU MADE THE TOP 10!',
+  const head = formHead(),
     headCol = sharing ? tx : colr.ok!
   put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
     phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
@@ -1240,27 +1276,9 @@ function entryPlan(t: number): Plan {
   put(bh, G(24), (yy) => {
     const x1 = phone ? Math.round(left + 16) : cx - 150,
       x2 = phone ? Math.round(left + 24 + sw) : cx + 10
-    if (sharing) {
-      button('lb-save', x1, yy, sw, bh, 'SHARE', psc, 'primary', confirmShare)
-      button('lb-skip', x2, yy, sw, bh, 'CANCEL', psc, 'quiet', cancelShare)
-    } else {
-      button('lb-save', x1, yy, sw, bh, 'SAVE', psc, 'primary', () => void save())
-      button('lb-skip', x2, yy, sw, bh, 'SKIP', psc, 'quiet', skip)
-    }
+    formButtons(x1, yy, x2, yy, sw, bh)
   })
-  if (!h.touch && !phone)
-    put(14, 0, (yy) =>
-      T(
-        sharing
-          ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
-          : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP',
-        cx,
-        yy,
-        2,
-        dim,
-        { align: 'c' },
-      ),
-    )
+  if (!h.touch && !phone) put(14, 0, (yy) => T(keysHint(), cx, yy, 2, dim, { align: 'c' }))
   return {
     end: y,
     ok: y <= foot.bottomTop,
@@ -1269,6 +1287,67 @@ function entryPlan(t: number): Plan {
       playRow()
     },
   }
+}
+
+const LETTERS_H = 135
+
+/**
+ * The text and letters of the two-column initials form. Tier 0 has every line; later tiers drop
+ * the second heading and the key hint.
+ */
+function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number) => void): Column {
+  const { h, colr, amber, dim, tx, ember } = view,
+    { sharing, wave } = foot,
+    full = tier === 0,
+    parts: Column['parts'] = []
+  const line = (str: string, sc: number, gap: number, col: string, shadow?: string) => {
+    const s = fit(str, sc, w)
+    parts.push([7 * s, gap, (y) => T(str, mid, y, s, col, { align: 'c', shadow })])
+  }
+  line('GAME OVER', 6, 12, ember, EMBER_D)
+  line(result, 2, 8, dim)
+  line(wavesText(wave).toUpperCase(), 4, 14, amber)
+  line(formHead(), 3, full ? 10 : 18, sharing ? tx : colr.ok!)
+  if (full && !sharing) line('ENTER YOUR INITIALS', 2, 16, dim)
+  parts.push([
+    LETTERS_H,
+    6,
+    (y) => {
+      onLetters(y)
+      lettersBlock(y, 90, 8, 4, 13, 10, 10, mid)
+    },
+  ])
+  const m = msg || (sending ? 'Saving' : ''),
+    hint = full && !h.touch && mw(keysHint(), 2) <= w
+  parts.push([
+    14,
+    hint ? 12 : 0,
+    (y) => m && T(m.toUpperCase(), mid, y, fit(m, 2, w), msg ? colr.red! : dim, { align: 'c' }),
+  ])
+  if (hint) line(keysHint(), 2, 0, dim)
+  return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+}
+
+/** The initials form on a short, wide window: letters on the left, buttons on the right. */
+function drawEntryWide() {
+  const { top0, bot, cx, aw } = view,
+    { bh } = foot,
+    bw = 200,
+    LW = aw - 32 - bw - 28,
+    gl = Math.round(cx - (aw - 32) / 2),
+    rx = gl + LW + 28
+  let lettersY = 0
+  const column = (tier: number) => entryColumn(tier, gl + LW / 2, LW, (y) => (lettersY = y))
+  drawColumn(column, bot - top0)
+  // PLAY AGAIN sits further from SKIP than SKIP from SAVE, with room for the share message.
+  const skipY = bh + 12,
+    playY = skipY + bh + 24,
+    mid = lettersY + LETTERS_H / 2,
+    y = Math.round(Math.max(top0 + 8, Math.min(bot - 8 - playY - bh, mid - (playY + bh) / 2)))
+  foot.psc = 3
+  formButtons(rx, y, rx, y + skipY, bw, bh)
+  foot.by = y + playY
+  playRow({ x: rx, w: bw }, { mid: rx + bw / 2, max: bw })
 }
 
 /** The table, under GAME OVER when a run just ended. */
