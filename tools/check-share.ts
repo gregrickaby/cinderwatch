@@ -339,12 +339,59 @@ const hit = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const hasRect = async (a: Api, id: string) => !!(await a.rect(id))
 
-async function defeat(a: Api, manual: boolean) {
+// Ends the run with `cleared` waves counted toward the score.
+async function defeat(a: Api, manual: boolean, cleared = 12) {
   await a.call(
-    'function (manual) { __cw.UI.setManual(manual); __cw.G.lives = 0; __cw.tick(1 / 30, false) }',
+    'function (manual, cleared) { __cw.UI.setManual(manual); __cw.score.cleared = cleared; __cw.G.lives = 0; __cw.tick(1 / 30, false) }',
     manual,
+    cleared,
   )
   return a.ev('__cw.G.phase')
+}
+
+// Plays the real game until wave `target` is running, clearing each wave at once with full lives.
+async function playTo(a: Api, target: number) {
+  const at = await a.call(
+    `function (target) {
+    const G = __cw.G
+    const wave = () => (G.phase === 'play' ? G.level * __cw.WPL + G.k : 0)
+    for (let i = 0; i < 20000 && wave() < target; i++) {
+      G.lives = G.maxLives
+      G.mons.length = 0
+      G.queue.length = 0
+      if (!G.spawning && G.nextIn > 0) G.nextIn = 0
+      __cw.step(0.1)
+    }
+    return wave()
+  }`,
+    target,
+  )
+  if (at !== target) throw new Error('wanted wave ' + target + ', got ' + String(at))
+}
+
+// Records every banner from here on and returns the ones the recorder saw for its own test banner.
+async function recordBanners(a: Api, manual: boolean) {
+  return (await a.call(
+    `function (manual) {
+    window.__banners = []
+    const U = __cw.UI
+    let msg = U.msg
+    Object.defineProperty(U, 'msg', {
+      configurable: true,
+      enumerable: true,
+      get: () => msg,
+      set: (v) => { msg = v; if (v !== null) window.__banners.push(v.text) },
+    })
+    const before = msg
+    U.banner('control', 1, false)
+    const control = window.__banners.slice()
+    U.msg = before
+    window.__banners = []
+    U.setManual(manual)
+    return control
+  }`,
+    manual,
+  )) as string[]
 }
 
 async function toBoard(a: Api, want: string) {
@@ -404,39 +451,21 @@ async function bannerCase(
 ) {
   return run(hash, w, h, async (a) => {
     const f: string[] = []
-    const control = await a.call(
-      `function (manual) {
-      window.__banners = []
-      const U = __cw.UI
-      let msg = U.msg
-      Object.defineProperty(U, 'msg', {
-        configurable: true,
-        enumerable: true,
-        get: () => msg,
-        set: (v) => { msg = v; if (v !== null) window.__banners.push(v.text) },
-      })
-      const before = msg
-      U.banner('control', 1, false)
-      const control = window.__banners.slice()
-      U.msg = before
-      window.__banners = []
-      U.setManual(manual)
-      return control
-    }`,
-      manual,
-    )
-    if (!(control as string[]).includes('control')) f.push('banner recorder did not fire')
+    const control = await recordBanners(a, manual)
+    if (!control.includes('control')) f.push('banner recorder did not fire')
     if (wave) {
       const level = Math.floor((wave - 1) / 7),
         k = ((wave - 1) % 7) + 1
       await a.call(
-        `function (level, k) {
+        `function (level, k, cleared) {
         const G = __cw.G
         G.level = level; G.k = k; G.phase = 'play'; G.spawning = false
         G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
+        __cw.score.cleared = cleared
       }`,
         level,
         k - 1,
+        wave,
       )
     }
     await a.tick(20, 0.5)
@@ -507,7 +536,7 @@ async function bannerCase(
       if (sh[0]!.via !== 'share') f.push('shared through ' + sh[0]!.via)
       if (!sh[0]!.active || !sh[0]!.sync)
         f.push('no user activation inside navigator.share, or the call was deferred')
-      if (!/^I reached wave \d+ in Cinderwatch\. Beat it\.$/.test(sh[0]!.text))
+      if (!/^I cleared 12 waves in Cinderwatch\. Beat it\.$/.test(sh[0]!.text))
         f.push('share text was ' + sh[0]!.text)
       if (s.saved !== 'BAA') f.push('initials not remembered: ' + s.saved)
       if ((await a.ev('__posts.length')) !== 0) f.push('the share picker posted a score')
@@ -741,7 +770,7 @@ async function bannerCase(
         f.push('game input did not work after Play again')
       await a.tick(400)
       await a.ev(
-        '(() => { const G = __cw.G; G.level = 1; G.k = 3; G.lives = 0; __cw.tick(1 / 30, false) })()',
+        '(() => { const G = __cw.G; G.level = 1; G.k = 3; __cw.score.cleared = 10; G.lives = 0; __cw.tick(1 / 30, false) })()',
       )
       await a.tick(100)
       const again = await a.state()
@@ -795,7 +824,7 @@ async function bannerCase(
       await a.tap('lb-play')
       await a.tick(400)
       await a.ev(
-        `(() => { const G = __cw.G; G.level = 1; G.k = 3; G.lives = 0; __cw.tick(1 / 30, false) })()`,
+        `(() => { const G = __cw.G; G.level = 1; G.k = 3; __cw.score.cleared = 10; G.lives = 0; __cw.tick(1 / 30, false) })()`,
       )
       await a.tick(100)
       let s = await a.state()
@@ -856,6 +885,7 @@ async function bannerCase(
         const G = __cw.G
         G.level = 1; G.k = 6; G.phase = 'play'; G.spawning = false
         G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
+        __cw.score.cleared = 14
       }`,
       )
       const seen = (await a.call(
@@ -870,7 +900,7 @@ async function bannerCase(
       }`,
       )) as string[]
       const boss = seen.findIndex((t) => t.startsWith('Wave 7/7 · ')),
-        win = seen.indexOf('You beat ZQX! Past wave 13.')
+        win = seen.indexOf('You beat ZQX! Past 13 waves.')
       if (boss < 0) f.push('the boss banner was never shown: ' + JSON.stringify(seen))
       else if (win < 0) f.push('the win banner was never shown: ' + JSON.stringify(seen))
       else if (boss > win) f.push('the win banner came before the boss banner')
@@ -887,6 +917,7 @@ async function bannerCase(
         const G = __cw.G
         G.level = 1; G.k = 6; G.phase = 'play'; G.spawning = false
         G.bossWave = false; G.queue = []; G.mons.length = 0; G.nextIn = 0
+        __cw.score.cleared = 14
       }`,
       )
       await a.call('function () { __cw.tick(0.1, false); __cw.G.lives = 0; __cw.tick(0.1, false) }')
@@ -906,10 +937,40 @@ async function bannerCase(
     }),
   )
 
+  add(
+    'challenge beaten by playing',
+    await run('desk=1&vs=ABC-12', 1487, 812, async (a) => {
+      const f: string[] = []
+      if (!(await recordBanners(a, true)).includes('control'))
+        f.push('banner recorder did not fire')
+      const beaten = async () =>
+        ((await a.ev('window.__banners')) as string[]).filter((t) => t.startsWith('You beat'))
+      await playTo(a, 13)
+      await a.tick(12, 0.5)
+      if ((await beaten()).length) f.push('the win banner showed at 12 cleared waves')
+      await playTo(a, 14)
+      await a.tick(12, 0.5)
+      const seen = await beaten()
+      if (seen.join() !== 'You beat ABC! Past 12 waves.')
+        f.push('at 13 cleared waves the banners were ' + JSON.stringify(seen))
+      const all = (await a.ev('window.__banners')) as string[]
+      if (!all.includes('ABC cleared 12 waves. Beat it.'))
+        f.push('the challenge banner was never shown')
+      return f
+    }),
+  )
+
   // Challenge links.
   add(
     'challenge',
-    await bannerCase('desk=1&k=1&vs=ZQX-12', 1487, 812, ['ZQX reached wave 12. Beat it.'], 0, true),
+    await bannerCase(
+      'desk=1&k=1&vs=ZQX-12',
+      1487,
+      812,
+      ['ZQX cleared 12 waves. Beat it.'],
+      0,
+      true,
+    ),
   )
   add(
     'beaten',
@@ -917,7 +978,7 @@ async function bannerCase(
       'desk=1&k=1&vs=ZQX-12',
       1487,
       812,
-      ['ZQX reached wave 12. Beat it.', 'You beat ZQX! Past wave 12.'],
+      ['ZQX cleared 12 waves. Beat it.', 'You beat ZQX! Past 12 waves.'],
       13,
       true,
     ),
@@ -928,7 +989,7 @@ async function bannerCase(
       'desk=1&k=1&vs=ZQX-12',
       1487,
       812,
-      ['ZQX reached wave 12. Beat it.'],
+      ['ZQX cleared 12 waves. Beat it.'],
       12,
       true,
     ),
@@ -939,7 +1000,7 @@ async function bannerCase(
       'desk=1&k=1&vs=ZQX-12&ai=1',
       1487,
       812,
-      ['ZQX reached wave 12. Beat it.'],
+      ['ZQX cleared 12 waves. Beat it.'],
       13,
       false,
     ),

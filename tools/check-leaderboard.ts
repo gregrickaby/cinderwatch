@@ -68,9 +68,17 @@ interface Api {
 }
 const STUB = `(() => {
   window.__posts = []
+  window.__shares = []
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: (d) => (window.__shares.push({ text: d.text, url: d.url }), Promise.resolve()),
+  })
+  if (location.hash.includes('best7=1')) localStorage.setItem('cinderwatch.best7', '99')
   const real = window.fetch.bind(window)
   const full = location.hash.includes('full=1')
-  const board = full
+  const board = location.hash.includes('empty=1')
+    ? []
+    : full
     ? Array.from({ length: 10 }, (_, i) => ({ name: 'AB' + String.fromCharCode(65 + i), wave: 400 - i * 10 }))
     : [{ name: 'ASH', wave: 12 }, { name: 'EMB', wave: 9 }, { name: 'CIN', wave: 5 }]
   window.fetch = async (u, o) => {
@@ -270,12 +278,42 @@ async function overScreenChecks(a: Api) {
   return f
 }
 
-async function defeat(a: Api, manual: boolean) {
+// Ends the run with `cleared` waves counted toward the score.
+async function defeat(a: Api, manual: boolean, cleared = 12) {
   await a.ev(
-    `(() => { __cw.UI.setManual(${manual}); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
+    `(() => { __cw.UI.setManual(${manual}); __cw.score.cleared = ${cleared}; __cw.G.lives = 0; __cw.tick(1 / 30, false) })()`,
   )
   return a.ev('__cw.G.phase')
 }
+
+// Plays the real game until wave `target` is running, clearing each wave at once with full lives.
+async function playTo(a: Api, target: number) {
+  const at = await a.ev(`(() => {
+    const G = __cw.G
+    const wave = () => (G.phase === 'play' ? G.level * __cw.WPL + G.k : 0)
+    for (let i = 0; i < 20000 && wave() < ${target}; i++) {
+      G.lives = G.maxLives
+      G.mons.length = 0
+      G.queue.length = 0
+      if (!G.spawning && G.nextIn > 0) G.nextIn = 0
+      __cw.step(0.1)
+    }
+    return wave()
+  })()`)
+  if (at !== target) throw new Error('wanted wave ' + target + ', got ' + String(at))
+}
+
+const command = (a: Api, manual: boolean) => a.ev(`__cw.UI.setManual(${manual})`)
+
+// Defeats with the score the game counted itself.
+const lose = (a: Api) => a.ev('(() => { __cw.G.lives = 0; __cw.tick(1 / 30, false) })()')
+
+const counted = async (a: Api) => (await a.ev('__cw.score.cleared')) as number
+
+const stored = async (a: Api) =>
+  (await a.ev(
+    `[localStorage.getItem('cinderwatch.bestCleared'), localStorage.getItem('cinderwatch.best7'), __cw.G.best]`,
+  )) as [string | null, string | null, number]
 
 ;(async () => {
   srv = await servePage()
@@ -356,7 +394,7 @@ async function defeat(a: Api, manual: boolean) {
         await a.tick(1)
         s = await a.state()
         const posts = (await a.ev('__posts')) as Post[]
-        if (posts.length !== 1 || posts[0]!.name !== 'KKJ' || !(posts[0]!.wave >= 1))
+        if (posts.length !== 1 || posts[0]!.name !== 'KKJ' || posts[0]!.wave !== 12)
           f.push('Save posted ' + JSON.stringify(posts))
         if (s.mode !== 'board') f.push('Save did not open the board, mode ' + s.mode)
         if (!s.rows || !s.rows.some((r) => r.name === 'KKJ')) f.push('board lacks the saved row')
@@ -451,6 +489,114 @@ async function defeat(a: Api, manual: boolean) {
       if (opened) f.push('the game over screen opened on an AI defeat')
       if ((await a.ev('__cw.G.phase')) !== 'crumble') f.push('AI defeat did not restart on its own')
       return f
+    }),
+  )
+
+  add(
+    'takeover during wave 3',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, false)
+      await playTo(a, 3)
+      await command(a, true)
+      await playTo(a, 5)
+      await lose(a)
+      await a.tick(100)
+      if ((await a.state()).mode !== 'entry') return ['entry did not open']
+      await a.key('Enter')
+      await sleep(300)
+      await a.tick(1)
+      const posts = (await a.ev('__posts')) as Post[]
+      return posts.length === 1 && posts[0]!.wave === 1
+        ? []
+        : ['posted ' + JSON.stringify(posts) + ', wanted wave 1']
+    }),
+  )
+
+  add(
+    'no cleared waves',
+    await run('desk=1&empty=1', 1487, 812, async (a) => {
+      const f: string[] = []
+      await command(a, true)
+      await lose(a)
+      await a.tick(100)
+      const s = await a.state()
+      if (s.mode !== 'board' || !s.over) return ['expected the game over board, got ' + s.mode]
+      await a.tap('lb-share')
+      if ((await a.state()).mode !== 'board') f.push('Share score opened the picker')
+      const shares = JSON.stringify(await a.ev('__shares'))
+      const want = JSON.stringify([
+        {
+          text: 'Play Cinderwatch with me.',
+          url: 'https://gregrickaby.github.io/cinderwatch/',
+        },
+      ])
+      if (shares !== want) f.push('Share score shared ' + shares)
+      return f
+    }),
+  )
+
+  add(
+    'best run',
+    await run('desk=1&best7=1', 1487, 812, async (a) => {
+      const f: string[] = []
+      let [best, old, shown] = await stored(a)
+      if (shown !== 0) f.push('the old best was read: ' + shown)
+      await command(a, false)
+      await playTo(a, 4)
+      ;[best, old, shown] = await stored(a)
+      if (best !== null || shown !== 0) f.push('an AI run set the best to ' + best + ', ' + shown)
+      await command(a, true)
+      await playTo(a, 6)
+      ;[best, old, shown] = await stored(a)
+      if (best !== '1' || shown !== 1) f.push('a player run set the best to ' + best + ', ' + shown)
+      if (old !== '99') f.push('the old best changed to ' + old)
+      return f
+    }),
+  )
+
+  add(
+    'restart',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 3)
+      const before = await counted(a)
+      if (before !== 2) return ['counted ' + before + ' before the defeat, wanted 2']
+      await lose(a)
+      await a.tick(100)
+      await a.tap('lb-play')
+      await a.ev(
+        `(() => { for (let i = 0; i < 900 && __cw.G.phase !== 'play'; i++) __cw.tick(1 / 30, false) })()`,
+      )
+      if ((await a.ev('__cw.G.phase')) !== 'play') return ['the new run did not start']
+      const after = await counted(a)
+      return after === 0 ? [] : ['the new run started with ' + after + ' cleared waves']
+    }),
+  )
+
+  add(
+    'handover during wave 2',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 2)
+      await command(a, false)
+      await command(a, true)
+      await playTo(a, 3)
+      const cleared = await counted(a)
+      return cleared === 1 ? [] : ['counted ' + cleared + ' cleared waves, wanted 1']
+    }),
+  )
+
+  add(
+    'boss wave',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 7)
+      await a.ev(`(() => { const G = __cw.G
+        for (let i = 0; i < 100 && G.phase === 'play'; i++) { G.mons.length = G.queue.length = 0; __cw.step(0.1) } })()`)
+      const phase = await a.ev('__cw.G.phase')
+      if (phase !== 'clear') return ['the boss wave did not clear, phase is ' + String(phase)]
+      const [best] = await stored(a)
+      return best === '7' ? [] : ['the best run after the boss was ' + best + ', wanted 7']
     }),
   )
 

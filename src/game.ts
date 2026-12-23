@@ -1,5 +1,6 @@
 import { HASH, damp, dist2, easeOut, lerp, rnd, rr, sat } from './util'
 import { beatenText, beatsChallenge, parseChallenge } from './challenge'
+import { BEST_KEY, SCORE, bestRun, resetScore, waveCleared, waveStarted } from './command-score'
 import { R } from './post'
 import { setBiomeLook, updateBiomeLook } from './biome'
 import { PATH_STEP } from './layout'
@@ -17,7 +18,6 @@ import {
   progressLabel,
   waveLabel,
   waveMenu,
-  waveNumber,
 } from './waves'
 import * as UI from './ui'
 import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
@@ -42,15 +42,21 @@ export const CHALLENGE = parseChallenge(HASH.vs)
 let beatenShown = false
 let beatenPending = false
 
+function saveBest() {
+  const best = bestRun(G.best, SCORE)
+  if (best > G.best) {
+    G.best = best
+    try {
+      localStorage.setItem(BEST_KEY, '' + best)
+    } catch {}
+  }
+}
+
 function startWave() {
   G.k = (G.k % WPL) + 1
   G.queue = buildWave(G.k, G.level)
-  if (waveNumber() > G.best) {
-    G.best = waveNumber()
-    try {
-      localStorage.setItem('cinderwatch.best7', '' + G.best)
-    } catch {}
-  }
+  waveStarted(SCORE, G.k === 1, UI.playerActive())
+  saveBest()
   G.waveT = 0
   G.spawning = true
   G.bossWave = G.k === WPL
@@ -65,7 +71,7 @@ function startWave() {
     G.bossWave ? 3.6 : 2.2,
     G.bossWave,
   )
-  beatenPending = !beatenShown && beatsChallenge(CHALLENGE, waveNumber(), UI.playerActive())
+  beatenPending = !beatenShown && beatsChallenge(CHALLENGE, SCORE.cleared, UI.playerActive())
 }
 export function updateWaves(dt: number) {
   if (beatenPending) {
@@ -283,6 +289,8 @@ export function setPhase(p: Phase) {
   if (p !== 'defeat') cancelOver()
   G.phaseT = 0
   if (p === 'clear') {
+    waveCleared(SCORE, UI.playerActive())
+    saveBest()
     G.advance = true
     UI.banner('The pass holds', 3.2, false)
     UI.closeMenu()
@@ -290,7 +298,7 @@ export function setPhase(p: Phase) {
   if (p === 'defeat') {
     UI.banner('The beacon is out', 4.2, true)
     if (UI.playerActive())
-      beginOver(waveNumber(), G.B.bio.name.toUpperCase() + ' · BATTLEFIELD ' + (G.level + 1))
+      beginOver(SCORE.cleared, G.B.bio.name.toUpperCase() + ' · BATTLEFIELD ' + (G.level + 1))
     UI.closeMenu()
     sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2)
     fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, 0.8)
@@ -529,6 +537,7 @@ export function updatePhase(dt: number) {
       if (G.restart) {
         G.level = 0
         G.restart = false
+        resetScore(SCORE)
       }
       setPhase('rise')
     }

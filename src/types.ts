@@ -1,3 +1,4 @@
+import type { CommandScore } from './command-score'
 import type * as THREE from 'three'
 import type { makeRng } from './util'
 import type { Soup } from './gfx'
@@ -1575,6 +1576,7 @@ export interface WebkitWin extends Window {
 
 export interface CwApi {
   lock?: number[]
+  score: CommandScore
   [key: string]: unknown
 }
 

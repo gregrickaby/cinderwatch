@@ -356,6 +356,11 @@ function cleared(view: View): Scene {
   }
 }
 
+// The player's defeat with a score that makes the stub board. A base ref may have no `__cw.score`.
+const LOSE = `__cw.UI.setManual(true)
+         if (__cw.score) __cw.score.cleared = __cw.G.level * __cw.WPL + Math.max(1, __cw.G.k)
+         __cw.G.lives = 0`
+
 function over(view: View): Scene {
   const mode = (m: string) =>
     need(`__cw.UI.lbState().mode === '${m}'`, `'expected ${m}, got ' + __cw.UI.lbState().mode`)
@@ -364,7 +369,7 @@ function over(view: View): Scene {
     view,
     hash: 'seed=3&biome=ember&level=3&k=6&ff=75',
     moments: [
-      ['entry', `__cw.UI.setManual(true); __cw.G.lives = 0; __sc.tick(101); ${mode('entry')}`],
+      ['entry', `${LOSE}; __sc.tick(101); ${mode('entry')}`],
       [
         'board',
         `for (const key of ['ArrowUp', 'ArrowRight', 'ArrowUp', 'ArrowUp']) window.dispatchEvent(new KeyboardEvent('keydown', { key }))
@@ -386,7 +391,7 @@ function share(view: View): Scene {
     moments: [
       [
         'form',
-        `__cw.UI.setManual(true); __cw.G.lives = 0; __sc.tick(101)
+        `${LOSE}; __sc.tick(101)
          let bad = __sc.click('lb-skip'); if (bad) return bad
          __sc.tick(60)
          bad = __sc.click('lb-share'); if (bad) return bad

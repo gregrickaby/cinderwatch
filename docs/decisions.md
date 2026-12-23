@@ -73,3 +73,6 @@
 - 2026-12-21 [USER] What to optimize (issue #30): "I meant code. Optimizing the engine and supporting code". The work is on the source, and the phone performance study was dropped.
 - 2026-12-21 [USER] What "optimize" means (issue #30): "Simpler code". Easier to read and change, with no speed work and no change to how the game plays, looks or sounds.
 - 2026-12-21 [USER] How much code (issue #30): "All of src/". `tools/` and `worker/` are out.
+- 2026-12-23 [USER] Leaderboard score and Best run: "Fix both (Recommended)": "Only waves cleared while you command count, for the leaderboard and Best run". Replaces "Wave reached, as today" and the unchanged local best from 2026-12-17.
+- 2026-12-23 [USER] The old "Best run": "Restart from 0 (Recommended)". It has a new storage key, because the old value can include AI waves.
+- 2026-12-23 Counting rules, approved with the issue #34 ticket: a regular wave is cleared when the next one starts, a boss wave when the battlefield is cleared. A wave counts if the player was in command when it started, never handed command to the AI during it, and is in command when it clears. A battlefield's first wave only needs command when it clears. A count of 0 shows no initials entry.

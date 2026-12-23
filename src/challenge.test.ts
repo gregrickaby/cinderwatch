@@ -66,11 +66,22 @@ describe('challenge', () => {
     expect(beatsChallenge(ch, 13, false)).toBe(false)
     expect(beatsChallenge(null, 13, true)).toBe(false)
   })
+  it('writes 1 wave in the singular', () => {
+    const ch = parseChallenge('ZQX-1')!
+    expect(challengeText(ch)).toBe('ZQX cleared 1 wave. Beat it.')
+    expect(beatenText(ch)).toBe('You beat ZQX! Past 1 wave.')
+    expect(shareText(1)).toBe('I cleared 1 wave in Cinderwatch. Beat it.')
+  })
+  it('reads an old link as waves to beat', () => {
+    const ch = parseChallenge('ABC-12')!
+    expect(ch.wave).toBe(12)
+    expect(beatsChallenge(ch, 13, true)).toBe(true)
+  })
   it('writes the challenge, beaten and share text', () => {
     const ch = parseChallenge('ZQX-12')!
-    expect(challengeText(ch)).toBe('ZQX reached wave 12. Beat it.')
-    expect(beatenText(ch)).toBe('You beat ZQX! Past wave 12.')
-    expect(shareText(12)).toBe('I reached wave 12 in Cinderwatch. Beat it.')
+    expect(challengeText(ch)).toBe('ZQX cleared 12 waves. Beat it.')
+    expect(beatenText(ch)).toBe('You beat ZQX! Past 12 waves.')
+    expect(shareText(12)).toBe('I cleared 12 waves in Cinderwatch. Beat it.')
     expect(INVITE_TEXT).toBe('Play Cinderwatch with me.')
   })
 })
