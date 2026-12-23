@@ -228,7 +228,10 @@ async function gameOver(file: string) {
   return run('seed=3&biome=ember&level=3&k=6&ff=75', W, H, async (a) => {
     const s0 = await a.fight(5)
     if (s0[0] !== 'play') return ['game over scene is not in play ' + JSON.stringify(s0)]
-    await a.ev('(() => { __cw.UI.setManual(true); __cw.G.lives = 0; __cw.tick(1 / 30, false) })()')
+    // a player who commanded from the start has cleared every wave before this one
+    await a.ev(
+      '(() => { __cw.UI.setManual(true); __cw.score.cleared = __cw.G.level * __cw.WPL + Math.max(1, __cw.G.k) - 1; __cw.G.lives = 0; __cw.tick(1 / 30, false) })()',
+    )
     await a.tick(100)
     let s = await a.state()
     if (s.mode !== 'entry') return ['expected the initials step, got ' + s.mode]
@@ -242,8 +245,8 @@ async function gameOver(file: string) {
     await a.tick(60)
     s = await a.state()
     if (s.mode !== 'board' || !s.shareButtons) return ['no share buttons, mode ' + s.mode]
-    const wave = (await a.ev('__cw.G.level * __cw.WPL + Math.max(1, __cw.G.k)')) as number
-    if (wave < 8 || wave > 45) return ['wave ' + wave + ' is not believable']
+    const cleared = (await a.ev('__cw.score.cleared')) as number
+    if (cleared < 8 || cleared > 45) return ['a score of ' + cleared + ' is not believable']
     await a.shot(file)
     return []
   })

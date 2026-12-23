@@ -308,6 +308,8 @@ const command = (a: Api, manual: boolean) => a.ev(`__cw.UI.setManual(${manual})`
 // Defeats with the score the game counted itself.
 const lose = (a: Api) => a.ev('(() => { __cw.G.lives = 0; __cw.tick(1 / 30, false) })()')
 
+const counted = async (a: Api) => (await a.ev('__cw.score.cleared')) as number
+
 const stored = async (a: Api) =>
   (await a.ev(
     `[localStorage.getItem('cinderwatch.bestCleared'), localStorage.getItem('cinderwatch.best7'), __cw.G.best]`,
@@ -549,6 +551,38 @@ const stored = async (a: Api) =>
       if (best !== '1' || shown !== 1) f.push('a player run set the best to ' + best + ', ' + shown)
       if (old !== '99') f.push('the old best changed to ' + old)
       return f
+    }),
+  )
+
+  add(
+    'restart',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 3)
+      const before = await counted(a)
+      if (before !== 2) return ['counted ' + before + ' before the defeat, wanted 2']
+      await lose(a)
+      await a.tick(100)
+      await a.tap('lb-play')
+      await a.ev(
+        `(() => { for (let i = 0; i < 900 && __cw.G.phase !== 'play'; i++) __cw.tick(1 / 30, false) })()`,
+      )
+      if ((await a.ev('__cw.G.phase')) !== 'play') return ['the new run did not start']
+      const after = await counted(a)
+      return after === 0 ? [] : ['the new run started with ' + after + ' cleared waves']
+    }),
+  )
+
+  add(
+    'handover during wave 2',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 2)
+      await command(a, false)
+      await command(a, true)
+      await playTo(a, 3)
+      const cleared = await counted(a)
+      return cleared === 1 ? [] : ['counted ' + cleared + ' cleared waves, wanted 1']
     }),
   )
 
