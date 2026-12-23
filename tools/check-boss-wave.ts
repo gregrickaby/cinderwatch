@@ -70,15 +70,17 @@ if (boss) {
   const n = G.trickleN;
   check(n < 9 && G.queue.length === 0, 'case 2 setup: queue ' + G.queue.length + ', reinforcements sent ' + n);
   if (kill(boss)) {
-    let steps = 0, spawned = 0, mostQueued = 0;
+    let steps = 0, spawned = 0, mostQueued = 0, droned = 0;
     while (boss.dying > 0 && !boss.dead && steps < 300) {
       spawned += step().length;
       mostQueued = Math.max(mostQueued, G.queue.length);
+      if (G.bossAlive) droned++;
       steps++;
     }
     check(boss.dead && steps >= 56, 'case 2 setup: the fall took ' + steps + ' steps');
     const sent = G.trickleN - n;
     check(!sent && !mostQueued && !spawned, 'case 2: during the fall ' + sent + ' reinforcement groups were sent, up to ' + mostQueued + ' queued, ' + spawned + ' came out');
+    check(!droned, 'case 2: the boss drone played for ' + droned + ' steps of the fall');
   }
 }`
 
