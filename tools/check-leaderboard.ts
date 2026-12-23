@@ -586,6 +586,20 @@ const stored = async (a: Api) =>
     }),
   )
 
+  add(
+    'boss wave',
+    await run('desk=1', 1487, 812, async (a) => {
+      await command(a, true)
+      await playTo(a, 7)
+      await a.ev(`(() => { const G = __cw.G
+        for (let i = 0; i < 100 && G.phase === 'play'; i++) { G.mons.length = G.queue.length = 0; __cw.step(0.1) } })()`)
+      const phase = await a.ev('__cw.G.phase')
+      if (phase !== 'clear') return ['the boss wave did not clear, phase is ' + String(phase)]
+      const [best] = await stored(a)
+      return best === '7' ? [] : ['the best run after the boss was ' + best + ', wanted 7']
+    }),
+  )
+
   console.log(fails.length ? 'FAIL ' + fails.join(' | ') : 'ok')
   if (fails.length) process.exitCode = 1
 })()
