@@ -110,6 +110,40 @@ export function buildWave(k: number, level: number) {
   q.sort((a, b) => a.t - b.t)
   return q
 }
+export function wavePreview(queue: WaveEntry[]) {
+  const counts = new Map<string, number>()
+  for (const e of queue) counts.set(e.type, (counts.get(e.type) ?? 0) + 1)
+  return Array.from(counts, ([type, count]) => ({ type, count, boss: !!MON[type]!.boss })).sort(
+    (a, b) => Number(b.boss) - Number(a.boss) || b.count - a.count,
+  )
+}
+/** Sizes in HUD px of the preview plate's cells, and which of them fit in maxW. */
+export function fitPreview(
+  groups: ReturnType<typeof wavePreview>,
+  measure: (str: string) => number,
+  maxW: number,
+) {
+  const all = groups.map((g) => {
+    const label = g.boss ? 'BOSS' : '×' + g.count,
+      textX = (g.boss ? 17 : 13) + 2
+    return { ...g, label, textX, w: textX + measure(label) }
+  })
+  for (let n = all.length; ; n--) {
+    const cells = all.slice(0, n),
+      more = n < all.length ? '+' + (all.length - n) : '',
+      // 6 between cells, 5 of padding on each side
+      w = cells.reduce((a, q) => a + q.w + 6, more ? measure(more) + 6 : 0) - 6 + 10
+    if (w <= maxW || n <= 1) return { cells, more, w }
+  }
+}
+export function queueNextWave() {
+  G.next = buildWave(G.k + 1, G.level)
+}
+export function takeWave() {
+  const q = G.next ?? buildWave(G.k, G.level)
+  G.next = null
+  return q
+}
 export function endWave() {
   const l = G.waveLeaks
   if (l === 0) G.press *= 1.17
