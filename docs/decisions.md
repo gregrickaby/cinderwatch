@@ -79,4 +79,5 @@
 - 2026-12-23 [USER] Saved run retries (issue #35): "Once per battlefield (Recommended)", described as "Forgives one closed tab or crash per battlefield, but stops endless retries. The score still counts".
 - 2026-12-23 Saved run rules, approved with the issue #35 ticket: Continue marks that battlefield's save as used before play begins, and reaching the next battlefield writes a new save. Defeat deletes the save. Pressing Start begins a new run and deletes it too. Only runs with the player in command at the start of the battlefield are saved, so an AI-only run is not. A damaged save, or one from an incompatible version, is ignored and deleted.
 - 2026-12-23 [USER] Boss kill stops the cave (issue #46): "The level shouldn't keep spawning after the final boss is killed". Monsters already on the road: "whatever is already on the road is fine, just no more spawning out of the cave".
-- 2026-12-23 [USER] Summoners still on the road when the boss dies: "Yes, leave them (Recommended)". They may keep making monsters. A boss that reaches the beacon wasn't killed, so its escorts still come.
+- 2026-12-23 [USER] Summoners still on the road when the boss dies: "Yes, leave them (Recommended)". They may keep making monsters.
+- 2026-12-23 Leaked bosses, approved with the issue #46 ticket: a boss that reaches the beacon wasn't killed, so its escorts still come.
