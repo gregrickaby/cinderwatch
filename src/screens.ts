@@ -44,6 +44,60 @@ export function pressStart(s: Screen): boolean {
   return true
 }
 
+export type Choice = 'continue' | 'start'
+
+/** A saved run on the start screen. */
+export interface Offer {
+  battlefield: number
+  focus: Choice
+  hovered: Choice | null
+  resume: () => boolean
+}
+
+export const MENU: { offer: Offer | null } = { offer: null }
+
+export function offerContinue(save: { level: number } | null, resume: () => boolean): void {
+  MENU.offer = save && { battlefield: save.level + 1, focus: 'continue', hovered: null, resume }
+}
+
+/** The saved run, while the start screen offers it. */
+export function startOffer(s: Screen): Offer | null {
+  return screenUp(s) && s.kind === 'start' ? MENU.offer : null
+}
+
+const FOCUS_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab']
+
+export function moveFocus(focus: Choice, key: string): Choice {
+  if (!FOCUS_KEYS.includes(key)) return focus
+  return focus === 'continue' ? 'start' : 'continue'
+}
+
+/** A pointer arriving on a button takes the focus. One that stays there does not take it back. */
+export function hoverFocus(offer: Offer, choice: Choice, over: boolean): void {
+  if (over && offer.hovered !== choice) {
+    offer.focus = offer.hovered = choice
+  } else if (!over && offer.hovered === choice) offer.hovered = null
+}
+
+/** Presses a button, the focused one by default. Gives false if nothing happened. */
+export function choose(s: Screen, choice?: Choice): boolean {
+  const offer = startOffer(s)
+  if (offer && (choice ?? offer.focus) === 'continue') {
+    if (offer.resume()) return true
+    MENU.offer = null
+    return false
+  }
+  return pressStart(s)
+}
+
+/** A key on a start or cleared screen. Gives true when it pressed a button. */
+export function screenKey(s: Screen, key: string): boolean {
+  if (key === 'Enter' || key === ' ') return choose(s)
+  const offer = startOffer(s)
+  if (offer) offer.focus = moveFocus(offer.focus, key)
+  return false
+}
+
 export function takeDone(s: Screen): ScreenKind | null {
   if (!s.done) return null
   const kind = s.kind

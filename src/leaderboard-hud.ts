@@ -14,7 +14,17 @@ import * as PX from './pixelfont'
 import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'
-import { SCREEN, pressStart, screenUp } from './screens'
+import {
+  SCREEN,
+  choose,
+  hoverFocus,
+  pressStart,
+  screenKey,
+  screenUp,
+  startOffer,
+  type Choice,
+  type Offer,
+} from './screens'
 
 export interface HudDraw {
   c: CanvasRenderingContext2D
@@ -287,7 +297,7 @@ function cancelShare() {
 
 export function handleModalKey(key: string, modifier = false): boolean {
   if (screenUp(SCREEN)) {
-    if ((key === 'Enter' || key === ' ') && pressStart(SCREEN)) sound()
+    if (screenKey(SCREEN, key)) sound()
     return true
   }
   if (mode === 'board') {
@@ -548,17 +558,20 @@ function button(
   sc: number,
   kind: Kind,
   fn: () => void,
+  focus?: boolean,
 ) {
   const { h, colr, amber, tx, dim, dark } = view
-  const hot = mk(id, x, y, w, hh, () => {
-    h.click()
-    fn()
-  })
+  const over = mk(id, x, y, w, hh, () => {
+      h.click()
+      fn()
+    }),
+    hot = focus ?? over
   const bd = kind === 'primary' ? YEL : kind === 'normal' ? amber : colr.bd!,
     bg = hot ? (kind === 'primary' ? YEL : BTN_HOT) : kind === 'primary' ? amber : BTN_BG,
     col = kind === 'primary' ? dark : kind === 'normal' ? tx : dim
   box(x, y, w, hh, bd, bg)
   T(label, x + w / 2, y + (hh - 7 * sc) / 2, sc, col, { align: 'c' })
+  return over
 }
 
 /** Draws the first plan, from tier 0 up to `last`, that fits above the buttons. */
@@ -601,6 +614,51 @@ function drawColumn(build: (tier: number) => Column, ah: number) {
 
 function startButton(x: number, y: number, w: number, sbh: number, psc2: number) {
   button('start', x, y, w, sbh, 'START', psc2, 'primary', () => void pressStart(SCREEN))
+}
+
+// The gap between two paired buttons, and between the battlefield caption and CONTINUE.
+const PAIR_GAP = 10
+const CAPTION_H = 14 + PAIR_GAP
+
+function choiceButton(
+  offer: Offer,
+  id: Choice,
+  x: number,
+  y: number,
+  w: number,
+  hh: number,
+  sc: number,
+) {
+  const focused = offer.focus === id,
+    kind = id === 'continue' ? 'primary' : 'normal'
+  if (focused) box(x - 4, y - 4, w + 8, hh + 8, view.colr.bdHi!, view.dark)
+  const press = () => void choose(SCREEN, id)
+  hoverFocus(offer, id, button(id, x, y, w, hh, id.toUpperCase(), sc, kind, press, focused))
+}
+
+/** START, or CONTINUE and START: side by side where both labels fit, else stacked. */
+function startChoices(w: number, room: number, sbh: number, psc2: number) {
+  const offer = startOffer(SCREEN)
+  if (!offer)
+    return {
+      h: sbh,
+      draw: (mid: number, y: number) => startButton(Math.round(mid - w / 2), y, w, sbh, psc2),
+    }
+  const half = Math.min(w, Math.floor((room - PAIR_GAP) / 2)),
+    side = half >= mw('CONTINUE', psc2) + 24,
+    bw = side ? half : w,
+    wide = side ? 2 * bw + PAIR_GAP : bw
+  return {
+    h: CAPTION_H + (side ? sbh : 2 * sbh + PAIR_GAP),
+    draw: (mid: number, y: number) => {
+      const x = Math.round(mid - wide / 2),
+        by = y + CAPTION_H
+      T('BATTLEFIELD ' + offer.battlefield, x + bw / 2, y, 2, view.amber, { align: 'c' })
+      choiceButton(offer, 'continue', x, by, bw, sbh, psc2)
+      if (side) choiceButton(offer, 'start', x + bw + PAIR_GAP, by, bw, sbh, psc2)
+      else choiceButton(offer, 'start', x, by + sbh + PAIR_GAP, bw, sbh, psc2)
+    },
+  }
 }
 
 type StartRow = [string, string, string, string]
@@ -677,8 +735,10 @@ function drawStartWide(rows: StartRow[], ah: number, sbh: number, psc2: number) 
     rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
     roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
     rowG = roomy ? 20 : 14,
-    block = 3 * rowH + 2 * rowG,
-    side = sbh + 14 + 14,
+    rowsH = 3 * rowH + 2 * rowG,
+    choices = startChoices(200, rightW, sbh, psc2),
+    side = choices.h + 14 + 14,
+    block = startOffer(SCREEN) ? Math.max(rowsH, side) : rowsH,
     titleH = 7 * t.sc + (h.challenge ? 28 : 0) + (roomy ? 28 : 18),
     total = titleH + block,
     y0 = Math.round(top0 + Math.max(6, (ah - total) / 2)),
@@ -688,10 +748,19 @@ function drawStartWide(rows: StartRow[], ah: number, sbh: number, psc2: number) 
   startTitle(y0, t.sc, t.fs, t.gap)
   challengeLine(y0 + 7 * t.sc + 14)
   rows.forEach((r, i) =>
-    startRow(r, gl, y0 + titleH + i * (rowH + rowG), rowH, is, l1, 0, iw + gapI),
+    startRow(
+      r,
+      gl,
+      y0 + titleH + Math.round((block - rowsH) / 2) + i * (rowH + rowG),
+      rowH,
+      is,
+      l1,
+      0,
+      iw + gapI,
+    ),
   )
   if (blinkOn()) beacon('LIGHT THE BEACON', by0, 2, rcx, true)
-  startButton(Math.round(rcx - 100), by0 + 28, 200, sbh, psc2)
+  choices.draw(rcx, by0 + 28)
 }
 
 function startPlan(tier: number, rows: StartRow[], sbh: number, psc2: number): Column {
@@ -733,7 +802,8 @@ function startPlan(tier: number, rows: StartRow[], sbh: number, psc2: number): C
     G(phone ? 32 : 30, phone ? 20 : 18),
     (y) => blinkOn() && beacon('LIGHT THE BEACON', y, ps, cx, true),
   ])
-  parts.push([sbh, 0, (y) => startButton(Math.round(cx - bw / 2), y, bw, sbh, psc2)])
+  const choices = startChoices(bw, aw - 32, sbh, psc2)
+  parts.push([choices.h, 0, (y) => choices.draw(cx, y)])
   const total = parts.reduce((n, p) => n + p[0] + p[1], 0)
   return { total, parts }
 }

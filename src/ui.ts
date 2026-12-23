@@ -21,8 +21,10 @@ import {
   clock,
   countdownBlocks,
   countdownLeft,
-  pressStart,
+  choose,
+  moveFocus,
   screenUp,
+  startOffer,
 } from './screens'
 import { biomeFor } from './biome'
 import * as PX from './pixelfont'
@@ -426,7 +428,7 @@ function onKeyDown(e: KeyboardEvent) {
   if (modalOpen()) {
     state.keys.clear()
     if (screenUp(SCREEN)) audioGesture()
-    if (!e.repeat || e.key.startsWith('Arrow'))
+    if (!e.repeat || (e.key.startsWith('Arrow') && !screenUp(SCREEN)))
       handleModalKey(e.key, e.ctrlKey || e.metaKey || e.altKey)
     e.preventDefault()
     return
@@ -845,9 +847,12 @@ function pollGamepad(dt: number) {
     was = (i: number) => !!st.prev[i],
     hit = (i: number) => b(i) && !was(i)
   if (screenUp(SCREEN)) {
+    const offer = startOffer(SCREEN)
+    if (offer && (hit(12) || hit(13) || hit(14) || hit(15)))
+      offer.focus = moveFocus(offer.focus, 'ArrowRight')
     if (hit(0)) {
       audioGesture()
-      if (pressStart(SCREEN)) sfx('uiClick', CAM.x, CAM.z, 0.8)
+      if (choose(SCREEN)) sfx('uiClick', CAM.x, CAM.z, 0.8)
     }
     for (let i = 0; i < 16; i++) st.prev[i] = b(i)
     return

@@ -33,8 +33,11 @@ import {
   aiThink,
   beginBattle,
   buildTower,
+  continueSaved,
+  savedRun,
   sellTower,
   setPhase,
+  takeStart,
   updatePhase,
   updateWaves,
   upgradeTower,
@@ -47,10 +50,10 @@ import {
   SCREEN,
   SCREEN_CFG,
   TOTALS,
+  offerContinue,
   screenUp,
   screensOn,
   showScreen,
-  takeDone,
   tickScreen,
 } from './screens'
 import * as AU from './audio'
@@ -375,7 +378,7 @@ function frame(now: number) {
     SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
   )
   AU.screenUpdate()
-  if (SCREEN.kind === 'start') takeDone(SCREEN)
+  if (SCREEN.kind === 'start') takeStart()
   if (G.paused) {
     updateCamera(rdt)
     UI.update(rdt)
@@ -612,6 +615,8 @@ function bootBattle() {
     MON,
     step,
     setPhase,
+    savedRun,
+    continueSaved,
     spawnMonster,
     hitMonster,
     MAT,
@@ -666,7 +671,10 @@ function bootBattle() {
     window.__cw.lock = c
   }
   SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
-  if (SCREEN_CFG.on) showScreen(SCREEN, 'start')
+  if (SCREEN_CFG.on) {
+    showScreen(SCREEN, 'start')
+    offerContinue(savedRun(), continueSaved)
+  }
 }
 const finishBoot = () => {
   const ld = document.getElementById('load')

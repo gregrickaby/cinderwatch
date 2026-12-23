@@ -4,6 +4,13 @@ import {
   addGold,
   addSlain,
   battlefieldLabel,
+  choose,
+  hoverFocus,
+  MENU,
+  moveFocus,
+  offerContinue,
+  screenKey,
+  startOffer,
   resetTotals,
   addTime,
   clock,
@@ -199,5 +206,74 @@ describe('battlefield totals and labels', () => {
   it('labels a battlefield in capitals with its number', () => {
     expect(battlefieldLabel('Ashen Pass', 1)).toBe('ASHEN PASS 1')
     expect(battlefieldLabel('Frostfall', 2)).toBe('FROSTFALL 2')
+  })
+})
+
+function starting(resume = () => true) {
+  const s = newScreen()
+  showScreen(s, 'start')
+  offerContinue({ level: 2 }, resume)
+  return s
+}
+
+describe('continue offer', () => {
+  it('names the saved battlefield and focuses Continue', () => {
+    expect(startOffer(starting())).toMatchObject({ battlefield: 3, focus: 'continue' })
+  })
+
+  it('is not there without a save or on the cleared screen', () => {
+    const s = starting()
+    offerContinue(null, () => true)
+    expect(startOffer(s)).toBeNull()
+    offerContinue({ level: 1 }, () => true)
+    expect(startOffer(cleared())).toBeNull()
+  })
+
+  it.each(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'])('%s moves focus', (key) => {
+    expect(moveFocus('continue', key)).toBe('start')
+    expect(moveFocus('start', key)).toBe('continue')
+  })
+
+  it('other keys leave focus', () => {
+    expect(moveFocus('continue', 'a')).toBe('continue')
+  })
+
+  it.each(['Enter', ' '])('"%s" presses Continue without pressing Start', (key) => {
+    let resumed = 0
+    const s = starting(() => ++resumed > 0)
+    expect(screenKey(s, key)).toBe(true)
+    expect(resumed).toBe(1)
+    expect(s.done).toBe(false)
+  })
+
+  it('presses Start once focus has moved there', () => {
+    let resumed = 0
+    const s = starting(() => ++resumed > 0)
+    expect(screenKey(s, 'Tab')).toBe(false)
+    expect(screenKey(s, 'Enter')).toBe(true)
+    expect(s.done).toBe(true)
+    expect(resumed).toBe(0)
+  })
+
+  it('goes away when the save cannot be continued, and the screen stays', () => {
+    const s = starting(() => false)
+    expect(choose(s)).toBe(false)
+    expect(MENU.offer).toBeNull()
+    expect(screenUp(s)).toBe(true)
+    expect(screenKey(s, 'ArrowLeft')).toBe(false)
+    expect(screenKey(s, 'Enter')).toBe(true)
+  })
+
+  it('a pointer takes focus on arrival only', () => {
+    const offer = startOffer(starting())!
+    hoverFocus(offer, 'start', true)
+    expect(offer.focus).toBe('start')
+    offer.focus = 'continue'
+    hoverFocus(offer, 'start', true)
+    hoverFocus(offer, 'continue', false)
+    expect(offer.focus).toBe('continue')
+    hoverFocus(offer, 'start', false)
+    hoverFocus(offer, 'start', true)
+    expect(offer.focus).toBe('start')
   })
 })

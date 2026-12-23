@@ -23,7 +23,7 @@ To try it without a device, unzip `cinderwatch-simulator.zip` from the workflow 
 | Background | The page is hidden, so the game's loop and sound stop, and pick up where they were. If iOS clears the page while the app is in the background, it starts again. |
 | Notch and Dynamic Island | The game lays itself out around them, as it does in Safari. |
 | Haptics | The short vibration taps the game uses on touch screens become light haptic taps (Safari has no vibration). |
-| Saved settings | The best run and the mute setting are kept. The page is served from the app on its own fixed origin, so they survive restarts. |
+| Saved settings | The best run, the saved run and the mute setting are kept. The page is served from the app on its own fixed origin, so they survive restarts. |
 | Offline | The page is served from inside the app. Only the leaderboard uses the network. Links out of the game open in Safari. |
 
 Game controllers and keyboards connected to the device work as they do in Safari.
