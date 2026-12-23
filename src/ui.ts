@@ -12,7 +12,7 @@ import {
   sellTower,
   upgradeTower,
 } from './game'
-import { fitPreview, wavePreview } from './waves'
+import { previewFit } from './waves'
 import { challengeText } from './challenge'
 import { BEST_KEY, SCORE, commandLost, wavesText } from './command-score'
 import {
@@ -56,7 +56,6 @@ import type {
   UiGest,
   UiPtr,
   UiRect,
-  WaveEntry,
   WebkitDoc,
   WebkitEl,
 } from './types'
@@ -1210,12 +1209,6 @@ function drawCommandPlate(
 }
 const overlaps = (a: Omit<UiRect, 'id'>, b: Omit<UiRect, 'id'>) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-const previewGroups = new WeakMap<WaveEntry[], ReturnType<typeof wavePreview>>()
-function groupsOf(queue: WaveEntry[]) {
-  let groups = previewGroups.get(queue)
-  if (!groups) previewGroups.set(queue, (groups = wavePreview(queue)))
-  return groups
-}
 /** Draws the next wave's monsters under the wave plate, and returns the y where that plate ends. */
 function drawPreview(hd: HudDraw, xw: number, yw: number, wW: number, hV: number) {
   if (G.phase !== 'play' || G.spawning || G.bossWave || G.nextIn <= 0 || !G.next) return 0
@@ -1223,7 +1216,7 @@ function drawPreview(hd: HudDraw, xw: number, yw: number, wW: number, hV: number
     iL = safe[0]!,
     iR = safe[2]!,
     maxW = Math.min(240, Math.floor((W - iL - iR) / s) - 10),
-    fit = fitPreview(groupsOf(G.next), PX.measure, maxW),
+    fit = previewFit(G.next, PX.measure, maxW),
     w = fit.w * s,
     h = 23 * s,
     x = clamp(Math.round(xw + wW / 2 - w / 2), iL + 5 * s, W - iR - 5 * s - w)
@@ -1790,16 +1783,19 @@ function placeMenu(
     [iL, , , iB] = R.safe,
     Hb = H - iB
   // R.hudTop is where the HUD ends without the preview, so the preview coming or going moves no menu.
+  // `drop` is kept so a pushed menu holds its distance from the pad and can leave the screen with it.
   m.extra ??= (hudEnd - R.hudTop!) / s
   const end = R.hudTop! + m.extra * s,
     top = Math.min(end + 4 * s, Hb - hP - 4 * s),
-    below = p.y - hP - 7 * s < end + 2 * s && p.y + 26 * s + hP < Hb - 4 * s
+    usual = p.y + 26 * s,
+    below = p.y - hP - 7 * s < end + 2 * s && usual + hP < Hb - 4 * s
+  m.drop ??= below && m.extra > 0 ? Math.max(0, top - Math.round(usual)) / s : 0
   return [
     clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
     below
-      ? m.extra > 0
-        ? Math.max(Math.round(p.y + 26 * s), top)
-        : Math.round(p.y + 26 * s)
+      ? m.drop === 0
+        ? Math.round(usual)
+        : Math.min(Math.round(usual + m.drop * s), Hb - hP - 4 * s)
       : clamp(Math.round(p.y - hP - 7 * s), top, Hb - hP - 4 * s),
   ]
 }

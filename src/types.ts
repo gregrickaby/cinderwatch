@@ -1416,6 +1416,8 @@ export interface UiMenu {
   pview?: number | null
   /** HUD px the wave preview added under the HUD bar when the menu was first placed. */
   extra?: number
+  /** HUD px the wave preview pushed the menu down from its usual spot below the pad when it was first placed. */
+  drop?: number
 }
 
 export interface UiPtr {
