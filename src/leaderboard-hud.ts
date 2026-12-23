@@ -245,12 +245,15 @@ function startShare(text: string, url: string) {
 }
 
 function shareRun(name: string) {
-  if (formWave) startShare(shareText(formWave), challengeLink(name, formWave))
-  else startShare(INVITE_TEXT, GAME_URL)
+  startShare(shareText(formWave), challengeLink(name, formWave))
 }
 
 function shareScore() {
   if (!shareButtonsUp() || shareBusy) return
+  if (!formWave) {
+    startShare(INVITE_TEXT, GAME_URL)
+    return
+  }
   if (savedName) {
     shareRun(savedName)
     return

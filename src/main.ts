@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SCORE } from './command-score'
 import { C, HASH, damp, isDesktop, lerp, mulC, rnd, rr, sat, smooth, swapRemove } from './util'
 import { COL, L_CLOTH, L_METAL, L_WOOD, SH } from './gfx'
 import { R, initRenderer, renderFrame, resizeRenderer } from './post'
@@ -599,6 +600,7 @@ function bootBattle() {
     }),
     screen: SCREEN,
     totals: TOTALS,
+    score: SCORE,
     get audio() {
       return AU.screenState()
     },
