@@ -33,8 +33,11 @@ import {
   aiThink,
   beginBattle,
   buildTower,
+  continueSaved,
+  savedRun,
   sellTower,
   setPhase,
+  takeStart,
   updatePhase,
   updateWaves,
   upgradeTower,
@@ -43,16 +46,7 @@ import * as PX from './pixelfont'
 import * as UI from './ui'
 import { lbState, loadBoard } from './leaderboard-hud'
 import type { MusicKind } from './screen-music'
-import {
-  SCREEN,
-  SCREEN_CFG,
-  TOTALS,
-  screenUp,
-  screensOn,
-  showScreen,
-  takeDone,
-  tickScreen,
-} from './screens'
+import { SCREEN, SCREEN_CFG, TOTALS, screenUp, screensOn, showScreen, tickScreen } from './screens'
 import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
@@ -375,7 +369,7 @@ function frame(now: number) {
     SCREEN_CFG.on && screenUp(SCREEN) && _readyT > 0.3 ? (SCREEN.kind as MusicKind) : null,
   )
   AU.screenUpdate()
-  if (SCREEN.kind === 'start') takeDone(SCREEN)
+  if (SCREEN.kind === 'start') takeStart()
   if (G.paused) {
     updateCamera(rdt)
     UI.update(rdt)
@@ -612,6 +606,8 @@ function bootBattle() {
     MON,
     step,
     setPhase,
+    savedRun,
+    continueSaved,
     spawnMonster,
     hitMonster,
     MAT,

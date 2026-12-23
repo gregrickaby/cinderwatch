@@ -2,7 +2,7 @@ import { HASH, damp, dist2, easeOut, lerp, rnd, rr, sat } from './util'
 import { beatenText, beatsChallenge, parseChallenge } from './challenge'
 import { BEST_KEY, SCORE, bestRun, resetScore, waveCleared, waveStarted } from './command-score'
 import { R } from './post'
-import { setBiomeLook, updateBiomeLook } from './biome'
+import { BIOME, setBiomeLook, updateBiomeLook } from './biome'
 import { PATH_STEP } from './layout'
 import { buildBoard, disposeBoard, setBoardCasting } from './terrain'
 import { FX, LT, addFlame, clearFX, fxDust, fxEmbers, fxSmoke, lightFlash, removeFlame } from './fx'
@@ -27,12 +27,14 @@ import {
   TOTALS,
   addGold,
   addTime,
+  pressStart,
   resetTotals,
   screenUp,
   setLivesLost,
   showScreen,
   takeDone,
 } from './screens'
+import { clearSave, continueRun, readSave, saveRun, savingOn } from './save'
 import { sfx } from './sfx'
 import type { AiOpt, Phase, Board, Pad } from './types'
 
@@ -50,6 +52,66 @@ function saveBest() {
       localStorage.setItem(BEST_KEY, '' + best)
     } catch {}
   }
+}
+
+function saveStore() {
+  if (!savingOn(SCREEN_CFG.on, HASH)) return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+// Called before beginBattle changes G.press, with the board standing that startRise built.
+function saveBattlefield() {
+  const store = saveStore()
+  if (!store || G.level < 1 || !UI.playerActive()) return
+  saveRun(store, {
+    level: G.level,
+    boardSeed: G.boardSeed! - 1,
+    boardIndex: G.boardIndex! - 1,
+    biomeStart: BIOME.start,
+    press: G.press,
+    run: G.run,
+    cleared: SCORE.cleared,
+  })
+}
+function dropSave() {
+  const store = saveStore()
+  if (store) clearSave(store)
+}
+export function savedRun() {
+  const store = saveStore()
+  return store && readSave(store)
+}
+
+let continued = false
+/** Leaves the start screen for the saved battlefield. */
+export function continueSaved() {
+  const store = saveStore()
+  if (!store || SCREEN.kind !== 'start' || !screenUp(SCREEN)) return false
+  const save = continueRun(store)
+  if (!save) return false
+  G.level = save.level
+  G.boardSeed = save.boardSeed
+  G.boardIndex = save.boardIndex
+  BIOME.start = save.biomeStart
+  G.press = save.press
+  G.run = save.run
+  G.restart = false
+  G.advance = false
+  resetScore(SCORE)
+  SCORE.cleared = save.cleared
+  UI.setManual(true)
+  UI.state.msg = null
+  continued = true
+  pressStart(SCREEN)
+  setPhase('crumble')
+  return true
+}
+/** Closes a finished start screen. START begins a new run, which deletes the save. */
+export function takeStart() {
+  if (takeDone(SCREEN) === 'start' && !continued) dropSave()
 }
 
 function startWave() {
@@ -296,6 +358,7 @@ export function setPhase(p: Phase) {
     UI.closeMenu()
   }
   if (p === 'defeat') {
+    dropSave()
     UI.banner('The beacon is out', 4.2, true)
     if (UI.playerActive())
       beginOver(SCORE.cleared, G.B.bio.name.toUpperCase() + ' · BATTLEFIELD ' + (G.level + 1))
@@ -443,6 +506,7 @@ export function beginBattle(first: boolean) {
   G.gold = 300 + 80 * Math.min(G.level, 10) + 30 * Math.max(0, G.level - 10)
   G.bountyMul = 1 + 0.15 * Math.min(G.level, 9) + 0.06 * Math.max(0, G.level - 9)
   G.dmgMul = 1.55 + 0.2 * G.level
+  saveBattlefield()
   G.press = lerp(G.press, 1, 0.5)
   UI.state.goldShown = G.gold
   G.k = 0
