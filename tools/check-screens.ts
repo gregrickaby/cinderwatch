@@ -1,4 +1,5 @@
 // Screens check: the start screen holds the first wave until Start; the cleared screen holds the next battlefield.
+// With a saved run, the start screen also offers Continue.
 // Usage: node tools/check-screens.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. URL=<address> checks a page that is already there.
 import { launchChrome } from './chrome.ts'
@@ -11,18 +12,40 @@ const GL =
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fails: string[] = []
 
+const KEYS = {
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  a: { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, text: 'a' },
+  Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+  ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+  ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
+  ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+  ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+}
+type Key = keyof typeof KEYS
+
 interface Api {
   ev: <T = unknown>(e: string) => Promise<T>
   click: (x: number, y: number) => Promise<void>
   tap: (x: number, y: number) => Promise<void>
-  key: (name: 'Enter' | 'Space' | 'a', repeat?: boolean) => Promise<void>
+  key: (name: Key, repeat?: boolean, shift?: boolean) => Promise<void>
+  move: (x: number, y: number) => Promise<void>
   wheel: (x: number, y: number) => Promise<void>
   start: () => Promise<{ x: number; y: number; w: number; h: number }>
   ck: (c: unknown, m: string) => void
 }
 interface Opts {
   phone?: boolean
+  size?: [number, number]
+  /** Loads the page without `#seed`, so the save is in play. */
+  plain?: boolean
+  /** Plants a saved run before the game loads. */
+  save?: boolean
 }
+
+const PLANT = `localStorage.setItem('cinderwatch.run', JSON.stringify({ v: 1, level: 2, boardSeed: 321, boardIndex: 2, biomeStart: 1, press: 1.2, run: 2, cleared: 9, used: false }))`
+// A gamepad the check presses by setting __pad.buttons[i].pressed.
+const PAD = `window.__pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) }; navigator.getGamepads = () => [window.__pad]`
 
 // A page that reloads itself after a lost WebGL context (several Chromes share one GPU) loses its state, so that attempt is thrown away and run once more.
 const SLOTS = 5
@@ -65,9 +88,10 @@ async function tryGroup(
 ): Promise<{ mine: string[]; reloaded: boolean }> {
   const mine: string[] = []
   let reloaded = false
+  const [w, h] = opts.size ?? (opts.phone ? [390, 844] : [1440, 900])
   const page = await launchChrome({
     flags: GL.concat([
-      '--window-size=' + (opts.phone ? '390,844' : '1440,900'),
+      '--window-size=' + w + ',' + h,
       '--force-device-scale-factor=' + (opts.phone ? '3' : '1'),
     ]),
   })
@@ -85,18 +109,23 @@ async function tryGroup(
     }
     await send('Runtime.enable')
     await send('Page.enable')
-    if (opts.phone) {
+    if (opts.phone || opts.size) {
       await send('Emulation.setDeviceMetricsOverride', {
-        width: 390,
-        height: 844,
-        deviceScaleFactor: 3,
-        mobile: true,
-        screenOrientation: { type: 'portraitPrimary', angle: 0 },
+        width: w,
+        height: h,
+        deviceScaleFactor: opts.phone ? 3 : 1,
+        mobile: !!opts.phone,
+        screenOrientation:
+          w > h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
       })
+    }
+    if (opts.phone) {
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
       await send('Emulation.setEmitTouchEventsForMouse', { enabled: false })
     }
-    await send('Page.navigate', { url: srv!.url + '#seed=4&' + hash })
+    if (opts.save)
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: PLANT + ';' + PAD })
+    await send('Page.navigate', { url: srv!.url + (opts.plain ? '#' : '#seed=4&') + hash })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
       try {
@@ -124,15 +153,13 @@ async function tryGroup(
         await sleep(60)
         await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       },
-      key: async (k, repeat = false) => {
-        const o =
-          k === 'Enter'
-            ? { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }
-            : k === 'Space'
-              ? { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' }
-              : { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, text: 'a' }
+      key: async (k, repeat = false, shift = false) => {
+        const o = { ...KEYS[k], modifiers: shift ? 8 : 0 }
         await send('Input.dispatchKeyEvent', { type: 'keyDown', autoRepeat: repeat, ...o })
         await send('Input.dispatchKeyEvent', { type: 'keyUp', ...o })
+      },
+      move: async (x, y) => {
+        await mouse('mouseMoved', x, y)
       },
       wheel: async (x, y) => {
         await mouse('mouseWheel', x, y, { deltaX: 0, deltaY: -240 })
@@ -429,9 +456,166 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
   })
 }
 
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+// The buttons, and everything drawn as an image (text and icons) over the last full clear, in canvas pixels.
+const LAYOUT = `new Promise((done) => { const c = __cw.UI.ctx, real = c.drawImage, drawn = [], wipe = c.clearRect; c.clearRect = function () { drawn.length = 0; return wipe.apply(this, arguments) }; c.drawImage = function (img, x, y, w, h) { drawn.push({ x, y, w: w ?? img.width, h: h ?? img.height }); return real.apply(this, arguments) }; requestAnimationFrame(() => requestAnimationFrame(() => { drawn.length = 0; requestAnimationFrame(() => { c.drawImage = real; c.clearRect = wipe; const pick = (id) => __cw.UI.hud.find((q) => q.id === id) || null; done({ drawn, a: pick('continue'), b: pick('start'), W: c.canvas.width, H: c.canvas.height, k: Math.max(1, Math.round(__cw.R.dpr || 1)) }) }) })) })`
+interface Layout {
+  drawn: Box[]
+  a: Box | null
+  b: Box | null
+  W: number
+  H: number
+  k: number
+}
+
+const meets = (p: Box, q: Box) =>
+  p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h
+const within = (p: Box, q: Box) =>
+  p.x >= q.x && p.y >= q.y && p.x + p.w <= q.x + q.w && p.y + p.h <= q.y + q.h
+
+async function buttons(a: Api) {
+  await a.start()
+  const l = await a.ev<Layout>(LAYOUT)
+  if (!l.a || !l.b) throw new Error('CONTINUE or START is missing')
+  const d = await a.ev<number>('__cw.R.dpr || 1')
+  const mid = (r: Box) => [(r.x + r.w / 2) / d, (r.y + r.h / 2) / d] as const
+  return { l, cont: mid(l.a), start: mid(l.b) }
+}
+
+function layoutGroup(name: string, hash: string, opts: Opts) {
+  return group('layout-' + name, hash, { ...opts, plain: true, save: true }, async (a) => {
+    const { l } = await buttons(a)
+    const screen = { x: 0, y: 0, w: l.W, h: l.H }
+    const [p, q] = [l.a!, l.b!]
+    a.ck(within(p, screen) && within(q, screen), 'a button is outside the screen')
+    a.ck(!meets(p, q), 'the buttons overlap')
+    a.ck(p.h === q.h, 'the buttons differ in height')
+    if (opts.phone) a.ck(p.h >= 44 * l.k, 'a button is under 44 px tall')
+    for (const r of l.drawn) {
+      a.ck(within(r, screen), 'drawn off the screen at ' + r.x + ',' + r.y)
+      // The focus ring reaches 4 units past a button.
+      for (const [b, pad] of [
+        [p, 4 * l.k],
+        [q, 0],
+      ] as const) {
+        const area = { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad }
+        a.ck(!meets(r, area) || within(r, b), 'text or an icon overlaps a button at ' + r.y)
+      }
+    }
+  })
+}
+
+// Each way of pressing a button, on its own page load.
+function pressGroup(
+  name: string,
+  want: 'continue' | 'start',
+  opts: Opts,
+  press: (a: Api, at: Awaited<ReturnType<typeof buttons>>) => Promise<void>,
+) {
+  return group(name, 'noscale=1', { ...opts, plain: true, save: true }, async (a) => {
+    await press(a, await buttons(a))
+    await sleep(900)
+    const got = await a.ev<{ kind: string; phase: string; used: boolean | null; sting: number }>(
+      `(() => { const t = localStorage.getItem('cinderwatch.run'); return { kind: __cw.screen.kind, phase: __cw.G.phase, used: t && JSON.parse(t).used, sting: __cw.audio.sting } })()`,
+    )
+    a.ck(got.kind === 'none', 'the start screen stayed up')
+    if (want === 'continue') {
+      a.ck(got.used === true, 'the save was not used')
+      a.ck(got.phase !== 'play', 'did not leave for the saved battlefield')
+    } else {
+      a.ck(got.used === null, 'the save was not deleted')
+      a.ck(got.phase === 'play', 'Start left the battlefield')
+    }
+    // A gamepad press alone does not let the browser play audio.
+    if (!name.startsWith('pad-'))
+      a.ck(got.sting === 1, 'the start sting played ' + got.sting + ' times')
+  })
+}
+
+async function padPress(a: Api, button: number) {
+  await a.ev(`__pad.buttons[${button}].pressed = true`)
+  await sleep(200)
+  await a.ev(`__pad.buttons[${button}].pressed = false`)
+  await sleep(200)
+}
+
+function continueGroups() {
+  const phone = { phone: true }
+  return [
+    layoutGroup('desktop', 'desk=1', { size: [1280, 800] }),
+    layoutGroup('phone', '', { ...phone, size: [390, 844] }),
+    layoutGroup('sideways', '', { ...phone, size: [844, 390] }),
+    layoutGroup('small', '', { ...phone, size: [320, 568] }),
+    layoutGroup('small-sideways', '', { ...phone, size: [568, 320] }),
+    layoutGroup('small-challenge', 'vs=ABC-12', { ...phone, size: [320, 568] }),
+    pressGroup('click-continue', 'continue', {}, (a, at) => a.click(...at.cont)),
+    pressGroup('click-start', 'start', {}, (a, at) => a.click(...at.start)),
+    pressGroup('tap-continue', 'continue', phone, (a, at) => a.tap(...at.cont)),
+    pressGroup('tap-start', 'start', phone, (a, at) => a.tap(...at.start)),
+    pressGroup('enter-continue', 'continue', {}, (a) => a.key('Enter')),
+    pressGroup('space-continue', 'continue', {}, (a) => a.key('Space')),
+    pressGroup('arrow-start', 'start', {}, async (a) => {
+      await a.key('ArrowRight')
+      await a.key('Enter')
+    }),
+    pressGroup('arrow-back', 'continue', {}, async (a) => {
+      await a.key('ArrowDown')
+      await a.key('ArrowUp')
+      await a.key('Enter')
+    }),
+    pressGroup('left-start', 'start', {}, async (a) => {
+      await a.key('ArrowLeft')
+      await a.key('Space')
+    }),
+    pressGroup('tab-start', 'start', {}, async (a) => {
+      await a.key('Tab')
+      await a.key('Space')
+    }),
+    pressGroup('shift-tab-back', 'continue', {}, async (a) => {
+      await a.key('Tab')
+      await a.key('Tab', false, true)
+      await a.key('Enter')
+    }),
+    pressGroup('hover-start', 'start', {}, async (a, at) => {
+      await a.move(...at.start)
+      await sleep(300)
+      await a.key('Enter')
+    }),
+    pressGroup('pad-continue', 'continue', {}, (a) => padPress(a, 0)),
+    pressGroup('pad-start', 'start', {}, async (a) => {
+      await padPress(a, 15)
+      await padPress(a, 0)
+    }),
+    group('no-save', 'noscale=1', { plain: true }, async (a) => {
+      await a.start()
+      a.ck(
+        !(await a.ev<boolean>(`__cw.UI.hud.some((q) => q.id === 'continue')`)),
+        'CONTINUE shows with no save',
+      )
+    }),
+    group('refused', 'noscale=1', { plain: true, save: true }, async (a) => {
+      const at = await buttons(a)
+      await a.ev(`localStorage.removeItem('cinderwatch.run')`)
+      await a.click(...at.cont)
+      await sleep(600)
+      a.ck((await a.ev<string>('__cw.screen.kind')) === 'start', 'the start screen closed')
+      a.ck(
+        !(await a.ev<boolean>(`__cw.UI.hud.some((q) => q.id === 'continue')`)),
+        'CONTINUE stayed after it was refused',
+      )
+    }),
+  ]
+}
+
 ;(async () => {
   srv = await servePage()
   await Promise.all([
+    ...continueGroups(),
     group('hold', 'screens=1', {}, async (a) => {
       const s0 = await state(a)
       a.ck(s0.kind === 'start', 'no start screen on load')

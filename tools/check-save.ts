@@ -88,7 +88,12 @@ function driver(page: Page, base: string) {
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...o })
     await sleep(600)
   }
-  return { ev, open, reload, enter }
+  const arrow = async () => {
+    const o = { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }
+    await page.send('Input.dispatchKeyEvent', { type: 'keyDown', ...o })
+    await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...o })
+  }
+  return { ev, open, reload, enter, arrow }
 }
 type Driver = ReturnType<typeof driver>
 
@@ -136,6 +141,8 @@ async function deletes(d: Driver) {
   await d.ev(PLANT)
   await d.reload()
   ck(await d.ev('!!__cw.savedRun()'), 'a planted save is not offered')
+  // Focus starts on CONTINUE, so an arrow moves it to START.
+  await d.arrow()
   await d.enter()
   ck((await d.ev(RAW)) === null, 'Start kept the save')
   ck((await d.ev('__cw.continueSaved()')) === false, 'Continue worked after Start')

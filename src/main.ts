@@ -46,7 +46,16 @@ import * as PX from './pixelfont'
 import * as UI from './ui'
 import { lbState, loadBoard } from './leaderboard-hud'
 import type { MusicKind } from './screen-music'
-import { SCREEN, SCREEN_CFG, TOTALS, screenUp, screensOn, showScreen, tickScreen } from './screens'
+import {
+  SCREEN,
+  SCREEN_CFG,
+  TOTALS,
+  offerContinue,
+  screenUp,
+  screensOn,
+  showScreen,
+  tickScreen,
+} from './screens'
 import * as AU from './audio'
 import { CAM } from './cam-state'
 import { camZoomAt } from './camera'
@@ -662,7 +671,10 @@ function bootBattle() {
     window.__cw.lock = c
   }
   SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
-  if (SCREEN_CFG.on) showScreen(SCREEN, 'start')
+  if (SCREEN_CFG.on) {
+    showScreen(SCREEN, 'start')
+    offerContinue(savedRun(), continueSaved)
+  }
 }
 const finishBoot = () => {
   const ld = document.getElementById('load')
