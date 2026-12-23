@@ -81,3 +81,4 @@
 - 2026-12-23 [USER] What the wave preview shows (issue #37): "Monster icons", described as "One pixel icon per monster type".
 - 2026-12-23 [USER] Preview icon style (issue #37): "A. Trophy Heads (Recommended)", described as "Full-color monster faces with the count beside them. Shortest strip, so it covers the least of the field".
 - 2026-12-23 Preview rules, approved with the issue #37 ticket: the preview matches the wave exactly. When the icons don't fit, it shows the largest groups and "+N" for the number of other types.
+- 2026-12-23 Sideways initials layout, approved with the issue #41 ticket: on a short, wide window, the letters go on the left and the buttons on the right, as on the cleared screen. PLAY AGAIN stays visible.
