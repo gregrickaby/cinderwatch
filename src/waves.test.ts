@@ -319,3 +319,36 @@ describe('takeWave', () => {
     expect(c.G.next).toBeNull()
   })
 })
+
+describe('fitPreview', () => {
+  const measure = (str: string) => str.length * 6
+  const group = (type: string, count: number, boss = false) => ({ type, count, boss })
+  // A count of one digit is 13 + 2 + 12 = 27 wide, "+2" is 12, the gap 6 and the padding 5 a side.
+  const three = [group('rat', 3), group('skel', 2), group('bat', 1)]
+
+  it('shows every group when they fit', () => {
+    const got = c.fitPreview(three, measure, 103)
+    expect(got.cells.map((q) => [q.type, q.label])).toEqual([
+      ['rat', '×3'],
+      ['skel', '×2'],
+      ['bat', '×1'],
+    ])
+    expect(got).toMatchObject({ more: '', w: 103 })
+  })
+
+  it('shows the largest that fit and the number of other types', () => {
+    const got = c.fitPreview(three, measure, 102)
+    expect(got.cells.map((q) => q.type)).toEqual(['rat', 'skel'])
+    expect(got).toMatchObject({ more: '+1', w: 88 })
+  })
+
+  it('keeps one group, however short the space', () => {
+    expect(c.fitPreview([group('rat', 3)], measure, 10)).toMatchObject({ more: '', w: 37 })
+  })
+
+  it('keeps the boss, first, when space is short', () => {
+    const got = c.fitPreview([group('giant', 1, true), ...three], measure, 70)
+    expect(got.cells.map((q) => [q.type, q.label, q.w])).toEqual([['giant', 'BOSS', 43]])
+    expect(got.more).toBe('+3')
+  })
+})

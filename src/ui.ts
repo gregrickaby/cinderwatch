@@ -12,6 +12,7 @@ import {
   sellTower,
   upgradeTower,
 } from './game'
+import { fitPreview, wavePreview } from './waves'
 import { challengeText } from './challenge'
 import { BEST_KEY, SCORE, commandLost, wavesText } from './command-score'
 import {
@@ -1196,6 +1197,47 @@ function drawCommandPlate(
   text(ct, xc + pad + icw + 3 * s, yc + pad, you ? COLR.amber : COLR.tx)
   text(cs, xc + pad, yc + pad + LH + s, COLR.dim)
 }
+const overlaps = (a: Omit<UiRect, 'id'>, b: Omit<UiRect, 'id'>) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+/** Draws the next wave's monsters under the wave plate, and returns the y where that plate ends. */
+function drawPreview(hd: HudDraw, xw: number, yw: number, wW: number, hV: number) {
+  if (G.phase !== 'play' || G.spawning || G.bossWave || G.nextIn <= 0 || !G.next) return 0
+  const { c, s, W, safe, plate, text, touch: tch } = hd,
+    iL = safe[0]!,
+    iR = safe[2]!,
+    maxW = Math.min(240, Math.floor((W - iL - iR) / s) - 10),
+    fit = fitPreview(wavePreview(G.next), PX.measure, maxW),
+    w = fit.w * s,
+    h = 23 * s,
+    x = clamp(Math.round(xw + wW / 2 - w / 2), iL + 5 * s, W - iR - 5 * s - w)
+  let y = yw + hV + 3 * s,
+    hit
+  while ((hit = state.plates.find((r) => overlaps({ x, y, w, h }, r)))) y = hit.y + hit.h + 3 * s
+  const boss = fit.cells.some((q) => q.boss),
+    bd = boss
+      ? COLR.ember
+      : state.waveRect?.hot
+        ? COLR.bdHi
+        : state.waveRect && tch
+          ? '#8a6a3a'
+          : COLR.bd
+  plate(x, y, w, h, { bd })
+  let cx = x + 5 * s
+  for (const q of fit.cells) {
+    if (q.boss) {
+      c.fillStyle = COLR.ember
+      c.fillRect(cx, y + 3 * s, 17 * s, 17 * s)
+      c.fillStyle = COLR.dark
+      c.fillRect(cx + s, y + 4 * s, 15 * s, 15 * s)
+    }
+    PX.icon(c, q.type, cx + (q.boss ? 2 * s : 0), y + 5 * s, s)
+    text(q.label, cx + q.textX * s, y + 8 * s, q.boss ? COLR.ember : COLR.tx)
+    cx += (q.w + 6) * s
+  }
+  if (fit.more) text(fit.more, cx, y + 8 * s, COLR.amber)
+  state.plates.push({ id: 'preview', x, y, w, h })
+  return y + h
+}
 // The wave plate and the commander plate share a row and move down together when it is narrow.
 function drawWaveAndCommand(
   hd: HudDraw,
@@ -1284,7 +1326,7 @@ function drawWaveAndCommand(
     state.plates.push(state.lbRect)
     if (state.lbRect.hot) state.hudHot = true
   }
-  return y0 + topH
+  return Math.max(y0 + topH, drawPreview(hd, xw, yw, wW, hV))
 }
 /** Draws the stats, wave and commander plates and returns the y where they end. */
 function drawTopBar(

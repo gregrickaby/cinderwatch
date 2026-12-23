@@ -117,6 +117,25 @@ export function wavePreview(queue: WaveEntry[]) {
     (a, b) => Number(b.boss) - Number(a.boss) || b.count - a.count,
   )
 }
+/** Sizes in HUD px of the preview plate's cells, and which of them fit in maxW. */
+export function fitPreview(
+  groups: ReturnType<typeof wavePreview>,
+  measure: (str: string) => number,
+  maxW: number,
+) {
+  const all = groups.map((g) => {
+    const label = g.boss ? 'BOSS' : '×' + g.count,
+      textX = (g.boss ? 17 : 13) + 2
+    return { ...g, label, textX, w: textX + measure(label) }
+  })
+  for (let n = all.length; ; n--) {
+    const cells = all.slice(0, n),
+      more = n < all.length ? '+' + (all.length - n) : '',
+      // 6 between cells, 5 of padding on each side
+      w = cells.reduce((a, q) => a + q.w + 6, more ? measure(more) + 6 : 0) - 6 + 10
+    if (w <= maxW || n <= 1) return { cells, more, w }
+  }
+}
 export function queueNextWave() {
   G.next = buildWave(G.k + 1, G.level)
 }
