@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpRemoteObject } from './devtools.ts'
 import { launchChrome } from './chrome.ts'
+import { colorBox } from './hud-pixels.ts'
 import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-share-shots')
@@ -413,16 +414,15 @@ const fresh = async (a: Api, c: ShareCfg) => {
   await a.ev('window.__shares.length = 0')
 }
 
-async function layoutCase(a: Api, tag: string) {
-  const f: string[] = []
-  await toBoard(a, 'board')
-  const r = (await a.ev(`(() => ({
+const readLayout = async (a: Api) =>
+  (await a.ev(`(() => ({
     W: __cw.R.dw, H: __cw.R.dh, dpr: __cw.R.dpr || 1, touch: __cw.UI.touch,
     rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
   }))()`)) as Layout
-  const ids = r.rects.map((q) => q.id)
-  for (const id of ['lb-share', 'lb-invite', 'lb-play'])
-    if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
+
+// Every hit rect is on screen, at least 44 CSS px each way on touch, and overlaps no other.
+function rectFails(r: Layout, tag: string) {
+  const f: string[] = []
   for (const q of r.rects) {
     if (q.x < 0 || q.y < 0 || q.x + q.w > r.W || q.y + q.h > r.H)
       f.push(q.id + ' is off screen (' + tag + ')')
@@ -433,6 +433,31 @@ async function layoutCase(a: Api, tag: string) {
     for (let j = i + 1; j < r.rects.length; j++)
       if (hit(r.rects[i]!, r.rects[j]!))
         f.push(r.rects[i]!.id + ' overlaps ' + r.rects[j]!.id + ' (' + tag + ')')
+  return f
+}
+
+// The share note is drawn whole, at least 14 CSS px tall, clear of the picker's three buttons.
+async function noteDrawn(a: Api, tag: string) {
+  const m = await colorBox(a.ev, [229, 85, 60])
+  if (!m) return ['the share note was not drawn (' + tag + ')']
+  const f = m.inside ? [] : ['the share note reaches the edge of the screen (' + tag + ')']
+  if (m.h < 14 * a.dpr) f.push('the share note is ' + m.h + ' px tall (' + tag + ')')
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
+    const r = await a.rect(id)
+    if (!r) f.push(id + ' missing (' + tag + ')')
+    else if (hit(m, r)) f.push('the share note runs under ' + id + ' (' + tag + ')')
+  }
+  return f
+}
+
+async function layoutCase(a: Api, tag: string) {
+  const f: string[] = []
+  await toBoard(a, 'board')
+  const r = await readLayout(a)
+  const ids = r.rects.map((q) => q.id)
+  for (const id of ['lb-share', 'lb-invite', 'lb-play'])
+    if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
+  f.push(...rectFails(r, tag))
   const sh = r.rects.find((q) => q.id === 'lb-share'),
     iv = r.rects.find((q) => q.id === 'lb-invite')
   if (sh && iv && (sh.w !== iv.w || sh.h !== iv.h || sh.y !== iv.y))
@@ -492,6 +517,59 @@ async function bannerCase(
     ['844x390', 844, 390, 'desk=0&k=1&full=1'],
   ] as [string, number, number, string][])
     add(tag, await run(hash, w, h, (a) => layoutCase(a, tag)))
+
+  // Phone held sideways: the share picker's layout, then SHARE and CANCEL.
+  for (const [w, h] of [
+    [844, 390],
+    [667, 375],
+    [780, 280],
+    [460, 360],
+  ] as [number, number][]) {
+    const tag = 'picker ' + w + 'x' + h
+    add(
+      tag,
+      await run('desk=0&k=1&full=1', w, h, async (a) => {
+        const f: string[] = []
+        await toBoard(a, 'board')
+        // A copy that just failed is still announced in the picker.
+        await fresh(a, { share: 'none', copy: 'fail' })
+        await a.tap('lb-invite')
+        await a.tap('lb-share')
+        f.push(...(await noteDrawn(a, tag)))
+        await a.tap('lb-skip')
+        await fresh(a, { share: 'ok', copy: 'ok' })
+        await a.tap('lb-share')
+        if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
+        const r = await readLayout(a)
+        const ids = r.rects.map((q) => q.id)
+        if (!r.touch) f.push('touch emulation did not set U.touch')
+        const letters = ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i))
+        for (const id of [...letters, 'lb-save', 'lb-skip', 'lb-play'])
+          if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
+        f.push(...rectFails(r, tag))
+        await a.shot('share-picker-' + w + 'x' + h)
+
+        await a.tap('lb-skip')
+        let s = await a.state()
+        if (s.mode !== 'board' || s.saved || (await a.shares()).length)
+          f.push('CANCEL gave ' + JSON.stringify([s.mode, s.saved, (await a.shares()).length]))
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') return f.concat('CANCEL played again')
+
+        await a.tap('lb-share')
+        if ((await a.state()).mode !== 'share') return f.concat('the picker did not reopen')
+        await a.tap('lb-save')
+        s = await a.state()
+        const sh = await a.shares()
+        if (s.mode !== 'board' || s.saved !== 'AAA' || sh.length !== 1)
+          f.push('SHARE gave ' + JSON.stringify([s.mode, s.saved, sh.length]))
+        else if (!sh[0]!.url.includes('#vs=AAA-') || !sh[0]!.active || !sh[0]!.sync)
+          f.push('SHARE shared ' + JSON.stringify(sh[0]))
+        if ((await a.ev('__cw.G.phase')) !== 'defeat') f.push('SHARE played again')
+        if ((await a.ev('__posts.length')) !== 0) f.push('the share picker posted a score')
+        return f
+      }),
+    )
+  }
 
   // Missed the top 10: the picker opens, shares with the picked initials, never posts, then the second press skips the picker.
   add(

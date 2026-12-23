@@ -436,7 +436,7 @@ const SCENES: Scene[] = [
   ...BOTH.flatMap((v) =>
     [towers, bestiary, menus, hud, start, cleared, over, share, leaderboard].map((make) => make(v)),
   ),
-  // A phone held sideways has its own start, cleared and table layouts.
+  // A phone held sideways has its own start, cleared, initials form and table layouts.
   ...[start, cleared, over, share].map((make) => make('sideways')),
 ]
 
