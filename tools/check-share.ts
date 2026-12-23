@@ -507,6 +507,8 @@ async function bannerCase(
   for (const [w, h] of [
     [844, 390],
     [667, 375],
+    [780, 280],
+    [460, 360],
   ] as [number, number][]) {
     const tag = 'picker ' + w + 'x' + h
     add(
@@ -520,7 +522,8 @@ async function bannerCase(
         const r = await readLayout(a)
         const ids = r.rects.map((q) => q.id)
         if (!r.touch) f.push('touch emulation did not set U.touch')
-        for (const id of ['lb-save', 'lb-skip'])
+        const letters = ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i))
+        for (const id of [...letters, 'lb-save', 'lb-skip', 'lb-play'])
           if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
         f.push(...rectFails(r, tag))
         await a.shot('share-picker-' + w + 'x' + h)

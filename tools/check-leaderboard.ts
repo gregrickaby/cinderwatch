@@ -316,6 +316,31 @@ async function entryLayout(a: Api, when: string) {
   return f.map((x) => x + when)
 }
 
+// The box around the HUD canvas pixels in the error message's color, or null when there are none.
+const errorText = (a: Api) =>
+  a.ev(`(() => {
+    const c = document.getElementById('hud'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1
+    for (let i = 0; i < d.length; i += 4)
+      if (d[i] === 229 && d[i + 1] === 85 && d[i + 2] === 60 && d[i + 3] === 255) {
+        const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width)
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y)
+      }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 + 1 - x0, h: y1 + 1 - y0, inside: x0 > 0 && y0 > 0 && x1 < c.width - 1 && y1 < c.height - 1 }
+  })()`) as Promise<(Rect & { inside: boolean }) | null>
+
+// The message is drawn whole on the screen, clear of the three buttons.
+async function messageDrawn(a: Api) {
+  const m = await errorText(a)
+  if (!m) return ['the message was not drawn']
+  const f = m.inside ? [] : ['the message reaches the edge of the screen']
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
+    const r = await a.rect(id)
+    if (r && hit(m, r)) f.push('the message runs under ' + id)
+  }
+  return f
+}
+
 // Ends the run with `cleared` waves counted toward the score.
 async function defeat(a: Api, manual: boolean, cleared = 12) {
   await a.ev(
@@ -453,6 +478,9 @@ const stored = async (a: Api) =>
   for (const [w, h] of [
     [844, 390],
     [667, 375],
+    [780, 280],
+    [667, 298],
+    [460, 360],
   ] as [number, number][])
     add(
       'sideways entry ' + w + 'x' + h,
@@ -466,9 +494,11 @@ const stored = async (a: Api) =>
           for (let k = 0; k < 10; k++) await a.key('ArrowUp')
           if (i < 2) await a.key('ArrowRight')
         }
+        if (await errorText(a)) f.push('the message color was on screen before the message')
         await a.key('Enter')
         const s = await a.state()
         if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+        f.push(...(await messageDrawn(a)))
         f.push(...(await entryLayout(a, ' with a message')))
         await a.shot('over-entry-msg-' + w + 'x' + h)
         return f

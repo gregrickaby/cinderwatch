@@ -603,7 +603,7 @@ function heading(str: string, y: number, sc: number, col: string, sh: string) {
   T(str, view.cx, y, fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
 }
 
-/** Draws the loosest tier of a start or cleared screen that fits the height `ah`. */
+/** Draws the loosest tier of a start, cleared or initials column that fits the height `ah`. */
 function drawColumn(build: (tier: number) => Column, ah: number) {
   let plan = build(0)
   for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
@@ -714,9 +714,9 @@ function startRow(
 }
 
 function drawStart() {
-  const { h, bot, top0, aw, phone, minU, amber, tx } = view,
+  const { h, bot, top0, phone, minU, amber, tx } = view,
     ah = bot - top0,
-    land = aw > ah * 1.25 && ah < 480,
+    land = shortWide(),
     sbh = Math.max(phone ? 48 : 40, minU),
     psc2 = phone || land ? 3 : 2,
     rows = [
@@ -1045,8 +1045,8 @@ function setFoot() {
   foot.bottomTop = foot.bottomBase
 }
 
-function playRow(compact?: { x: number; w: number }, noteAt = { mid: view.cx, max: view.aw }) {
-  const { phone, colr } = view,
+function playRow(compact?: { x: number; w: number }) {
+  const { cx, phone, colr } = view,
     { by, bh, psc, px, pw, entry } = foot
   const bx = compact ? compact.x : px,
     bw = compact ? compact.w : pw
@@ -1056,14 +1056,7 @@ function playRow(compact?: { x: number; w: number }, noteAt = { mid: view.cx, ma
   const note = shareMsgNow()
   if (note) {
     const y = compact ? by - 22 : by - (phone ? 26 : 41) + (phone ? 0 : 3)
-    T(
-      note,
-      noteAt.mid,
-      y,
-      fit(note, 2, noteAt.max),
-      shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!,
-      { align: 'c' },
-    )
+    T(note, cx, y, 2, shareMsg === 'LINK COPIED' ? colr.ok! : colr.red!, { align: 'c' })
   } else if (overActive && !entry && !compact && blinkOn()) {
     beacon('LIGHT THE BEACON', by - (phone ? 26 : 41), phone ? 2 : 3)
   }
@@ -1096,6 +1089,10 @@ function resLine(y: number, str: string, sc: number, col: string) {
 function gameOver(y: number, sc: number) {
   heading('GAME OVER', y, sc, view.ember, EMBER_D)
 }
+
+/** The height of `lettersBlock` for the same sizes and gaps. */
+const lettersHeight = (ls: number, cs: number, gUL: number, gLU: number, gUD: number) =>
+  10 * cs + gUL + 7 * ls + gLU + 6 + gUD
 
 function lettersBlock(
   y: number,
@@ -1265,10 +1262,9 @@ function entryPlan(t: number): Plan {
   if (!phone && !sharing)
     put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
   let block = { end: 0, yD: 0 }
-  const hgt =
-    5 * cs + (phone ? 25 : 13) + 7 * ls + (phone ? 6 : 10) + 6 + (phone ? 26 : 10) + 5 * cs
-  put(hgt, G(phone ? 37 : 23), (yy) => {
-    block = lettersBlock(yy, sp, ls, cs, phone ? 25 : 13, phone ? 6 : 10, phone ? 26 : 10)
+  const gaps: [number, number, number] = phone ? [25, 6, 26] : [13, 10, 10]
+  put(lettersHeight(ls, cs, ...gaps), G(phone ? 37 : 23), (yy) => {
+    block = lettersBlock(yy, sp, ls, cs, ...gaps)
     const m = msg || (sending ? 'Saving' : '')
     if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
   })
@@ -1289,11 +1285,38 @@ function entryPlan(t: number): Plan {
   }
 }
 
-const LETTERS_H = 135
+// The two-column form's letter size, chevron size and gaps, as `lettersBlock` takes them.
+const WIDE_LETTERS = [8, 4, 13, 10, 10] as const
+const WIDE_LETTERS_H = lettersHeight(...WIDE_LETTERS)
+
+/** `str` on one line where it fits at scale 2, else broken at the space nearest the middle. */
+function wrap(str: string, w: number) {
+  if (mw(str, 2) <= w) return [str]
+  const off = (i: number) => Math.abs(i - str.length / 2)
+  let at = -1
+  for (let i = str.indexOf(' '); i >= 0; i = str.indexOf(' ', i + 1))
+    if (at < 0 || off(i) < off(at)) at = i
+  return at < 0 ? [str] : [str.slice(0, at), str.slice(at + 1)]
+}
+
+/** The line under the two-column letters: an error, a share message or the save in progress. */
+function formNote(y: number, mid: number, w: number) {
+  const { colr, dim } = view,
+    note = shareMsgNow()
+  const [str, col] = msg
+    ? [msg, colr.red!]
+    : note
+      ? [note, note === 'LINK COPIED' ? colr.ok! : colr.red!]
+      : [sending ? 'Saving' : '', dim]
+  if (!str) return
+  wrap(str.toUpperCase(), w).forEach((l, i) =>
+    T(l, mid, y + i * 16, fit(l, 2, w), col, { align: 'c' }),
+  )
+}
 
 /**
- * The text and letters of the two-column initials form. Tier 0 has every line; later tiers drop
- * the second heading and the key hint.
+ * The text and letters of the two-column initials form. Tier 0 has every line, tier 1 drops the
+ * second heading and the key hint, and tier 2 also drops the result and the waves.
  */
 function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number) => void): Column {
   const { h, colr, amber, dim, tx, ember } = view,
@@ -1304,50 +1327,56 @@ function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number
     const s = fit(str, sc, w)
     parts.push([7 * s, gap, (y) => T(str, mid, y, s, col, { align: 'c', shadow })])
   }
-  line('GAME OVER', 6, 12, ember, EMBER_D)
-  line(result, 2, 8, dim)
-  line(wavesText(wave).toUpperCase(), 4, 14, amber)
-  line(formHead(), 3, full ? 10 : 18, sharing ? tx : colr.ok!)
-  if (full && !sharing) line('ENTER YOUR INITIALS', 2, 16, dim)
+  line('GAME OVER', 6, tier < 2 ? 12 : 18, ember, EMBER_D)
+  if (tier < 2) {
+    line(result, 2, 8, dim)
+    line(wavesText(wave).toUpperCase(), 4, 14, amber)
+  }
+  // A narrow column breaks the heading in two and keeps it at scale 2.
+  const head = wrap(formHead(), w),
+    headSc = head.length > 1 ? 2 : 3,
+    enter = 'ENTER YOUR INITIALS'
+  head.forEach((l, i) => {
+    const gap = i < head.length - 1 ? 4 : full ? 10 : 18
+    line(l, headSc, gap, sharing ? tx : colr.ok!)
+  })
+  if (full && !sharing && mw(enter, 2) <= w) line(enter, 2, 16, dim)
   parts.push([
-    LETTERS_H,
+    WIDE_LETTERS_H,
     6,
     (y) => {
       onLetters(y)
-      lettersBlock(y, 90, 8, 4, 13, 10, 10, mid)
+      lettersBlock(y, Math.min(90, Math.floor(w / 3)), ...WIDE_LETTERS, mid)
     },
   ])
-  const m = msg || (sending ? 'Saving' : ''),
+  // Room for the longest message, so that showing one moves nothing.
+  const noteH = mw('TOO MANY TRIES. WAIT A MINUTE.', 2) <= w ? 14 : 30,
     hint = full && !h.touch && mw(keysHint(), 2) <= w
-  parts.push([
-    14,
-    hint ? 12 : 0,
-    (y) => m && T(m.toUpperCase(), mid, y, fit(m, 2, w), msg ? colr.red! : dim, { align: 'c' }),
-  ])
+  parts.push([noteH, hint ? 12 : 0, (y) => formNote(y, mid, w)])
   if (hint) line(keysHint(), 2, 0, dim)
   return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
 }
 
 /** The initials form on a short, wide window: letters on the left, buttons on the right. */
 function drawEntryWide() {
-  const { top0, bot, cx, aw } = view,
+  const { top0, bot, cx, aw, minU } = view,
     { bh } = foot,
-    bw = 200,
+    // the buttons narrow where three letter targets would not fit beside them
+    bw = Math.min(200, aw - 60 - 3 * (Math.max(44, minU) + 8)),
     LW = aw - 32 - bw - 28,
     gl = Math.round(cx - (aw - 32) / 2),
     rx = gl + LW + 28
   let lettersY = 0
   const column = (tier: number) => entryColumn(tier, gl + LW / 2, LW, (y) => (lettersY = y))
   drawColumn(column, bot - top0)
-  // PLAY AGAIN sits further from SKIP than SKIP from SAVE, with room for the share message.
+  // PLAY AGAIN sits further from SKIP than SKIP from SAVE.
   const skipY = bh + 12,
     playY = skipY + bh + 24,
-    mid = lettersY + LETTERS_H / 2,
+    mid = lettersY + WIDE_LETTERS_H / 2,
     y = Math.round(Math.max(top0 + 8, Math.min(bot - 8 - playY - bh, mid - (playY + bh) / 2)))
-  foot.psc = 3
+  foot.psc = fit('PLAY AGAIN', 3, bw - 12)
   formButtons(rx, y, rx, y + skipY, bw, bh)
-  foot.by = y + playY
-  playRow({ x: rx, w: bw }, { mid: rx + bw / 2, max: bw })
+  button('lb-play', rx, y + playY, bw, bh, 'PLAY AGAIN', foot.psc, 'normal', restart)
 }
 
 /** The table, under GAME OVER when a run just ended. */
