@@ -6,9 +6,6 @@ import type { WaveEntry } from './types'
 import { TOTALS, addGold } from './screens'
 
 export const WPL = 7
-export function waveNumber() {
-  return G.level * WPL + (G.phase === 'rise' ? 1 : Math.max(1, G.k))
-}
 export function waveLabel() {
   return 'Wave ' + (G.phase === 'rise' ? 1 : Math.max(1, G.k)) + '/' + WPL
 }

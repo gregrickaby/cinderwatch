@@ -44,18 +44,10 @@ describe('labels', () => {
     c.G.phase = 'rise'
     expect(c.progressLabel()).toBe('Battlefield 4 · Wave 1/7')
     expect(c.waveLabel()).toBe('Wave 1/7')
-    expect(c.waveNumber()).toBe(3 * 7 + 1)
   })
 
   it('k = 0 reads wave 1', () => {
     expect(c.waveLabel()).toBe('Wave 1/7')
-    expect(c.waveNumber()).toBe(1)
-  })
-
-  it('waveNumber counts from the level', () => {
-    c.G.level = 2
-    c.G.k = 4
-    expect(c.waveNumber()).toBe(18)
   })
 })
 
