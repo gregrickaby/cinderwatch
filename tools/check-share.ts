@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { type CdpMessage, type CdpRemoteObject } from './devtools.ts'
 import { launchChrome } from './chrome.ts'
+import { colorBox } from './hud-pixels.ts'
 import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-share-shots')
@@ -435,6 +436,20 @@ function rectFails(r: Layout, tag: string) {
   return f
 }
 
+// The share note is drawn whole, at least 14 CSS px tall, clear of the picker's three buttons.
+async function noteDrawn(a: Api, tag: string) {
+  const m = await colorBox(a.ev, [229, 85, 60])
+  if (!m) return ['the share note was not drawn (' + tag + ')']
+  const f = m.inside ? [] : ['the share note reaches the edge of the screen (' + tag + ')']
+  if (m.h < 14 * a.dpr) f.push('the share note is ' + m.h + ' px tall (' + tag + ')')
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
+    const r = await a.rect(id)
+    if (!r) f.push(id + ' missing (' + tag + ')')
+    else if (hit(m, r)) f.push('the share note runs under ' + id + ' (' + tag + ')')
+  }
+  return f
+}
+
 async function layoutCase(a: Api, tag: string) {
   const f: string[] = []
   await toBoard(a, 'board')
@@ -516,6 +531,12 @@ async function bannerCase(
       await run('desk=0&k=1&full=1', w, h, async (a) => {
         const f: string[] = []
         await toBoard(a, 'board')
+        // A copy that just failed is still announced in the picker.
+        await fresh(a, { share: 'none', copy: 'fail' })
+        await a.tap('lb-invite')
+        await a.tap('lb-share')
+        f.push(...(await noteDrawn(a, tag)))
+        await a.tap('lb-skip')
         await fresh(a, { share: 'ok', copy: 'ok' })
         await a.tap('lb-share')
         if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']

@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { launchChrome } from './chrome.ts'
+import { colorBox } from './hud-pixels.ts'
 import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
@@ -316,18 +317,17 @@ async function entryLayout(a: Api, when: string) {
   return f.map((x) => x + when)
 }
 
-// The box around the HUD canvas pixels in the error message's color, or null when there are none.
-const errorText = (a: Api) =>
-  a.ev(`(() => {
-    const c = document.getElementById('hud'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
-    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1
-    for (let i = 0; i < d.length; i += 4)
-      if (d[i] === 229 && d[i + 1] === 85 && d[i + 2] === 60 && d[i + 3] === 255) {
-        const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width)
-        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y)
-      }
-    return x1 < 0 ? null : { x: x0, y: y0, w: x1 + 1 - x0, h: y1 + 1 - y0, inside: x0 > 0 && y0 > 0 && x1 < c.width - 1 && y1 < c.height - 1 }
-  })()`) as Promise<(Rect & { inside: boolean }) | null>
+// The box around the HUD canvas pixels in the error message's color.
+const errorText = (a: Api) => colorBox(a.ev, [229, 85, 60])
+
+// The waves line is the only amber above the letters and left of the buttons.
+async function wavesDrawn(a: Api) {
+  const up = await a.rect('lb-up0'),
+    save = await a.rect('lb-save')
+  if (!up || !save) return ['lb-up0 or lb-save missing']
+  const waves = await colorBox(a.ev, [232, 176, 74], { right: save.x, below: up.y })
+  return waves ? [] : ['the waves line was not drawn']
+}
 
 // The message is drawn whole on the screen, clear of the three buttons.
 async function messageDrawn(a: Api) {
@@ -481,6 +481,7 @@ const stored = async (a: Api) =>
     [780, 280],
     [667, 298],
     [460, 360],
+    [740, 350],
   ] as [number, number][])
     add(
       'sideways entry ' + w + 'x' + h,
@@ -489,6 +490,7 @@ const stored = async (a: Api) =>
         await a.tick(100)
         if ((await a.state()).mode !== 'entry') return ['entry did not open']
         const f = await entryLayout(a, '')
+        if (h >= 350) f.push(...(await wavesDrawn(a)))
         await a.shot('over-entry-' + w + 'x' + h)
         for (let i = 0; i < 3; i++) {
           for (let k = 0; k < 10; k++) await a.key('ArrowUp')

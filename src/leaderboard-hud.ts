@@ -603,10 +603,10 @@ function heading(str: string, y: number, sc: number, col: string, sh: string) {
   T(str, view.cx, y, fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
 }
 
-/** Draws the loosest tier of a start, cleared or initials column that fits the height `ah`. */
-function drawColumn(build: (tier: number) => Column, ah: number) {
+/** Draws the loosest tier of a start, cleared or initials column that leaves `spare` of the height `ah`. */
+function drawColumn(build: (tier: number) => Column, ah: number, spare = 40) {
   let plan = build(0)
-  for (let t = 1; t <= 2 && plan.total > ah - 40; t++) plan = build(t)
+  for (let t = 1; t <= 2 && plan.total > ah - spare; t++) plan = build(t)
   let y = Math.round(view.top0 + Math.max(6, (ah - plan.total) * 0.45))
   for (const [hh, gap, f] of plan.parts) {
     f(y)
@@ -1368,7 +1368,7 @@ function drawEntryWide() {
     rx = gl + LW + 28
   let lettersY = 0
   const column = (tier: number) => entryColumn(tier, gl + LW / 2, LW, (y) => (lettersY = y))
-  drawColumn(column, bot - top0)
+  drawColumn(column, bot - top0, 6)
   // PLAY AGAIN sits further from SKIP than SKIP from SAVE.
   const skipY = bh + 12,
     playY = skipY + bh + 24,
