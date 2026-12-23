@@ -56,6 +56,7 @@ import type {
   UiGest,
   UiPtr,
   UiRect,
+  WaveEntry,
   WebkitDoc,
   WebkitEl,
 } from './types'
@@ -758,9 +759,15 @@ function pickPad(mx: number, my: number) {
   }
   return best ? { pad: best, tower: best.tower } : null
 }
+/** True on the preview plate, which takes taps and hover from the pads under it. A menu is on top of it. */
+function onPreview(x: number, y: number) {
+  const r = state.plates.find((q) => q.id === 'preview')
+  return !modalOpen() && !inRect(state.menuRect, x, y) && inRect(r, x, y)
+}
 function onTap(x: number, y: number, held?: UiRect | null) {
   const now = performance.now()
   const b = held && inRect(held, x, y, state.touch ? 44 : 8) ? held : btnAt(x, y)
+  if (onPreview(x, y) && (!b || b.hud)) return
   if (b) {
     if (!b.hud) touchInput()
     b.fn!()
@@ -1008,7 +1015,11 @@ export function update(dt: number) {
     state.hover = null
   } else
     state.hover =
-      state.inside && !state.touch && !state.hotBtn && !state.panning
+      state.inside &&
+      !state.touch &&
+      !state.hotBtn &&
+      !state.panning &&
+      !onPreview(state.mx, state.my)
         ? pickPad(state.mx, state.my)
         : null
   if (state.goldShown > G.gold) state.goldShown = G.gold
@@ -1199,6 +1210,12 @@ function drawCommandPlate(
 }
 const overlaps = (a: Omit<UiRect, 'id'>, b: Omit<UiRect, 'id'>) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const previewGroups = new WeakMap<WaveEntry[], ReturnType<typeof wavePreview>>()
+function groupsOf(queue: WaveEntry[]) {
+  let groups = previewGroups.get(queue)
+  if (!groups) previewGroups.set(queue, (groups = wavePreview(queue)))
+  return groups
+}
 /** Draws the next wave's monsters under the wave plate, and returns the y where that plate ends. */
 function drawPreview(hd: HudDraw, xw: number, yw: number, wW: number, hV: number) {
   if (G.phase !== 'play' || G.spawning || G.bossWave || G.nextIn <= 0 || !G.next) return 0
@@ -1206,7 +1223,7 @@ function drawPreview(hd: HudDraw, xw: number, yw: number, wW: number, hV: number
     iL = safe[0]!,
     iR = safe[2]!,
     maxW = Math.min(240, Math.floor((W - iL - iR) / s) - 10),
-    fit = fitPreview(wavePreview(G.next), PX.measure, maxW),
+    fit = fitPreview(groupsOf(G.next), PX.measure, maxW),
     w = fit.w * s,
     h = 23 * s,
     x = clamp(Math.round(xw + wW / 2 - w / 2), iL + 5 * s, W - iR - 5 * s - w)
@@ -1763,6 +1780,7 @@ function menuButton(
 }
 function placeMenu(
   hd: HudDraw,
+  m: UiMenu,
   p: { x: number; y: number },
   hudEnd: number,
   wP: number,
@@ -1771,16 +1789,14 @@ function placeMenu(
   const { s, H, Wr } = hd,
     [iL, , , iB] = R.safe,
     Hb = H - iB
-  const below = p.y - hP - 7 * s < hudEnd + 2 * s && p.y + 26 * s + hP < Hb - 4 * s
+  const fitsBelow = p.y + 26 * s + hP < Hb - 4 * s
+  m.held ??= { hudEnd, below: p.y - hP - 7 * s < hudEnd + 2 * s && fitsBelow }
+  const top = Math.min(m.held.hudEnd + 4 * s, Hb - hP - 4 * s)
   return [
     clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
-    below
-      ? Math.round(p.y + 26 * s)
-      : clamp(
-          Math.round(p.y - hP - 7 * s),
-          Math.min(hudEnd + 4 * s, Hb - hP - 4 * s),
-          Hb - hP - 4 * s,
-        ),
+    m.held.below && fitsBelow
+      ? Math.max(Math.round(p.y + 26 * s), top)
+      : clamp(Math.round(p.y - hP - 7 * s), top, Hb - hP - 4 * s),
   ]
 }
 function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudEnd: number) {
@@ -1802,7 +1818,7 @@ function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudE
     for (const l of lines(k)) textW = Math.max(textW, tw(l))
   const wP = Math.max(rowW, textW) + mp * 2,
     hP = mp * 2 + LH + 3 * s + bh + 4 * s + LH * 3 + 2 * s + (tch ? LH + s : 0),
-    [px, py] = placeMenu(hd, p, hudEnd, wP, hP)
+    [px, py] = placeMenu(hd, m, p, hudEnd, wP, hP)
   state.menuRect = { x: px!, y: py!, w: wP, h: hP }
   plate(px!, py!, wP, hP)
   text('Build here', px! + mp, py! + mp - s, COLR.amber)
@@ -1857,6 +1873,7 @@ function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudE
 /** Sizes, places and draws a tower's menu plate with its name, level and stats. */
 function drawTowerPlate(
   hd: HudDraw,
+  m: UiMenu,
   t: Tower,
   p: { x: number; y: number },
   hudEnd: number,
@@ -1869,7 +1886,7 @@ function drawTowerPlate(
     lvl = 'Lv ' + (t.lvl + 1) + '/4'
   const wP = Math.max(contentW, tw(d.name) + 6 * s + tw(lvl), tw(st)) + mp * 2,
     hP = mp * 2 + rowsH,
-    [px, py] = placeMenu(hd, p, hudEnd, wP, hP)
+    [px, py] = placeMenu(hd, m, p, hudEnd, wP, hP)
   const rect = { x: px!, y: py!, w: wP, h: hP }
   state.menuRect = rect
   plate(px!, py!, wP, hP)
@@ -1911,7 +1928,7 @@ function drawPathMenu(
   for (const i of [null, 0, 1]) for (const l of info(i)) textW = Math.max(textW, tw(l!))
   const contentW = Math.max(bwp * 2 + 3 * s, textW),
     rowsH = LH * 5 + 8 * s + bh * 2 + 3 * s,
-    { x: px, y: py, w: wP } = drawTowerPlate(hd, t, p, hudEnd, contentW, rowsH)
+    { x: px, y: py, w: wP } = drawTowerPlate(hd, m, t, p, hudEnd, contentW, rowsH)
   const by = py! + mp + LH * 5 + 8 * s,
     bwf = Math.floor((wP - mp * 2 - 3 * s) / 2)
   P!.forEach((p, i) => {
@@ -2001,7 +2018,7 @@ function drawUpgradeMenu(
   const nx = maxed ? t.kills + ' kills' : 'Next: ' + statLine(d, L1, t.kind).toLowerCase()
   const contentW = Math.max(bw3 * 2 + 3 * s, tw(nx)),
     rowsH = LH * 3 + 6 * s + bh,
-    { x: px, y: py, w: wP } = drawTowerPlate(hd, t, p, hudEnd, contentW, rowsH)
+    { x: px, y: py, w: wP } = drawTowerPlate(hd, m, t, p, hudEnd, contentW, rowsH)
   text(nx, px! + mp, py! + mp + LH * 2 + 2 * s, maxed ? COLR.dim : COLR.ok)
   const by = py! + mp + LH * 3 + 6 * s,
     bwf = Math.floor((wP - mp * 2 - 3 * s) / 2)

@@ -1,4 +1,5 @@
 // Next wave preview check: between waves a plate under the wave plate shows the queue that then spawns, stays on screen and clear of every other plate and button, and is gone before the first wave, during a wave and after a defeat.
+// A tap or click on the plate does nothing to the pad under it, and an open tower menu does not move when the plate comes or goes.
 // The leaderboard fetch is stubbed in the page, so the LEADERBOARD button is there and nothing reaches the live board. Waves are reached by playing, and a wave is called with a real click or tap.
 // Usage: SHOTS=<dir> node tools/check-preview.ts   (prints one line: ok, or what failed; SHOTS saves a screenshot per viewport, and one of a boss next)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
@@ -223,6 +224,101 @@ async function spawnsShown(api: Api, shown: Entry[] | null, tag: string) {
   noPlate(await api.ev<Look>(LOOK), tag + ' during a wave')
 }
 
+// Locks the camera so that a pad, lifted by `lift`, is drawn at canvas pixel (x, y).
+const aim = (i: number, lift: string, x: number, y: number) =>
+  `(() => { const c = __cw, pad = c.G.B.pads[${i}]; let lk = [pad.x, pad.z, 1.3]
+  const at = (l) => { c.lock = l; c.FX.shake = 0; c.tick(1 / 30, false); return c.UI.proj(pad.x, pad.y + (${lift}), pad.z) }
+  for (let n = 0; n < 6; n++) { const a = at(lk), u = at([lk[0] + 1, lk[1], lk[2]]), v = at([lk[0], lk[1] + 1, lk[2]])
+    const ux = u.x - a.x, uy = u.y - a.y, vx = v.x - a.x, vy = v.y - a.y, dx = ${x} - a.x, dy = ${y} - a.y, det = ux * vy - vx * uy
+    lk = [lk[0] + (dx * vy - vx * dy) / det, lk[1] + (ux * dy - dx * uy) / det, lk[2]] }
+  const got = at(lk); return Math.hypot(got.x - ${x}, got.y - ${y}) })()`
+
+/** A tap or click on the plate does nothing to the pad under it, and reaches that pad once the plate is gone. */
+async function swallows(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' tap on the plate: ' + m)
+  }
+  await api.ev('__cw.UI.setManual(false); __cw.UI.titleT = 16; __cw.UI.closeMenu()')
+  if (!(await api.ev<boolean>(until(GAP)))) return bad('no gap')
+  const r = await api.ev<Look>(LOOK)
+  const p = r.plates.find((q) => q.id === 'preview')
+  if (!p) return bad('no preview plate')
+  const point = { id: 'point', x: p.x + p.w / 2, y: p.y + p.h / 2, w: 0, h: 0 }
+  const i = await api.ev<number>('__cw.G.B.pads.findIndex((q) => !q.tower)')
+  if ((await api.ev<number>(aim(i, '0', point.x, point.y))) > 4) return bad('pad not under it')
+  const state = `(() => { const c = __cw; c.tick(1 / 30, false); return { menu: !!c.UI.menu, pad: c.UI.menu ? c.G.B.pads.indexOf(c.UI.menu.pad) : -1,
+    towers: c.G.towers.length, manual: c.UI.manual, hover: !!c.UI.hover, called: !(c.G.nextIn > 0.4) } })()`
+  interface State {
+    menu: boolean
+    pad: number
+    towers: number
+    manual: boolean
+    hover: boolean
+    called: boolean
+  }
+  const was = await api.ev<State>(state)
+  await api.press(point, r.dpr)
+  const now = await api.ev<State>(state)
+  if (now.menu) bad('opened a menu')
+  if (now.towers !== was.towers) bad('built a tower')
+  if (now.manual) bad('took command from the AI')
+  if (now.hover) bad('highlights the pad under it')
+  if (now.called) bad('called the wave')
+  if (!(await api.ev<boolean>(until('G.spawning')))) return bad('no wave')
+  await api.ev(LOOK)
+  await api.press(point, r.dpr)
+  const after = await api.ev<State>(state)
+  if (after.pad !== i) bad('the same point opens no menu once the plate is gone')
+  await api.ev('__cw.UI.closeMenu(); __cw.UI.setManual(false); __cw.lock = null')
+}
+
+interface Menu {
+  rect: Rect | null
+  preview: Rect | null
+  spawning: boolean
+}
+const MENU = `(() => { const c = __cw; c.FX.shake = 0; c.tick(1 / 30, false)
+  return { rect: c.UI.menuRect, preview: c.UI.plates.find((q) => q.id === 'preview') || null, spawning: c.G.spawning } })()`
+const OPEN = `(() => { const c = __cw, pad = c.G.B.pads[0]; c.UI.menu = { pad, tower: pad.tower, t: 1, focus: 0, sel: null, psel: null, sellArm: false } })()`
+const LIFT = 'Math.min(3.6, pad.tower.mounts.top)'
+// No gold, so the AI does not upgrade the tower whose menu is open.
+const BROKE = (cond: string) =>
+  `(() => { const G = __cw.G; for (let i = 0; i < 6000 && !(${cond}); i++) { G.lives = G.maxLives; G.gold = 0; __cw.step(1 / 30) } G.gold = 0; return !!(${cond}) })()`
+
+/** A tower menu that stays open does not move when the preview comes or goes. */
+async function menuHolds(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' open menu: ' + m)
+  }
+  await api.ev(`__cw.build(0, 'archer', 0); __cw.UI.titleT = 16`)
+  if (!(await api.ev<boolean>(BROKE(GAP)))) return bad('no gap')
+  await api.ev(OPEN)
+  const first = await api.ev<Menu>(MENU)
+  const r = await api.ev<Look>(LOOK)
+  const wave = r.plates.find((q) => q.id === 'wave')!
+  const s = await api.ev<number>('__cw.UI.s')
+  // Halfway into the band where the menu fits above the pad only while the preview is gone.
+  const y = wave.y + wave.h + first.rect!.h + 22 * s
+  await api.ev('__cw.UI.closeMenu()')
+  if ((await api.ev<number>(aim(0, LIFT, r.W / 2, y))) > 4) return bad('pad not aimed')
+  await api.ev(OPEN)
+  const gap = await api.ev<Menu>(MENU)
+  if (!gap.preview || overlaps(gap.rect!, gap.preview)) bad('opened under the preview')
+  await api.ev('__cw.G.nextIn = 0.01')
+  const wav = await api.ev<Menu>(MENU)
+  if (!wav.spawning || wav.preview) return bad('no wave')
+  if (wav.rect!.y !== gap.rect!.y)
+    bad('moved from ' + gap.rect!.y + ' to ' + wav.rect!.y + ' when the wave started')
+  await api.ev('__cw.UI.closeMenu()')
+  await api.ev(OPEN)
+  const open = await api.ev<Menu>(MENU)
+  await api.ev('__cw.G.queue.length = 0')
+  const next = await api.ev<Menu>(MENU)
+  if (!next.preview) return bad('no next gap')
+  if (next.rect!.y !== open.rect!.y)
+    bad('moved from ' + open.rect!.y + ' to ' + next.rect!.y + ' when the gap started')
+}
+
 async function run(view: View) {
   const tag = view.name
   await onPage(view, async (api) => {
@@ -268,6 +364,8 @@ async function run(view: View) {
     await api.shot(tag + '-boss')
     await callEarly(api, tag + ' boss next')
   })
+  await onPage(view, (api) => swallows(api, tag))
+  if (view.name === 'phone') await onPage(view, (api) => menuHolds(api, tag))
 }
 
 try {
