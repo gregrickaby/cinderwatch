@@ -1,7 +1,8 @@
 // Next wave preview check: between waves a plate under the wave plate shows the queue that then spawns, stays on screen and clear of every other plate and button, and is gone before the first wave, during a wave and after a defeat.
 // A tap or click on the plate reaches no pad under it and dismisses an open menu. With 15 types the plate shows 5 faces and +10.
 // An open tower menu does not move when the plate comes or goes, and still follows its pad when the camera pans or the phone turns.
-// A menu opened in a gap leaves the top of the screen with its pad, keeping the offset the plate pushed it down by (0 above or clear of the plate), and never leaves the bottom.
+// A menu opened in a gap leaves the top of the screen with its pad, keeping the offset the plate pushed it down by (0 above or clear of the plate) going up, loses it as the pad comes down, and never leaves the bottom.
+// A tap on that menu where it covers the wave plate does not call the wave.
 // The leaderboard fetch is stubbed in the page, so the LEADERBOARD button is there and nothing reaches the live board. Waves are reached by playing, and a wave is called with a real click or tap.
 // Usage: SHOTS=<dir> node tools/check-preview.ts   (prints one line: ok, or what failed; SHOTS saves a screenshot per viewport, and one of a boss next)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
@@ -484,6 +485,45 @@ async function aboveMenuLeaves(api: Api, tag: string) {
   if (await startWave(api, bad)) await leavesWith(api, bad, open, 0)
 }
 
+/** A pushed menu does not hang below its usual place once its pad is lower than the push. */
+async function pushedMenuCatchesUp(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' pushed menu, pad moved down: ' + m)
+  }
+  const open = await openInGap(api, bad, (m) => m.hudTop - 10 * m.s)
+  if (!open) return
+  if (offsetOf(open) <= 0) return bad('opened at offset ' + offsetOf(open))
+  await api.ev('__cw.G.nextIn = 6')
+  if (!(await aimAt(api, bad, open, 110 * open.s))) return
+  const r = await api.ev<Place>(PLACE)
+  if (Math.abs(offsetOf(r)) > 1) bad(offsetOf(r) + ' px below its usual place')
+}
+
+/** A tap on a menu that covers the wave plate stays on the menu. */
+async function menuCoversWavePlate(api: Api, tag: string) {
+  const bad = (m: string) => {
+    fails.push(tag + ' tap on a menu over the wave plate: ' + m)
+  }
+  const open = await openInGap(api, bad, (m) => m.hudTop - 10 * m.s)
+  if (!open) return
+  await api.ev('__cw.G.nextIn = 6')
+  if (!(await aimAt(api, bad, open, 0))) return
+  const menu = (await api.ev<Place>(PLACE)).rect!
+  const look = await api.ev<Look>(LOOK)
+  const wave = look.hud.find((q) => q.id === 'wave')
+  if (!wave || !overlaps(menu, wave)) return bad('the menu does not cover the wave plate')
+  // The title row of the menu, which has no button.
+  const y = Math.max(menu.y, wave.y) + 4 * open.s
+  const point = { id: 'point', x: menu.x + menu.w / 2, y, w: 0, h: 0 }
+  await api.ev('__cw.G.nextIn = 6')
+  await api.press(point, look.dpr)
+  if ((await api.ev<number>('__cw.G.nextIn')) < 5) return bad('called the wave')
+  if (!(await api.ev<boolean>('__cw.UI.menu?.pad === __cw.G.B.pads[0]'))) bad('closed the menu')
+  await api.ev('__cw.UI.closeMenu(); __cw.tick(1 / 30, false)')
+  await api.press(point, look.dpr)
+  if ((await api.ev<number>('__cw.G.nextIn')) > 0.4) bad('with no menu, did not call the wave')
+}
+
 /** A pushed menu stays fully on screen as its pad goes down, in the gap and in the wave. */
 async function pushedMenuStaysOn(api: Api, tag: string) {
   const bad = (m: string) => {
@@ -494,6 +534,8 @@ async function pushedMenuStaysOn(api: Api, tag: string) {
   if (offsetOf(open) <= 0) return bad('opened at offset ' + offsetOf(open))
   const bottom = open.H - (await api.ev<number>('__cw.R.safe[3] || 0'))
   const heights = [0.5, 0.65, 0.75, 0.85, 0.95, 1].map((f) => f * bottom)
+  // The last height where the menu still fits below its pad, but not with its push added.
+  heights.push(bottom - open.rect!.h - 31 * open.s)
   for (const phase of ['gap', 'wave']) {
     if (phase === 'wave' && !(await startWave(api, bad))) return
     for (const y of heights) {
@@ -558,6 +600,7 @@ async function run(view: View) {
     await callEarly(api, tag + ' boss next')
   })
   await onPage(view, (api) => swallows(api, tag))
+  if (view.name === 'sideways') await onPage(view, (api) => pushedMenuStaysOn(api, tag))
   if (view.name !== 'phone') return
   await onPage(view, (api) => menuHolds(api, tag))
   await onPage(view, (api) => menuPans(api, tag))
@@ -567,6 +610,8 @@ async function run(view: View) {
   await onPage(view, (api) => gapMenuLeaves(api, tag, -10, true))
   await onPage(view, (api) => aboveMenuLeaves(api, tag))
   await onPage(view, (api) => pushedMenuStaysOn(api, tag))
+  await onPage(view, (api) => pushedMenuCatchesUp(api, tag))
+  await onPage(view, (api) => menuCoversWavePlate(api, tag))
 }
 
 try {

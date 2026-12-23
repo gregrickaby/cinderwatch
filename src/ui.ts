@@ -634,6 +634,8 @@ function inRect(r: UiRect | null | undefined, x: number, y: number, min = 0) {
 function btnAt(x: number, y: number) {
   const m = state.touch ? 44 : 0
   for (const b of state.btns) if (inRect(b, x, y, m)) return b
+  // The menu is drawn over the HUD plates, and a modal over the menu.
+  if (!modalOpen() && hudAt(x, y)) return null
   for (const b of state.hud) if (inRect(b, x, y, m)) return b
   return null
 }
@@ -1783,7 +1785,7 @@ function placeMenu(
     [iL, , , iB] = R.safe,
     Hb = H - iB
   // R.hudTop is where the HUD ends without the preview, so the preview coming or going moves no menu.
-  // `drop` is kept so a pushed menu holds its distance from the pad and can leave the screen with it.
+  // `drop` is kept so a pushed menu holds its distance from the pad going up and can leave the screen with it. Going down, the pad catches up with it.
   m.extra ??= (hudEnd - R.hudTop!) / s
   const end = R.hudTop! + m.extra * s,
     top = Math.min(end + 4 * s, Hb - hP - 4 * s),
@@ -1793,9 +1795,7 @@ function placeMenu(
   return [
     clamp(Math.round(p.x - wP / 2), 4 * s + iL, Wr - wP - 4 * s),
     below
-      ? m.drop === 0
-        ? Math.round(usual)
-        : Math.min(Math.round(usual + m.drop * s), Hb - hP - 4 * s)
+      ? Math.max(Math.round(usual), Math.min(top, Math.round(usual + m.drop * s)))
       : clamp(Math.round(p.y - hP - 7 * s), top, Hb - hP - 4 * s),
   ]
 }
