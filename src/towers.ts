@@ -112,7 +112,6 @@ export const G: GameState = {
   leaks: 0,
   leakTypes: {},
   slowmo: 0,
-  bossDown: false,
   queue: [],
   next: null,
   waveT: 0,
