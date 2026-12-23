@@ -128,7 +128,6 @@ function startWave() {
   G.bossWave = G.k === WPL
   G.waveKills = 0
   G.waveLeaks = 0
-  G.bossDown = false
   G.trickle = 6
   G.trickleN = 0
   sfx(G.bossWave ? 'hornBoss' : 'horn', G.B.cave.x, G.B.cave.z, 1.1)
@@ -153,7 +152,7 @@ export function updateWaves(dt: number) {
   if (G.spawning) {
     G.waveT += dt
     // A killed boss falls for 1.9 s before it counts as dead; the cave stops at the killing blow.
-    const bossBeaten = G.bossWave && (G.bossDown || G.mons.some((m) => m.def.boss && m.dying > 0))
+    const bossBeaten = G.bossWave && G.mons.some((m) => m.def.boss && m.dying > 0)
     if (bossBeaten) G.queue.length = 0
     while (G.queue.length && G.queue[0]!.t <= G.waveT) {
       if (G.mons.length > 84) break

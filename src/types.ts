@@ -1263,7 +1263,6 @@ export interface GameState {
   leaks: number
   leakTypes: Record<string, number>
   slowmo: number
-  bossDown: boolean
   queue: WaveEntry[]
   next: WaveEntry[] | null
   waveT: number
