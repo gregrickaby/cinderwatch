@@ -503,6 +503,6 @@ describe('keyHint', () => {
   it('offers ENTER START only with a pick and START focused', () => {
     expect(keyHint(deck(3, 'damage'))).toContain('ENTER START')
     expect(keyHint(deck(1, 'damage'))).toContain('ENTER PICK')
-    expect(keyHint(deck(3, null))).toContain('ENTER PICK')
+    expect(keyHint(deck(3, null))).toBe('←→ MOVE')
   })
 })

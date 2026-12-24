@@ -239,9 +239,9 @@ export function countdownLine(left: number, picked: boolean): string {
 /** The keys that work on the cards, once something is focused. */
 export function keyHint(deck: Deck): string {
   if (deck.focus === null) return ''
-  return deck.run.pick && deck.focus === deck.run.offer.length
-    ? 'ENTER START   ←→ CHANGE PICK'
-    : '←→ MOVE   ENTER PICK'
+  if (deck.focus !== deck.run.offer.length) return '←→ MOVE   ENTER PICK'
+  // On START without a pick, Enter does nothing.
+  return deck.run.pick ? 'ENTER START   ←→ CHANGE PICK' : '←→ MOVE'
 }
 
 export interface Totals {

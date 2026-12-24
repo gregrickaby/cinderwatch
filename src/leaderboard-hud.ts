@@ -913,7 +913,9 @@ function drawCleared(d: ClearedInfo) {
   if (deck) {
     const kit = setKit(ah),
       info = rewardInfo(d)
-    if (land) drawRewardsWide(kit, deck, info)
+    // A desktop window can be too short for the column without being short and wide.
+    const cut = !view.phone && rewardPlan(kit, deck, info, 2).total + 6 > ah
+    if (land || cut) drawRewardsWide(kit, deck, info)
     else drawColumn((tier) => rewardPlan(kit, deck, info, tier), ah)
   } else if (land) drawClearedWide(d, stats, ah, sbh, psc2)
   else drawColumn((tier) => clearedPlan(tier, d, stats, sbh, psc2), ah)

@@ -691,6 +691,8 @@ function rewardGroups() {
     ...[
       [1280, 720],
       [1920, 1080],
+      [1280, 490],
+      [740, 310],
       [390, 844],
       [360, 640],
       [844, 390],
@@ -716,8 +718,10 @@ function cardsLayout(w: number, h: number, scale?: number) {
     name = `cards-${w}x${h}` + (scale ? '@' + scale : '')
   return group(name, 'screens=1', { phone, size: [w, h], scale }, async (a) => {
     await dealt(a)
-    for (const state of ['normal', 'picked']) {
+    // Focused comes last: it shows the key hint, where the layout has one.
+    for (const state of ['normal', 'picked', 'focused']) {
       if (state === 'picked') await a.ev(`__cw.G.pick = 'damage'; 1`)
+      if (state === 'focused') await a.ev(`__cw.screen.deck.focus = 0; 1`)
       const l = await a.ev<Layout & { rects: Box[] }>(
         LAYOUT.replace(
           'done({ drawn,',
@@ -734,6 +738,14 @@ function cardsLayout(w: number, h: number, scale?: number) {
         if (phone) a.ck(p.h >= touch && p.w >= touch, id + ' is under 44 px')
         for (const q of l.rects.slice(i + 1)) a.ck(!meets(p, q), id + ' overlaps a button')
       }
+      // A picked START has a 6-unit border around it.
+      const go = l.rects[3]!,
+        b = 6 * l.k
+      if (state !== 'normal')
+        a.ck(
+          within({ x: go.x - b, y: go.y - b, w: go.w + 2 * b, h: go.h + 2 * b }, screen),
+          state + ': the START border is off the screen',
+        )
       for (const r of l.drawn) {
         a.ck(within(r, screen), state + ': drawn off the screen at ' + r.x + ',' + r.y)
         for (const p of l.rects)

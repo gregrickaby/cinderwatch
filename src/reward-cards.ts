@@ -390,8 +390,8 @@ export function drawRewardsWide(k: Kit, deck: Deck, d: RewardInfo) {
     short = k.ah < 340,
     cardH = short ? 136 : 156,
     bh = Math.max(48, k.minU)
-  // START would end below the screen.
-  if (k.ah < cardH + 124 + bh) return drawRewardsShort(k, deck, d)
+  // START, with the border around a picked one, would end below the screen.
+  if (k.ah < cardH + 130 + bh) return drawRewardsShort(k, deck, d)
   const total = cardH + 174,
     y = Math.round(k.top0 + Math.max(4, (k.ah - total) * 0.45)),
     head = 'BATTLEFIELD CLEARED',

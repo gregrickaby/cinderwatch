@@ -8,7 +8,7 @@ import { buildBoard, disposeBoard, setBoardCasting } from './terrain'
 import { FX, LT, addFlame, clearFX, fxDust, fxEmbers, fxSmoke, lightFlash, removeFlame } from './fx'
 import { KIT, SPEC, clearDebris, rigHuman, shatter } from './rig'
 import { G, TOWER, TOWER_KINDS, TOWER_PATHS, Tower, baseUpgradeCost, upgradeCost } from './towers'
-import { buildCost, runEffects, towerRange } from './economy'
+import { buildCost, ringRange, runEffects } from './economy'
 import { addReward, autoPick, newRewards, offerRewards } from './rewards'
 import { MON, removeMonster, rigMonster, spawnMonster } from './monsters'
 import {
@@ -330,7 +330,7 @@ export function aiThink(dt: number) {
     if (kind === 'guard') need += swarm * 0.04 + (N >= 1 && cnt.guard === 0 ? 0.9 : 0)
     if (need <= 0) continue
     for (const pad of empty) {
-      const range = towerRange(def!, 0),
+      const range = ringRange(kind, def!, 0),
         cov = padCoverage(pad, range) / (range * 2)
       let sc = need * (0.55 + cov * 0.5)
       const rel = pad.s / B.L
