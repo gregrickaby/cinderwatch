@@ -149,6 +149,10 @@ export function updateWaves(dt: number) {
   }
   if (G.phase !== 'play' || screenUp(SCREEN)) return
   addTime(TOTALS, dt)
+  if (G.lives <= 0) {
+    setPhase('defeat')
+    return
+  }
   if (G.spawning) {
     G.waveT += dt
     // A killed boss falls for 1.9 s before it counts as dead; the cave stops at the killing blow.
@@ -190,7 +194,6 @@ export function updateWaves(dt: number) {
     G.nextIn -= dt
     if (G.nextIn <= 0) startWave()
   }
-  if (G.lives <= 0 && G.phase === 'play') setPhase('defeat')
 }
 export function callWaveEarly() {
   if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > 0.4) {
@@ -524,6 +527,7 @@ export function beginBattle(first: boolean) {
   G.leakTypes = {}
   G.spawning = false
   G.bossWave = false
+  G.bossAlive = false
   G.nextIn = first ? 0.9 : 1.6
   G.queue = []
   G.next = null

@@ -1,4 +1,4 @@
-// Boss wave check: from the blow that kills a boss nothing more comes out of the cave, with escorts still queued or reinforcements due, while the monsters on the road stay and the wave pays once they are gone or after 40 s. A boss that reaches the beacon, or has not come out yet, leaves the queue alone.
+// Boss wave check: from the blow that kills a boss nothing more comes out of the cave, with escorts still queued or reinforcements due, while the monsters on the road stay and the wave pays once they are gone or after 40 s. A boss that reaches the beacon, or has not come out yet, leaves the queue alone, and one that takes the last life leaves no boss drone for the next run.
 // Usage: node tools/check-boss-wave.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
 import { launchChrome } from './chrome.ts'
@@ -110,6 +110,31 @@ if (startBossWave()) {
   check(spawned + G.queue.length === queued, 'case 5: ' + queued + ' queued became ' + spawned + ' out and ' + G.queue.length + ' queued');
 }`
 
+// The AI commands, so defeat restarts without the game over screen. No wave has started while `k` is 0.
+const NEXT_RUN = `
+c.UI.setManual(false);
+const boss = toBoss();
+if (boss) {
+  G.queue.length = 0;
+  step();
+  check(G.bossAlive, 'case 6 setup: no boss drone with the boss on the road');
+  G.lives = 1;
+  boss.s = G.B.L - 0.2;
+  for (let i = 0; i < 150 && G.phase === 'play'; i++) step();
+  if (check(G.phase === 'defeat' && boss.dead && !(boss.dying > 0), 'case 6 setup: the boss did not take the last life, phase ' + G.phase + ' lives ' + G.lives)) {
+    for (let i = 0; i < 900 && G.phase !== 'play'; i++) step();
+    if (check(G.phase === 'play' && G.k === 0, 'case 6 setup: no new run, phase ' + G.phase + ' wave ' + G.k)) {
+      let droned = 0, steps = 0;
+      for (; steps < 300 && G.phase === 'play' && G.k === 0; steps++) {
+        if (G.bossAlive) droned++;
+        step();
+      }
+      check(G.k === 1, 'case 6 setup: no first wave, phase ' + G.phase + ' wave ' + G.k);
+      check(!droned, 'case 6: the boss drone played for ' + droned + ' of ' + steps + ' steps before the first wave of the new run');
+    }
+  }
+}`
+
 // One road monster is held in place so it can never reach the beacon; everything else is killed.
 const LIMIT = `
 G.lives = G.maxLives = 999;
@@ -141,6 +166,7 @@ const CASES: [string, string][] = [
   ['boss leaks', LEAK],
   ['boss not out', NOT_YET],
   ['40 s limit', LIMIT],
+  ['run after the boss takes the last life', NEXT_RUN],
 ]
 
 let srv: Served | undefined
