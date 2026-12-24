@@ -11,11 +11,13 @@ import { cycleLetter, initialsName, moveCursor, newInitials, selectLetter } from
 import { GAME_URL, INVITE_TEXT, challengeLink, shareText } from './challenge'
 import { wavesText } from './command-score'
 import * as PX from './pixelfont'
+import { drawRewardsWide, rewardPlan, type Kit, type RewardInfo } from './reward-cards'
 import { sendShare } from './share'
 import type { PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'
 import {
   SCREEN,
+  cardDeck,
   choose,
   hoverFocus,
   pressStart,
@@ -907,8 +909,68 @@ function drawCleared(d: ClearedInfo) {
       ['coin', 'GOLD EARNED', d.gold],
       ['hourglass', 'TIME', d.time],
     ] as Stat[]
-  if (land) drawClearedWide(d, stats, ah, sbh, psc2)
+  const deck = cardDeck(SCREEN)
+  if (deck) {
+    const kit = rewardKit(ah),
+      info = rewardInfo(d)
+    if (land) drawRewardsWide(kit, deck, info)
+    else drawColumn((tier) => rewardPlan(kit, deck, info, tier), ah)
+  } else if (land) drawClearedWide(d, stats, ah, sbh, psc2)
   else drawColumn((tier) => clearedPlan(tier, d, stats, sbh, psc2), ah)
+}
+
+function rewardKit(ah: number): Kit {
+  const { h, cx, aw, top0, minU, phone, colr, amber, dim, tx, ember, dark } = view
+  return {
+    cx,
+    aw,
+    top0,
+    ah,
+    minU,
+    phone,
+    touch: h.touch,
+    col: {
+      amber,
+      dim,
+      tx,
+      ember,
+      dark,
+      emberDark: EMBER_D,
+      yel: YEL,
+      gold: GOLD_D,
+      bd: colr.bd!,
+      bdHi: colr.bdHi!,
+      btn: BTN_BG,
+      hot: BTN_HOT,
+    },
+    click: h.click,
+    T,
+    fill,
+    icon,
+    box,
+    mk,
+    flames,
+    flameName: (i) => FLAME_FRAMES[(Math.floor(performance.now() / 125) + i) % 4]!,
+    titleSc,
+    titleFlames,
+  }
+}
+
+// The cards screen shows the lives lost without the most there were.
+function rewardInfo(d: ClearedInfo): RewardInfo {
+  return {
+    name: d.name,
+    next: d.next,
+    ai: d.ai,
+    left: d.left,
+    blocks: d.blocks,
+    stats: [
+      ['skull', 'MONSTERS SLAIN', 'SLAIN', d.slain],
+      ['flame', 'LIVES LOST', 'LOST', d.lives.split(' ')[0]!],
+      ['coin', 'GOLD EARNED', 'GOLD', d.gold],
+      ['hourglass', 'TIME', 'TIME', d.time],
+    ],
+  }
 }
 
 /** The cleared screen on a short, wide window: results on the left, START on the right. */

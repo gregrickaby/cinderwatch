@@ -4,7 +4,14 @@ import {
   addGold,
   addSlain,
   battlefieldLabel,
+  cardDeck,
+  cardState,
+  cardText,
   choose,
+  hoverCard,
+  moveCard,
+  offerCards,
+  pickCard,
   hoverFocus,
   MENU,
   moveFocus,
@@ -26,6 +33,7 @@ import {
   takeDone,
   tickScreen,
 } from './screens'
+import { AMOUNT, newRewards, type RewardKey } from './rewards'
 
 function cleared() {
   const s = newScreen()
@@ -275,5 +283,182 @@ describe('continue offer', () => {
     hoverFocus(offer, 'start', false)
     hoverFocus(offer, 'start', true)
     expect(offer.focus).toBe('start')
+  })
+})
+
+const OFFER: RewardKey[] = ['towerCost', 'damage', 'startGold']
+
+function dealt(offer = OFFER, auto: RewardKey = 'damage') {
+  const s = cleared(),
+    run = { offer, pick: null as RewardKey | null, rewards: newRewards() },
+    took = { command: 0 }
+  offerCards(
+    s,
+    run,
+    () => auto,
+    () => took.command++,
+  )
+  return { s, run, took, deck: () => cardDeck(s)! }
+}
+
+describe('reward cards', () => {
+  it('are not dealt without an offer, and Start works as before', () => {
+    const { s } = dealt([])
+    expect(cardDeck(s)).toBeNull()
+    expect(pressStart(s)).toBe(true)
+  })
+
+  it('are only on a cleared screen that is up', () => {
+    const { s } = dealt()
+    showScreen(s, 'start')
+    expect(cardDeck(s)).toBeNull()
+  })
+
+  it('hold Start until one is picked', () => {
+    const { s } = dealt()
+    expect(pressStart(s)).toBe(false)
+    expect(choose(s)).toBe(false)
+    pickCard(s, 1)
+    expect(pressStart(s)).toBe(true)
+  })
+
+  it('a pick takes command, moves focus to Start and can change', () => {
+    const { s, run, took, deck } = dealt()
+    expect(pickCard(s, 2)).toBe(true)
+    expect(run.pick).toBe('startGold')
+    expect(deck().focus).toBe(3)
+    expect(took.command).toBe(1)
+    pickCard(s, 0)
+    expect(run.pick).toBe('towerCost')
+    expect(pickCard(s, 3)).toBe(false)
+    expect(run.pick).toBe('towerCost')
+  })
+
+  it('a touch pick leaves nothing focused', () => {
+    const { s, deck } = dealt()
+    pickCard(s, 0, true)
+    expect(deck().focus).toBeNull()
+  })
+
+  it.each(['Enter', ' '])('"%s" focuses, picks, then starts, one press each', (key) => {
+    const { s, run } = dealt()
+    expect(screenKey(s, key)).toBe(false)
+    expect(run.pick).toBeNull()
+    expect(screenKey(s, key)).toBe(true)
+    expect(run.pick).toBe('towerCost')
+    expect(s.done).toBe(false)
+    expect(screenKey(s, key)).toBe(true)
+    expect(s.done).toBe(true)
+  })
+
+  it('Enter on Start does nothing before a pick', () => {
+    const { s, deck } = dealt()
+    deck().focus = 3
+    expect(screenKey(s, 'Enter')).toBe(false)
+    expect(s.done).toBe(false)
+  })
+
+  it.each(['ArrowRight', 'ArrowDown', 'Tab'])('%s moves forward round the cards', (key) => {
+    expect(moveCard(null, key, 3)).toBe(0)
+    expect(moveCard(0, key, 3)).toBe(1)
+    expect(moveCard(2, key, 3)).toBe(3)
+    expect(moveCard(3, key, 3)).toBe(0)
+  })
+
+  it.each(['ArrowLeft', 'ArrowUp', 'ShiftTab'])('%s moves back', (key) => {
+    expect(moveCard(null, key, 3)).toBe(0)
+    expect(moveCard(0, key, 3)).toBe(3)
+    expect(moveCard(3, key, 3)).toBe(2)
+  })
+
+  it('other keys leave focus', () => {
+    const { s, deck } = dealt()
+    screenKey(s, 'a')
+    expect(deck().focus).toBeNull()
+    screenKey(s, 'ArrowRight')
+    screenKey(s, 'ArrowRight')
+    expect(deck().focus).toBe(1)
+  })
+
+  it('a pointer takes focus on arrival only', () => {
+    const { deck } = dealt()
+    hoverCard(deck(), 1, true)
+    expect(deck().focus).toBe(1)
+    deck().focus = 3
+    hoverCard(deck(), 1, true)
+    hoverCard(deck(), 0, false)
+    expect(deck().focus).toBe(3)
+    hoverCard(deck(), 1, false)
+    hoverCard(deck(), 1, true)
+    expect(deck().focus).toBe(1)
+  })
+
+  it('have a state each', () => {
+    const { s, deck } = dealt()
+    expect(cardState(deck(), 0)).toBe('rest')
+    screenKey(s, 'Tab')
+    expect(cardState(deck(), 0)).toBe('focus')
+    pickCard(s, 1)
+    expect([0, 1, 2].map((i) => cardState(deck(), i))).toEqual(['off', 'pick', 'off'])
+  })
+})
+
+describe('reward cards with the AI in command', () => {
+  it('lights the pick with one second left, then finishes', () => {
+    const { s, run, took } = dealt()
+    tickScreen(s, COUNTDOWN - 1.01, true)
+    expect(run.pick).toBeNull()
+    tickScreen(s, 0.02, true)
+    expect(run.pick).toBe('damage')
+    expect(s.done).toBe(false)
+    expect(countdownLeft(s)).toBe(1)
+    tickScreen(s, 1, true)
+    expect(s.done).toBe(true)
+    expect(took.command).toBe(0)
+  })
+
+  it('has a pick even when one step runs out the countdown', () => {
+    const { s, run } = dealt()
+    tickScreen(s, COUNTDOWN + 5, true)
+    expect(run.pick).toBe('damage')
+    expect(s.done).toBe(true)
+  })
+
+  it('keeps the pick of a player who handed over command', () => {
+    const { s, run } = dealt()
+    pickCard(s, 0)
+    tickScreen(s, COUNTDOWN, true)
+    expect(run.pick).toBe('towerCost')
+  })
+
+  it('stops and clears its pick when a player takes command, and starts again from the top', () => {
+    const { s, run } = dealt()
+    tickScreen(s, 9.5, true)
+    tickScreen(s, 0.1, false)
+    expect(run.pick).toBeNull()
+    expect(countdownLeft(s)).toBe(COUNTDOWN)
+    tickScreen(s, 100, false)
+    expect(s.done).toBe(false)
+    tickScreen(s, 5, true)
+    expect(countdownLeft(s)).toBe(5)
+  })
+})
+
+describe('cardText', () => {
+  const pct = (k: RewardKey) => Math.round(AMOUNT[k] * 100) + '%'
+  it('shows each amount from AMOUNT', () => {
+    expect(cardText('towerCost', 0, false).amount).toBe('-' + pct('towerCost'))
+    expect(cardText('upgradeCost', 0, false).amount).toBe('-' + pct('upgradeCost'))
+    expect(cardText('damage', 0, false).amount).toBe('+' + pct('damage'))
+    expect(cardText('startGold', 0, false).amount).toBe('+' + AMOUNT.startGold)
+    expect(cardText('startLives', 0, false).amount).toBe('+' + AMOUNT.startLives)
+  })
+  it('names the reward in two words', () => {
+    expect(cardText('bounty', 0, false).name).toEqual(['BIGGER', 'BOUNTIES'])
+  })
+  it('counts what is owned', () => {
+    expect(cardText('range', 0, false).stack).toBe('NEW')
+    expect(cardText('range', 2, false).stack).toBe('OWNED ×2 → ×3')
+    expect(cardText('range', 2, true).stack).toBe('NOW ×3')
   })
 })

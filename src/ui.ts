@@ -23,10 +23,8 @@ import {
   clock,
   countdownBlocks,
   countdownLeft,
-  choose,
-  moveFocus,
+  screenKey,
   screenUp,
-  startOffer,
 } from './screens'
 import { biomeFor } from './biome'
 import * as PX from './pixelfont'
@@ -431,7 +429,10 @@ function onKeyDown(e: KeyboardEvent) {
     state.keys.clear()
     if (screenUp(SCREEN)) audioGesture()
     if (!e.repeat || (e.key.startsWith('Arrow') && !screenUp(SCREEN)))
-      handleModalKey(e.key, e.ctrlKey || e.metaKey || e.altKey)
+      handleModalKey(
+        e.key === 'Tab' && e.shiftKey ? 'ShiftTab' : e.key,
+        e.ctrlKey || e.metaKey || e.altKey,
+      )
     e.preventDefault()
     return
   }
@@ -848,6 +849,8 @@ function setRing(mesh: RingMesh, cx: number, cz: number, radius: number, width: 
   P!.needsUpdate = true
   mesh.visible = true
 }
+// The d-pad buttons, from 12.
+const PAD_ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 function pollGamepad(dt: number) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []
   let gp = null
@@ -862,12 +865,12 @@ function pollGamepad(dt: number) {
     was = (i: number) => !!st.prev[i],
     hit = (i: number) => b(i) && !was(i)
   if (screenUp(SCREEN)) {
-    const offer = startOffer(SCREEN)
-    if (offer && (hit(12) || hit(13) || hit(14) || hit(15)))
-      offer.focus = moveFocus(offer.focus, 'ArrowRight')
+    PAD_ARROWS.forEach((key, i) => {
+      if (hit(12 + i)) screenKey(SCREEN, key)
+    })
     if (hit(0)) {
       audioGesture()
-      if (choose(SCREEN)) sfx('uiClick', CAM.x, CAM.z, 0.8)
+      if (screenKey(SCREEN, 'Enter')) sfx('uiClick', CAM.x, CAM.z, 0.8)
     }
     for (let i = 0; i < 16; i++) st.prev[i] = b(i)
     return

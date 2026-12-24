@@ -34,6 +34,7 @@ import {
   resetTotals,
   screenUp,
   setLivesLost,
+  offerCards,
   showScreen,
   takeDone,
 } from './screens'
@@ -100,8 +101,11 @@ function resetRewards(rewards = newRewards()) {
   G.pick = null
 }
 // The cleared battlefield's board still stands, so its seed is the one before the next.
+function aiReward() {
+  return autoPick(G.rewardMode, G.offer, G.rewards, G.boardSeed! - 1, G.level)
+}
 function takeReward() {
-  const key = G.pick ?? autoPick(G.rewardMode, G.offer, G.rewards, G.boardSeed! - 1, G.level)
+  const key = G.pick ?? aiReward()
   resetRewards(key ? addReward(G.rewards, key) : G.rewards)
 }
 /** Leaves the start screen for the saved battlefield. */
@@ -594,6 +598,7 @@ export function updatePhase(dt: number) {
       if (SCREEN.kind === 'none') {
         setLivesLost(TOTALS, G.maxLives, G.lives)
         showScreen(SCREEN, 'cleared')
+        offerCards(SCREEN, G, aiReward, () => UI.setManual(true))
       } else if (SCREEN.kind === 'cleared' && takeDone(SCREEN)) setPhase('crumble')
     }
   } else if (G.phase === 'defeat') {

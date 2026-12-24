@@ -1,5 +1,5 @@
 // Screens check: the start screen holds the first wave until Start; the cleared screen holds the next battlefield.
-// With a saved run, the start screen also offers Continue.
+// With a saved run, the start screen also offers Continue. The cleared screen deals reward cards, and START waits for a pick.
 // Usage: node tools/check-screens.ts   (prints one line: ok, or what failed)
 // It starts its own Vite dev server. URL=<address> checks a page that is already there.
 import { launchChrome } from './chrome.ts'
@@ -41,6 +41,8 @@ interface Opts {
   plain?: boolean
   /** Plants a saved run before the game loads. */
   save?: boolean
+  /** Plants the gamepad alone. */
+  pad?: boolean
 }
 
 const PLANT = `localStorage.setItem('cinderwatch.run', JSON.stringify({ v: 1, level: 2, boardSeed: 321, boardIndex: 2, biomeStart: 1, press: 1.2, run: 2, cleared: 9, used: false }))`
@@ -125,6 +127,7 @@ async function tryGroup(
     }
     if (opts.save)
       await send('Page.addScriptToEvaluateOnNewDocument', { source: PLANT + ';' + PAD })
+    if (opts.pad) await send('Page.addScriptToEvaluateOnNewDocument', { source: PAD })
     await send('Page.navigate', { url: srv!.url + (opts.plain ? '#' : '#seed=4&') + hash })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
@@ -417,6 +420,12 @@ async function clearedGroup(name: string, ai: boolean, press: boolean) {
     if (press) {
       await sleep(4200)
       a.ck((await a.ev<string>('__cw.screen.kind')) === 'cleared', 'cleared screen not up at 4 s')
+      // Focus a card, pick it, then press START.
+      await a.key('Enter')
+      await a.key('Enter')
+      await a.key('Enter', true)
+      await sleep(300)
+      a.ck((await phase()) === 'clear', 'a held key pressed START after a pick')
       await a.key('Enter')
       await a.key('Enter', true)
       await sleep(600)
@@ -505,6 +514,206 @@ function layoutGroup(name: string, hash: string, opts: Opts) {
       ] as const) {
         const area = { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad }
         a.ck(!meets(r, area) || within(r, b), 'text or an icon overlaps a button at ' + r.y)
+      }
+    }
+  })
+}
+
+// Puts a cleared screen up with a known offer.
+async function dealt(a: Api, ai = false) {
+  await a.key('Enter')
+  await sleep(1500)
+  await a.ev(
+    `__cw.UI.setManual(${!ai}); __cw.setPhase('clear'); __cw.G.offer.splice(0, 3, 'startLives', 'damage', 'bounty'); 1`,
+  )
+  for (let i = 0; i < 80; i++) {
+    if (await a.ev<boolean>(`__cw.UI.hud.some((q) => q.id === 'reward-2')`)) return
+    await sleep(250)
+  }
+  throw new Error('no reward cards on the cleared screen')
+}
+
+interface Deal {
+  phase: string
+  level: number
+  pick: string | null
+  focus: number | null
+  t: number
+  manual: boolean
+  lives: number
+  owned: Record<string, number>
+}
+const deal = async (a: Api) =>
+  JSON.parse(
+    await a.ev<string>(
+      `JSON.stringify({ phase: __cw.G.phase, level: __cw.G.level, pick: __cw.G.pick, focus: __cw.screen.deck?.focus ?? null, t: __cw.screen.t, manual: __cw.UI.manual, lives: __cw.G.lives, owned: __cw.G.rewards })`,
+    ),
+  ) as Deal
+
+async function mid(a: Api, id: string): Promise<[number, number]> {
+  return a.ev<[number, number]>(
+    `(() => { const r = __cw.UI.hud.find((q) => q.id === '${id}'), d = __cw.R.dpr || 1; return [(r.x + r.w / 2) / d, (r.y + r.h / 2) / d] })()`,
+  )
+}
+
+async function stillCleared(a: Api, how: string) {
+  await sleep(500)
+  const s = await deal(a)
+  a.ck(s.phase === 'clear' && !s.pick, how + ' got past the cards without a pick')
+}
+
+// The next battlefield has the picked reward and no other.
+async function applied(a: Api, key: string) {
+  for (let i = 0; i < 100 && (await deal(a)).phase !== 'play'; i++) await sleep(250)
+  const s = await deal(a)
+  const owned = Object.entries(s.owned).filter(([, n]) => n)
+  a.ck(s.phase === 'play' && s.level === 1, 'the next battlefield did not start (' + s.phase + ')')
+  a.ck(JSON.stringify(owned) === JSON.stringify([[key, 1]]), 'owned ' + JSON.stringify(owned))
+  if (key === 'startLives') a.ck(s.lives > 20, 'starting lives were ' + s.lives)
+}
+
+async function picked(a: Api, key: string, how: string) {
+  await sleep(300)
+  const s = await deal(a)
+  a.ck(s.pick === key && s.phase === 'clear', how + ' picked ' + s.pick + ' in ' + s.phase)
+}
+
+function rewardGroups() {
+  return [
+    group('reward-keys', 'screens=1', {}, async (a) => {
+      await dealt(a)
+      await a.key('Enter')
+      await stillCleared(a, 'the first Enter')
+      a.ck((await deal(a)).focus === 0, 'the first Enter did not focus a card')
+      await a.key('ArrowLeft')
+      await a.key('Enter')
+      await a.key('Space')
+      await stillCleared(a, 'START')
+      await a.key('Tab')
+      await a.key('ArrowRight')
+      await a.key('Enter')
+      await a.key('Enter', true)
+      await a.key('Space', true)
+      await picked(a, 'damage', 'Enter')
+      a.ck((await deal(a)).focus === 3, 'focus did not move to START')
+      await a.key('Tab', false, true)
+      await a.key('ArrowUp')
+      await a.key('ArrowUp')
+      await a.key('Space')
+      await picked(a, 'startLives', 'changing the pick')
+      await a.key('Enter')
+      await applied(a, 'startLives')
+    }),
+    group('reward-mouse', 'screens=1', {}, async (a) => {
+      await dealt(a)
+      await a.click(...(await mid(a, 'start')))
+      await stillCleared(a, 'a click on START')
+      await a.move(...(await mid(a, 'reward-2')))
+      await sleep(300)
+      a.ck((await deal(a)).focus === 2, 'hover did not focus the card')
+      await a.click(...(await mid(a, 'reward-0')))
+      await picked(a, 'startLives', 'a click')
+      await a.click(...(await mid(a, 'reward-1')))
+      await picked(a, 'damage', 'a second click')
+      await a.click(...(await mid(a, 'start')))
+      await applied(a, 'damage')
+    }),
+    group('reward-touch', 'screens=1', { phone: true }, async (a) => {
+      await dealt(a)
+      await a.tap(...(await mid(a, 'start')))
+      await stillCleared(a, 'a tap on START')
+      await a.tap(...(await mid(a, 'reward-1')))
+      await picked(a, 'damage', 'a tap')
+      a.ck((await deal(a)).focus === null, 'a tap left something focused')
+      await a.tap(...(await mid(a, 'reward-0')))
+      await picked(a, 'startLives', 'a second tap')
+      await a.tap(...(await mid(a, 'start')))
+      await applied(a, 'startLives')
+    }),
+    group('reward-pad', 'screens=1', { pad: true }, async (a) => {
+      await dealt(a)
+      await padPress(a, 0)
+      await stillCleared(a, 'the first button press')
+      await padPress(a, 14)
+      await padPress(a, 0)
+      await stillCleared(a, 'the button on START')
+      await padPress(a, 15)
+      await padPress(a, 13)
+      await padPress(a, 0)
+      await picked(a, 'damage', 'the gamepad')
+      await padPress(a, 0)
+      await applied(a, 'damage')
+    }),
+    group('reward-ai', 'screens=1', {}, async (a) => {
+      await dealt(a, true)
+      await a.ev(
+        `window.__seen = []; setInterval(() => { const c = __cw; if (c.G.phase === 'clear' && c.G.pick && !__seen.length) __seen.push({ key: c.G.pick, t: c.screen.t }) }, 20); __cw.screen.t = 7; 1`,
+      )
+      for (let i = 0; i < 40 && (await deal(a)).phase === 'clear'; i++) await sleep(250)
+      const seen = await a.ev<{ key: string; t: number }[]>('__seen')
+      a.ck(seen.length === 1, 'the AI pick was never shown')
+      if (!seen.length) return
+      a.ck(seen[0]!.t >= 9 && seen[0]!.t < 9.6, 'the AI picked at ' + seen[0]!.t.toFixed(2) + ' s')
+      await applied(a, seen[0]!.key)
+    }),
+    group('reward-handover', 'screens=1', {}, async (a) => {
+      await dealt(a, true)
+      await a.ev('__cw.screen.t = 9.1; 1')
+      await sleep(200)
+      a.ck((await deal(a)).pick, 'no AI pick with one second left')
+      await a.ev('__cw.UI.setManual(true); 1')
+      await sleep(1500)
+      const took = await deal(a)
+      a.ck(took.phase === 'clear' && !took.pick, 'taking command kept the AI pick ' + took.pick)
+      a.ck(took.t < 0.2, 'the countdown ran with a player in command')
+      await a.ev('__cw.UI.setManual(false); 1')
+      await sleep(600)
+      const back = await deal(a)
+      a.ck(back.t > 0.2 && back.t < 4 && !back.pick, 'countdown from ' + back.t.toFixed(1))
+      // A card press takes command, and that pick stays after the handover.
+      await a.click(...(await mid(a, 'reward-2')))
+      await picked(a, 'bounty', 'a click under the countdown')
+      a.ck((await deal(a)).manual, 'a pick did not take command')
+      await a.ev('__cw.UI.setManual(false); __cw.screen.t = 9.1; 1')
+      await picked(a, 'bounty', 'the AI after a handover')
+      await applied(a, 'bounty')
+    }),
+    ...[
+      [1280, 720],
+      [1920, 1080],
+      [390, 844],
+      [360, 640],
+      [844, 390],
+      [667, 375],
+    ].map(([w, h]) => cardsLayout(w!, h!)),
+  ]
+}
+
+const CARD_IDS = ['reward-0', 'reward-1', 'reward-2', 'start']
+
+function cardsLayout(w: number, h: number) {
+  const phone = w < 900
+  return group(`cards-${w}x${h}`, 'screens=1', { phone, size: [w, h] }, async (a) => {
+    await dealt(a)
+    for (const state of ['normal', 'picked']) {
+      if (state === 'picked') await a.ev(`__cw.G.pick = 'damage'; 1`)
+      const l = await a.ev<Layout & { rects: Box[] }>(
+        LAYOUT.replace(
+          'done({ drawn,',
+          `done({ rects: ${JSON.stringify(CARD_IDS)}.map(pick), drawn,`,
+        ),
+      )
+      const screen = { x: 0, y: 0, w: l.W, h: l.H }
+      for (const [i, p] of l.rects.entries()) {
+        const id = state + ' ' + CARD_IDS[i]
+        a.ck(within(p, screen), id + ' is outside the screen')
+        if (phone) a.ck(p.h >= 44 * l.k && p.w >= 44 * l.k, id + ' is under 44 px')
+        for (const q of l.rects.slice(i + 1)) a.ck(!meets(p, q), id + ' overlaps a button')
+      }
+      for (const r of l.drawn) {
+        a.ck(within(r, screen), state + ': drawn off the screen at ' + r.x + ',' + r.y)
+        for (const p of l.rects)
+          a.ck(!meets(r, p) || within(r, p), state + ': something crosses an edge at ' + r.y)
       }
     }
   })
@@ -622,6 +831,7 @@ function continueGroups() {
   srv = await servePage()
   await Promise.all([
     ...continueGroups(),
+    ...rewardGroups(),
     group('hold', 'screens=1', {}, async (a) => {
       const s0 = await state(a)
       a.ck(s0.kind === 'start', 'no start screen on load')
