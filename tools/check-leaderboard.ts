@@ -1094,13 +1094,17 @@ const nextRun = (a: Api) =>
     }),
   )
 
+  const boss: Case[] = []
   for (const [tag, manual, last, phase, counts] of [
     ['boss wave last life leaked, player commands', true, LAST_LIFE_LEAK, 'defeat', 0],
     ['boss wave last life leaked, AI commands', false, LAST_LIFE_LEAK, 'defeat', 0],
     ['boss wave no lives at the 40 s limit', true, 'G.lives = 0; G.clearT = 40', 'defeat', 0],
     ['boss wave won on one life', true, 'G.lives = 1; G.mons.length = 0', 'clear', 1],
   ] as [string, boolean, string, 'clear' | 'defeat', number][])
-    add(tag, await run('desk=1', 1487, 812, (a) => bossWaveEnd(a, manual, last, { phase, counts })))
+    boss.push([
+      tag,
+      () => run('desk=1', 1487, 812, (a) => bossWaveEnd(a, manual, last, { phase, counts })),
+    ])
 
   // A manual page runs no frames, so the start screen is dropped by hand.
   const noStartScreen = (a: Api) => a.ev("__cw.screen.kind = 'none'; __cw.screen.done = false")
@@ -1110,40 +1114,46 @@ const nextRun = (a: Api) =>
     ['boss wave last life leaked as the cleared screen opens', 'screens=1', true, 3.2],
     ['boss wave last life leaked as the crumble starts', 'screens=0', true, 2.6],
   ] as [string, string, boolean, number][])
-    add(
+    boss.push([
       tag,
-      await run('desk=1&' + hash, 1487, 812, async (a) => {
-        if (hash === 'screens=1') await noStartScreen(a)
-        return lostInClear(a, manual, at)
-      }),
-    )
+      () =>
+        run('desk=1&' + hash, 1487, 812, async (a) => {
+          if (hash === 'screens=1') await noStartScreen(a)
+          return lostInClear(a, manual, at)
+        }),
+    ])
 
-  add(
+  boss.push([
     'boss wave last life leaked after START',
-    await run('desk=1&screens=1', 1487, 812, async (a) => {
-      await noStartScreen(a)
-      return leakAfterStart(a)
-    }),
-  )
+    () =>
+      run('desk=1&screens=1', 1487, 812, async (a) => {
+        await noStartScreen(a)
+        return leakAfterStart(a)
+      }),
+  ])
 
-  add(
+  boss.push([
     'boss wave lives left after a leak in the clear',
-    await run('desk=1', 1487, 812, async (a) => {
-      const got = await leakInClear(a, true, 1, 0)
-      if (got.setup) return ['setup: ' + got.setup]
-      const next = await nextRun(a)
-      return !next.lost && next.phase === 'play' && next.level === 1
-        ? []
-        : [
-            'the run ended in phase ' +
-              next.phase +
-              ', level ' +
-              next.level +
-              (next.lost ? ' after a defeat' : '') +
-              ', wanted play on level 1',
-          ]
-    }),
-  )
+    () =>
+      run('desk=1', 1487, 812, async (a) => {
+        const got = await leakInClear(a, true, 1, 0)
+        if (got.setup) return ['setup: ' + got.setup]
+        const next = await nextRun(a)
+        return !next.lost && next.phase === 'play' && next.level === 1
+          ? []
+          : [
+              'the run ended in phase ' +
+                next.phase +
+                ', level ' +
+                next.level +
+                (next.lost ? ' after a defeat' : '') +
+                ', wanted play on level 1',
+            ]
+      }),
+  ])
+
+  // At most 3 heavy processes run at once.
+  for (const [tag, list] of await inParallel(boss, 3)) add(tag, list)
 
   add(
     'regular wave no lives as the next wave is due',
