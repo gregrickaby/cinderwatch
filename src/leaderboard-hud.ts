@@ -911,7 +911,7 @@ function drawCleared(d: ClearedInfo) {
     ] as Stat[]
   const deck = cardDeck(SCREEN)
   if (deck) {
-    const kit = rewardKit(ah),
+    const kit = setKit(ah),
       info = rewardInfo(d)
     if (land) drawRewardsWide(kit, deck, info)
     else drawColumn((tier) => rewardPlan(kit, deck, info, tier), ah)
@@ -919,31 +919,33 @@ function drawCleared(d: ClearedInfo) {
   else drawColumn((tier) => clearedPlan(tier, d, stats, sbh, psc2), ah)
 }
 
-function rewardKit(ah: number): Kit {
-  const { h, cx, aw, top0, minU, phone, colr, amber, dim, tx, ember, dark } = view
+// One kit for every frame, filled from the view as it is drawn.
+let kit: Kit
+
+function newKit(): Kit {
   return {
-    cx,
-    aw,
-    top0,
-    ah,
-    minU,
-    phone,
-    touch: h.touch,
+    cx: 0,
+    aw: 0,
+    top0: 0,
+    ah: 0,
+    minU: 0,
+    phone: false,
+    touch: false,
     col: {
-      amber,
-      dim,
-      tx,
-      ember,
-      dark,
+      amber: '',
+      dim: '',
+      tx: '',
+      ember: '',
+      dark: '',
       emberDark: EMBER_D,
       yel: YEL,
       gold: GOLD_D,
-      bd: colr.bd!,
-      bdHi: colr.bdHi!,
+      bd: '',
+      bdHi: '',
       btn: BTN_BG,
       hot: BTN_HOT,
     },
-    click: h.click,
+    click: () => view.h.click(),
     T,
     fill,
     icon,
@@ -954,6 +956,27 @@ function rewardKit(ah: number): Kit {
     titleSc,
     titleFlames,
   }
+}
+
+function setKit(ah: number): Kit {
+  kit ??= newKit()
+  const { colr } = view,
+    { col } = kit
+  kit.cx = view.cx
+  kit.aw = view.aw
+  kit.top0 = view.top0
+  kit.ah = ah
+  kit.minU = view.minU
+  kit.phone = view.phone
+  kit.touch = view.h.touch
+  col.amber = view.amber
+  col.dim = view.dim
+  col.tx = view.tx
+  col.ember = view.ember
+  col.dark = view.dark
+  col.bd = colr.bd!
+  col.bdHi = colr.bdHi!
+  return kit
 }
 
 // The cards screen shows the lives lost without the most there were.

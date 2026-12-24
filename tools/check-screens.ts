@@ -33,6 +33,7 @@ interface Api {
   wheel: (x: number, y: number) => Promise<void>
   start: () => Promise<{ x: number; y: number; w: number; h: number }>
   ck: (c: unknown, m: string) => void
+  shot: (name: string) => Promise<void>
 }
 interface Opts {
   phone?: boolean
@@ -43,6 +44,8 @@ interface Opts {
   save?: boolean
   /** Plants the gamepad alone. */
   pad?: boolean
+  /** A phone's device scale, 3 if not given. */
+  scale?: number
 }
 
 const PLANT = `localStorage.setItem('cinderwatch.run', JSON.stringify({ v: 1, level: 2, boardSeed: 321, boardIndex: 2, biomeStart: 1, press: 1.2, run: 2, cleared: 9, used: false }))`
@@ -91,11 +94,9 @@ async function tryGroup(
   const mine: string[] = []
   let reloaded = false
   const [w, h] = opts.size ?? (opts.phone ? [390, 844] : [1440, 900])
+  const scale = opts.phone ? (opts.scale ?? 3) : 1
   const page = await launchChrome({
-    flags: GL.concat([
-      '--window-size=' + w + ',' + h,
-      '--force-device-scale-factor=' + (opts.phone ? '3' : '1'),
-    ]),
+    flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=' + scale]),
   })
   try {
     const send = page.send
@@ -115,7 +116,7 @@ async function tryGroup(
       await send('Emulation.setDeviceMetricsOverride', {
         width: w,
         height: h,
-        deviceScaleFactor: opts.phone ? 3 : 1,
+        deviceScaleFactor: scale,
         mobile: !!opts.phone,
         screenOrientation:
           w > h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
@@ -179,6 +180,15 @@ async function tryGroup(
       },
       ck: (c, m) => {
         if (!c) mine.push(name + ': ' + m)
+      },
+      shot: async (file) => {
+        const png = await send('Page.captureScreenshot', { format: 'png' })
+        const fs = await import('node:fs')
+        fs.mkdirSync(process.env.SHOTS!, { recursive: true })
+        fs.writeFileSync(
+          process.env.SHOTS + '/' + file + '.png',
+          Buffer.from(png.result!.data as string, 'base64'),
+        )
       },
     }
     await body(api)
@@ -685,15 +695,26 @@ function rewardGroups() {
       [360, 640],
       [844, 390],
       [667, 375],
-    ].map(([w, h]) => cardsLayout(w!, h!)),
+      [740, 280],
+      [568, 260],
+      [568, 190],
+      [360, 500],
+      [360, 365],
+      [360, 336],
+      [740, 280, 2.625],
+      [568, 260, 2.625],
+      [360, 500, 2.625],
+    ].map(([w, h, scale]) => cardsLayout(w!, h!, scale)),
   ]
 }
 
 const CARD_IDS = ['reward-0', 'reward-1', 'reward-2', 'start']
 
-function cardsLayout(w: number, h: number) {
-  const phone = w < 900
-  return group(`cards-${w}x${h}`, 'screens=1', { phone, size: [w, h] }, async (a) => {
+// SHOTS=<dir> saves a screenshot of each state.
+function cardsLayout(w: number, h: number, scale?: number) {
+  const phone = w < 900,
+    name = `cards-${w}x${h}` + (scale ? '@' + scale : '')
+  return group(name, 'screens=1', { phone, size: [w, h], scale }, async (a) => {
     await dealt(a)
     for (const state of ['normal', 'picked']) {
       if (state === 'picked') await a.ev(`__cw.G.pick = 'damage'; 1`)
@@ -703,11 +724,14 @@ function cardsLayout(w: number, h: number) {
           `done({ rects: ${JSON.stringify(CARD_IDS)}.map(pick), drawn,`,
         ),
       )
-      const screen = { x: 0, y: 0, w: l.W, h: l.H }
+      if (process.env.SHOTS) await a.shot(name + '-' + state)
+      const screen = { x: 0, y: 0, w: l.W, h: l.H },
+        // 44 CSS px in canvas pixels.
+        touch = Math.floor(44 * (await a.ev<number>('__cw.R.dpr || 1')))
       for (const [i, p] of l.rects.entries()) {
         const id = state + ' ' + CARD_IDS[i]
         a.ck(within(p, screen), id + ' is outside the screen')
-        if (phone) a.ck(p.h >= 44 * l.k && p.w >= 44 * l.k, id + ' is under 44 px')
+        if (phone) a.ck(p.h >= touch && p.w >= touch, id + ' is under 44 px')
         for (const q of l.rects.slice(i + 1)) a.ck(!meets(p, q), id + ' overlaps a button')
       }
       for (const r of l.drawn) {

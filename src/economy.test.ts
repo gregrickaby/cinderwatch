@@ -114,6 +114,13 @@ describe('rewards', () => {
     c.G.rewards = { ...c.G.rewards, range: 2 }
     expect(c.towerRange(def, 1)).toBeCloseTo(def.range[1]! * (1 + AMOUNT.range * 2))
   })
+
+  it('ringRange leaves guard rings at the plain range', () => {
+    const def = c.tower('archer', 0).def
+    c.G.rewards = { ...c.G.rewards, range: 2 }
+    expect(c.ringRange('guard', def, 1)).toBe(def.range[1])
+    expect(c.ringRange('archer', def, 1)).toBe(c.towerRange(def, 1))
+  })
 })
 
 describe('re-export from towers', () => {

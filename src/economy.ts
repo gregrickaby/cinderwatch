@@ -23,6 +23,10 @@ export function buildCost(kind: string) {
 export function towerRange(d: TowerDef, lvl: number) {
   return d.range[lvl]! * runEffects().range
 }
+/** The ring around a tower or pad. The range reward doesn't change how far guards fight. */
+export function ringRange(kind: string, d: TowerDef, lvl: number) {
+  return kind === 'guard' ? d.range[lvl]! : towerRange(d, lvl)
+}
 export function costMul() {
   return 1 + COST_K * Math.max(0, G.level - 3)
 }

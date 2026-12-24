@@ -231,6 +231,19 @@ export function countdownBlocks(s: Screen): number {
   return Math.min(COUNTDOWN, countdownLeft(s))
 }
 
+/** What the AI's countdown says: the seconds to its pick, then to the start. */
+export function countdownLine(left: number, picked: boolean): string {
+  return picked ? 'STARTS IN ' + left : 'AI PICKS IN ' + Math.max(0, left - 1)
+}
+
+/** The keys that work on the cards, once something is focused. */
+export function keyHint(deck: Deck): string {
+  if (deck.focus === null) return ''
+  return deck.run.pick && deck.focus === deck.run.offer.length
+    ? 'ENTER START   ←→ CHANGE PICK'
+    : '←→ MOVE   ENTER PICK'
+}
+
 export interface Totals {
   slain: number
   livesLost: number

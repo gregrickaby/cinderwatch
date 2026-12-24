@@ -23,6 +23,8 @@ import {
   clock,
   countdownBlocks,
   countdownLeft,
+  countdownLine,
+  keyHint,
   newScreen,
   newTotals,
   pressStart,
@@ -460,5 +462,47 @@ describe('cardText', () => {
     expect(cardText('range', 0, false).stack).toBe('NEW')
     expect(cardText('range', 2, false).stack).toBe('OWNED ×2 → ×3')
     expect(cardText('range', 2, true).stack).toBe('NOW ×3')
+  })
+})
+
+describe('countdownLine', () => {
+  it('counts to the AI pick, then to the start', () => {
+    const s = cleared()
+    const run = {
+      offer: ['damage', 'range', 'speed'] as RewardKey[],
+      pick: null,
+      rewards: newRewards(),
+    }
+    offerCards(
+      s,
+      run,
+      () => 'damage',
+      () => {},
+    )
+    const line = () => countdownLine(countdownLeft(s), !!(run.pick as RewardKey | null))
+    expect(line()).toBe('AI PICKS IN ' + (COUNTDOWN - 1))
+    tickScreen(s, COUNTDOWN - 1.5, true)
+    expect(line()).toBe('AI PICKS IN 1')
+    tickScreen(s, 0.5, true)
+    expect(line()).toBe('STARTS IN 1')
+  })
+})
+
+describe('keyHint', () => {
+  const deck = (focus: number | null, pick: RewardKey | null) => ({
+    run: { offer: ['damage', 'range', 'speed'] as RewardKey[], pick, rewards: newRewards() },
+    auto: () => null,
+    command: () => {},
+    focus,
+    hovered: null,
+    byAi: false,
+  })
+  it('says nothing without a focus', () => {
+    expect(keyHint(deck(null, 'damage'))).toBe('')
+  })
+  it('offers ENTER START only with a pick and START focused', () => {
+    expect(keyHint(deck(3, 'damage'))).toContain('ENTER START')
+    expect(keyHint(deck(1, 'damage'))).toContain('ENTER PICK')
+    expect(keyHint(deck(3, null))).toContain('ENTER PICK')
   })
 })

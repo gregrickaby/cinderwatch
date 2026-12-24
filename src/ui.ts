@@ -3,7 +3,7 @@ import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './util'
 import { R, resizeRenderer } from './post'
 import { fxTimed } from './fx'
 import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './towers'
-import { buildCost, runEffects, towerRange } from './economy'
+import { buildCost, ringRange, runEffects, towerRange } from './economy'
 import { MON } from './monsters'
 import {
   buildTower,
@@ -1055,8 +1055,12 @@ export function update(dt: number) {
         state.menu.tower === tgt.tower &&
         state.menu.pview !== undefined &&
         state.menu.pview !== null
-          ? towerRange(PATH_DEF[TOWER_PATHS[tgt.tower.kind]![state.menu.pview]!.key]!, 3)
-          : tgt.tower.range
+          ? ringRange(
+              tgt.tower.kind,
+              PATH_DEF[TOWER_PATHS[tgt.tower.kind]![state.menu.pview]!.key]!,
+              3,
+            )
+          : ringRange(tgt.tower.kind, tgt.tower.def, tgt.tower.lvl)
     else {
       const kind =
         (state.menu && (state.menu.sel || (state.hotBtn && state.hotBtn.kind))) ||
@@ -1066,7 +1070,7 @@ export function update(dt: number) {
           state.gp.active &&
           state.btns[state.menu.focus]!.kind) ||
         'archer'
-      range = towerRange(TOWER[kind]!, 0)
+      range = ringRange(kind, TOWER[kind]!, 0)
     }
     setRing(state.rangeMesh!, pad!.x, pad!.z, range, 0.07)
     state.rangeMesh!.material.opacity = 0.34

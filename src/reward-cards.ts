@@ -4,7 +4,9 @@ import {
   SCREEN,
   cardState,
   cardText,
+  countdownLine,
   hoverCard,
+  keyHint,
   pickCard,
   pressStart,
   type CardState,
@@ -137,8 +139,8 @@ function nextLine(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
 }
 
 /** The AI's countdown, 30 tall. */
-function countdown(k: Kit, d: RewardInfo, mid: number, y: number) {
-  const str = 'AI PICKS IN ' + d.left,
+function countdown(k: Kit, d: RewardInfo, picked: boolean, mid: number, y: number) {
+  const str = countdownLine(d.left, picked),
     x = Math.round(mid - (mw(str, 2) + 26) / 2)
   k.icon('helm', x, y - 1, 2)
   k.T(str, x + 26, y, 2, k.col.amber)
@@ -159,7 +161,7 @@ function prompt(
   sc: number,
   room: number,
 ) {
-  if (d.ai) return countdown(k, d, mid, y)
+  if (d.ai) return countdown(k, d, picked, mid, y)
   const cy = y + Math.round((30 - 7 * sc) / 2)
   if (picked)
     beacon(k, 'LIGHT THE NEXT BEACON', mid, cy, fit('LIGHT THE NEXT BEACON', sc, room - 60))
@@ -316,6 +318,70 @@ function landCard(k: Kit, deck: Deck, i: number, r: Rect) {
   k.T(c.stack, r.x + 14, r.y + (short ? 116 : 130), fit(c.stack, 2, r.w - 18), c.ink.n)
 }
 
+/** A reward's icon with no tile, centered up and down on `mid`. Gives its width. */
+function bareIcon(k: Kit, name: string, x: number, mid: number, sc: number) {
+  const [w, h] = PX.iconSize(name) as [number, number]
+  k.icon(name, x, Math.round(mid - (h * sc) / 2), sc)
+  return w * sc
+}
+
+/** A sideways card with no icon tile, 100 tall or more. */
+function shortLandCard(k: Kit, deck: Deck, i: number, r: Rect) {
+  const c = card(k, deck, i, r, 1),
+    mid = r.x + r.w / 2,
+    iw = PX.iconSize(c.key)[0]! * 2,
+    as = fit(c.amount, r.h >= 116 ? 4 : 3, r.w - iw - 18),
+    // Spare height goes evenly above, between and below the three rows.
+    gap = Math.floor((r.h - 7 * as - 62) / 4),
+    ay = r.y + gap,
+    ny = ay + 7 * as + 8 + gap,
+    x = Math.round(mid - (iw + 8 + mw(c.amount, as)) / 2),
+    owned = c.state === 'pick' ? 'PICKED · ' + c.stack : c.stack,
+    line = mw(owned, 2) <= r.w - 12 ? owned : c.stack
+  bareIcon(k, c.key, x, ay + 3.5 * as, 2)
+  k.T(c.amount, x + iw + 8, ay, as, c.ink.a)
+  c.name.forEach((n, j) => centered(k, n, mid, ny + j * 16, fit(n, 2, r.w - 12), c.ink.n))
+  centered(k, line, mid, ny + 36 + gap, fit(line, 2, r.w - 12), c.ink.n)
+}
+
+/** The sideways screen with too little height: the totals go first, then the headline. */
+function drawRewardsShort(k: Kit, deck: Deck, d: RewardInfo) {
+  const w = Math.min(718, k.aw - 24),
+    gl = Math.round(k.cx - w / 2),
+    mid = gl + w / 2,
+    bh = Math.max(44, k.minU),
+    row = Math.max(46, bh),
+    // The title, the cards at their least, the bottom row and the gaps.
+    least = 14 + 10 + 100 + 10 + row,
+    spare = k.ah - least - 10,
+    hint = spare >= 24,
+    totals = spare >= 50,
+    extra = (hint ? 24 : 0) + (totals ? 26 : 0),
+    cardH = 100 + Math.max(0, Math.min(30, spare - extra)),
+    total = least + extra + cardH - 100,
+    y = Math.round(k.top0 + Math.max(4, (k.ah - total) * 0.45)),
+    head = 'BATTLEFIELD CLEARED',
+    headW = mw(head, 2) + 52,
+    bw = Math.min(200, Math.round(w * 0.27)),
+    gap = 12,
+    cw = Math.floor((w - 2 * gap) / 3),
+    left = gl + (w - bw - 18) / 2,
+    top = y + 24 + extra,
+    by = top + cardH + 10
+  title(k, head, gl + headW / 2, y, 2)
+  k.titleFlames(head, y, 2, 14, false, 10, gl + headW / 2)
+  k.T(d.name, gl + w, y, fit(d.name, 2, w - headW - 8), k.col.amber, { align: 'r' })
+  if (totals) strip(k, d, mid, y + 24, w)
+  if (hint) beacon(k, 'CHOOSE YOUR REWARD', mid, top - 22, 2)
+  deck.run.offer.forEach((_, i) =>
+    shortLandCard(k, deck, i, { x: gl + i * (cw + gap), y: top, w: cw, h: cardH }),
+  )
+  nextLine(k, d, left, by, w - bw - 18)
+  prompt(k, d, !!deck.run.pick, left, by + 16, 2, w - bw - 18)
+  const sy = by + Math.round((row - bh) / 2)
+  startButton(k, deck, { x: gl + w - bw - 6, y: sy, w: bw, h: bh }, 3)
+}
+
 /** The cards screen on a short, wide window: START sits right of the prompt. */
 export function drawRewardsWide(k: Kit, deck: Deck, d: RewardInfo) {
   const w = Math.min(718, k.aw - 24),
@@ -323,13 +389,15 @@ export function drawRewardsWide(k: Kit, deck: Deck, d: RewardInfo) {
     mid = gl + w / 2,
     short = k.ah < 340,
     cardH = short ? 136 : 156,
-    total = cardH + 174,
+    bh = Math.max(48, k.minU)
+  // START would end below the screen.
+  if (k.ah < cardH + 124 + bh) return drawRewardsShort(k, deck, d)
+  const total = cardH + 174,
     y = Math.round(k.top0 + Math.max(4, (k.ah - total) * 0.45)),
     head = 'BATTLEFIELD CLEARED',
     headW = mw(head, 3) + 52,
     nameSc = fit(d.name, 2, w - headW - 16),
     bw = Math.min(200, Math.round(w * 0.27)),
-    bh = Math.max(48, k.minU),
     gap = 12,
     cw = Math.floor((w - 2 * gap) / 3),
     left = gl + (w - bw - 18) / 2,
@@ -355,12 +423,7 @@ function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
     cw = Math.min(280, Math.floor((aw - 32 - 48) / 3)),
     x0 = Math.round(cx - (3 * cw + 48) / 2),
     bh = Math.max(44, k.minU),
-    keys =
-      deck.focus === null
-        ? ''
-        : deck.run.pick
-          ? 'ENTER START   ←→ CHANGE PICK'
-          : '←→ MOVE   ENTER PICK',
+    keys = keyHint(deck),
     parts: RewardColumn['parts'] = [
       [
         7 * tsc,
@@ -426,7 +489,68 @@ function portPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
   return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
 }
 
+/** An upright card with no icon tile, 52 tall or more. */
+function shortPortCard(k: Kit, deck: Deck, i: number, r: Rect) {
+  const c = card(k, deck, i, r, 1),
+    name = c.name.join(' '),
+    x = r.x + 46,
+    y = r.y + Math.round((r.h - 43) / 2),
+    room = r.w - 46 - mw(c.amount, 3) - 18,
+    owned = c.state === 'pick' ? 'PICKED · ' + c.stack : c.stack,
+    line = mw(owned, 2) <= room ? owned : c.stack
+  bareIcon(k, c.key, r.x + 12, r.y + r.h / 2, 2)
+  k.T(name, x, y, fit(name, 2, r.w - 54), c.ink.n)
+  k.T(c.amount, r.x + r.w - 10, y + 19, 3, c.ink.a, { align: 'r' })
+  k.T(line, x, y + 27, fit(line, 2, room), c.ink.n)
+}
+
+/** The upright column with too little height: the totals go first, then the headline. */
+function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): RewardColumn {
+  const { cx, aw } = k,
+    head = 'BATTLEFIELD CLEARED',
+    tsc = k.titleSc([head], 2, false, 8, aw - 24),
+    w = Math.round(aw - 32),
+    x = Math.round(cx - w / 2),
+    bh = Math.max(44, k.minU),
+    // Everything but the optional parts, with cards at their least, and a margin.
+    spare = k.ah - (7 * tsc + 8 + 26 + 176 + 20 + 36 + bh) - 12,
+    hint = spare >= 24,
+    totals = spare >= 80,
+    extra = (hint ? 24 : 0) + (totals ? 56 : 0),
+    ch = 52 + Math.max(0, Math.min(24, Math.floor((spare - extra) / 3))),
+    parts: RewardColumn['parts'] = [
+      [
+        7 * tsc,
+        8,
+        (y) => {
+          title(k, head, cx, y, tsc)
+          k.titleFlames(head, y, tsc, 7 * tsc, false, 8, cx)
+        },
+      ],
+      [14, 12, (y) => centered(k, d.name, cx, y, fit(d.name, 2, w), k.col.amber)],
+    ]
+  if (totals) parts.push([46, 10, (y) => grid(k, d, x, y, w)])
+  if (hint) parts.push([14, 10, (y) => beacon(k, 'CHOOSE YOUR REWARD', cx, y, 2)])
+  parts.push(
+    [
+      3 * ch + 12,
+      8,
+      (y) =>
+        deck.run.offer.forEach((_, i) =>
+          shortPortCard(k, deck, i, { x, y: y + i * (ch + 6), w, h: ch }),
+        ),
+    ],
+    [14, 6, (y) => nextLine(k, d, cx, y, w)],
+    [30, 6, (y) => prompt(k, d, !!deck.run.pick, cx, y, 2, w)],
+    [bh, 0, (y) => startButton(k, deck, { x, y, w, h: bh }, 3)],
+  )
+  return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
+}
+
 /** The cards screen as one column, tighter from tier to tier. */
 export function rewardPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn {
-  return k.phone ? portPlan(k, deck, d, tier) : deskPlan(k, deck, d, tier)
+  if (!k.phone) return deskPlan(k, deck, d, tier)
+  const plan = portPlan(k, deck, d, tier)
+  // The last tier would end below the screen.
+  return tier === 2 && plan.total + 6 > k.ah ? shortPortPlan(k, deck, d) : plan
 }

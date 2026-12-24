@@ -79,7 +79,7 @@ export function effects(r: Rewards): Effects {
   }
 }
 
-/** The multiplier on monster health. */
+/** The health multiplier for each wave's monsters and boss. The opening monsters and boss wave reinforcements don't get it. */
 export function foeHealth(r: Rewards): number {
   return 1 + FOE_HEALTH * REWARD_KEYS.reduce((sum, k) => sum + r[k], 0)
 }

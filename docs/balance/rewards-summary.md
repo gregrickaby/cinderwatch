@@ -31,4 +31,4 @@ These seeds were not used for tuning.
 
 AMOUNT: towerCost: 0.1, upgradeCost: 0.08, damage: 0.06, range: 0.15, speed: 0.06, startGold: 80, startLives: 6, bounty: 0.12.
 
-K is 0.1: monster health is multiplied by 1 + K for each reward owned.
+K is 0.1: the health of each wave's monsters and boss is multiplied by 1 + K for each reward owned. The opening monsters and the reinforcements in the boss wave don't get it.
