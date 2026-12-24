@@ -1352,7 +1352,7 @@ function entryPlan(t: number): Plan {
     put(63, 27, (yy) => T('OVER', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
   } else {
     const sc = tiny ? 4 : phone ? 6 : t ? 8 : 14
-    put(7 * sc, tiny && two ? 3 : G(phone ? 20 : 30), (yy) => gameOver(yy, sc))
+    put(7 * sc, tiny && two ? 5 : G(phone ? 20 : 30), (yy) => gameOver(yy, sc))
   }
   if (t < 4) {
     put(14, G(8), (yy) => resLine(yy, result, 2, dim))
@@ -1362,7 +1362,7 @@ function entryPlan(t: number): Plan {
   }
   const head = formHead(),
     headCol = sharing ? tx : colr.ok!
-  put(phone ? 14 : 21, tiny ? 8 : t > 2 ? 14 : G(phone ? 14 : 17), (yy) =>
+  put(phone ? 14 : 21, tiny ? (two ? 6 : 8) : t > 2 ? 14 : G(phone ? 14 : 17), (yy) =>
     phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
   )
   if (!phone && !sharing)

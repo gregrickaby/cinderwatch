@@ -442,6 +442,11 @@ async function busyCase(a: Api, size: string) {
     if (r && hit(m, r)) f.push('the message runs into lb-letter' + i)
   }
   if ((await buttons()) !== before) f.push('a button moved when the message appeared')
+  // The green heading starts below GAME OVER's shadow.
+  const shadow = await colorBox(a.ev, [122, 42, 20]),
+    head = await colorBox(a.ev, [159, 208, 138])
+  if (!shadow || !head) f.push('GAME OVER or the heading was not drawn')
+  else if (head.y < shadow.y + shadow.h) f.push('the heading runs into the GAME OVER shadow')
   return f.concat(await buttonsClear(a))
 }
 
