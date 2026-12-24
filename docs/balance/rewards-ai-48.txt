@@ -103,14 +103,14 @@ seed 3: defeat at wave 32 (30.9 game minutes)
   w29 lost 0 lives 20 press 1.87 gold 34 [a1 a2 b1 g1 g1 s2]
   w30 lost 0 lives 20 press 2.19 gold 48 [a1 a1 a2 b1 g2 g2 s2]
   w31 lost 1 lives 19 press 2.19 gold 54 [a1 a2 a2 a2 b1 b1 g2 g2 s1 s2]
-seed 4: defeat at wave 53 (61.4 game minutes)
+seed 4: defeat at wave 53 (60.5 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 49, pre-boss gold 135, rewards none
   L1: waves 1-6 lost 2, boss wave lost 5, boss got through, mid gold 38, pre-boss gold 159, rewards upgradeCost 1
-  L2: waves 1-6 lost 2, boss wave lost 0, mid gold 51, pre-boss gold 207, rewards upgradeCost 1 range 1
-  L3: waves 1-6 lost 6, boss wave lost 0, mid gold 97, pre-boss gold 238, rewards upgradeCost 1 damage 1 range 1
-  L4: waves 1-6 lost 2, boss wave lost 0, mid gold 94, pre-boss gold 306, rewards upgradeCost 2 damage 1 range 1
-  L5: waves 1-6 lost 6, boss wave lost 0, mid gold 145, pre-boss gold 452, rewards upgradeCost 2 damage 1 range 1 speed 1
-  L6: waves 1-6 lost 7, boss wave lost 0, mid gold 90, pre-boss gold 497, rewards upgradeCost 2 damage 1 range 1 speed 1 bounty 1
+  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 72, pre-boss gold 283, rewards upgradeCost 1 range 1
+  L3: waves 1-6 lost 1, boss wave lost 0, mid gold 26, pre-boss gold 225, rewards upgradeCost 1 damage 1 range 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 60, pre-boss gold 311, rewards upgradeCost 2 damage 1 range 1
+  L5: waves 1-6 lost 2, boss wave lost 0, mid gold 82, pre-boss gold 260, rewards upgradeCost 2 damage 1 range 1 speed 1
+  L6: waves 1-6 lost 17, boss wave lost 0, mid gold 116, pre-boss gold 551, rewards upgradeCost 2 damage 1 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 59 [a1 a1 b1 g2]
   w3 lost 0 lives 20 press 1.6 gold 20 [a2 a2 b1 g2]
@@ -125,52 +125,52 @@ seed 4: defeat at wave 53 (61.4 game minutes)
   w12 lost 0 lives 18 press 2.2 gold 27 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
   w13 lost 0 lives 18 press 2.2 gold 91 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s2]
   w14 lost 5 lives 13 press 2.2 gold 45 []
-  w15 lost 0 lives 20 press 1.87 gold 27 [a1 a2 b1 g1 s1]
-  w16 lost 0 lives 20 press 2.19 gold 31 [a2 a2 b1 g2 s2]
-  w17 lost 2 lives 18 press 2.19 gold 9 [a2 a2 a2 b1 b1 g2 g2 s1 s2]
-  w18 lost 0 lives 18 press 2.2 gold 119 [a2 a2 a2 a3 b2 b2 g2 g2 s2 s2]
-  w19 lost 0 lives 18 press 2.2 gold 61 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s3]
-  w20 lost 0 lives 18 press 2.2 gold 207 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 18 press 2.2 gold 147 []
-  w22 lost 0 lives 20 press 1.87 gold 34 [a1 a2 b1 g1 g2 s1]
-  w23 lost 0 lives 20 press 2.19 gold 54 [a2 a2 a2 b1 g2 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 94 [a2 a2 a2 b1 b2 g2 g2 s2]
-  w25 lost 6 lives 14 press 1.98 gold 119 [a2 a3 a3 a3 b2 b2 g1 g2 g2 s2 s2]
-  w26 lost 0 lives 14 press 2.2 gold 184 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 14 press 2.2 gold 40 [a4c a4c a4c a4v b3 b3 g3 g4k g4k s3 s3]
-  w28 lost 0 lives 14 press 2.2 gold 206 []
-  w29 lost 0 lives 20 press 1.87 gold 69 [a2 a2 b1 b1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 51 [a1 a1 a2 a2 b1 b1 g1 g1 s2]
-  w31 lost 2 lives 18 press 2.2 gold 50 [a2 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
-  w32 lost 0 lives 18 press 2.2 gold 155 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w33 lost 0 lives 18 press 2.2 gold 145 [a3 a3 a3 a4v b3 b3 g3 g3 g4a s3 s3]
-  w34 lost 0 lives 18 press 2.2 gold 90 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s4t]
-  w35 lost 0 lives 18 press 2.2 gold 379 []
-  w36 lost 0 lives 20 press 1.87 gold 108 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 18 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
-  w38 lost 4 lives 16 press 1.97 gold 120 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w39 lost 2 lives 14 press 1.97 gold 181 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
-  w40 lost 0 lives 14 press 2.25 gold 294 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 14 press 2.25 gold 203 [a3 a3 a4c a4v b3 b3 b3 g4a g4k s4p s4t]
-  w42 lost 0 lives 14 press 2.25 gold 738 []
-  w43 lost 0 lives 20 press 1.9 gold 91 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 1 lives 19 press 1.9 gold 85 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
-  w45 lost 0 lives 19 press 2.22 gold 63 [a2 a2 a2 a2 b2 b2 b2 g2 g2 s2 s2]
-  w46 lost 6 lives 13 press 2 gold 27 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
-  w47 lost 0 lives 13 press 2.3 gold 185 [a3 a3 a3 a4v b3 b3 b3 g3 g4a s3 s3]
-  w48 lost 0 lives 13 press 2.3 gold 208 [a4c a4c a4v a4v b3 b3 b4c g4a g4k s4p s4t]
-  w49 lost 0 lives 13 press 2.3 gold 314 []
-  w50 lost 0 lives 20 press 1.93 gold 42 [a1 a1 a1 b1 b2 g1 g1 s1 s1]
-  w51 lost 0 lives 20 press 2.26 gold 5 [a1 a1 a2 a2 b1 b2 g1 g2 s1 s1]
-  w52 lost 14 lives 6 press 1.63 gold 125 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s1 s2]
-seed 5: defeat at wave 52 (60.8 game minutes)
+  w15 lost 0 lives 20 press 1.87 gold 67 [a1 a2 b1 g1 s1]
+  w16 lost 0 lives 20 press 2.19 gold 28 [a2 a2 b2 g1 g2 s1]
+  w17 lost 0 lives 20 press 2.2 gold 73 [a2 a2 a2 b1 b2 g2 g2 s2]
+  w18 lost 0 lives 20 press 2.2 gold 40 [a2 a2 a2 a3 b1 b2 g2 g2 g2 s2 s2]
+  w19 lost 0 lives 20 press 2.2 gold 151 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s3]
+  w20 lost 0 lives 20 press 2.2 gold 86 [a3 a3 a3 a4v b3 b3 g3 g3 g4k s3 s3]
+  w21 lost 0 lives 20 press 2.2 gold 194 []
+  w22 lost 0 lives 20 press 1.87 gold 98 [a2 a2 b1 g1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 25 [a1 a2 a2 b1 g1 g2 s2]
+  w24 lost 1 lives 19 press 2.19 gold 0 [a1 a2 a2 a2 b1 b2 g2 g2 s2 s2]
+  w25 lost 0 lives 19 press 2.2 gold 4 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
+  w26 lost 0 lives 19 press 2.2 gold 4 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 19 press 2.2 gold 72 [a3 a4c a4c a4v b3 b3 g4a g4a g4k s3 s3]
+  w28 lost 0 lives 19 press 2.2 gold 193 []
+  w29 lost 0 lives 20 press 1.87 gold 8 [a1 a2 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 25 [a1 a2 a2 b2 b2 g1 g2 s2]
+  w31 lost 0 lives 20 press 2.2 gold 102 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 59 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 102 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 60 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s4t]
+  w35 lost 0 lives 20 press 2.2 gold 117 []
+  w36 lost 0 lives 20 press 1.87 gold 11 [a1 a2 a2 b1 b1 g1 g1 s1]
+  w37 lost 2 lives 18 press 2.19 gold 98 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 18 press 2.25 gold 58 [a2 a2 a2 a2 b2 b2 b2 g2 g2 s2 s2]
+  w39 lost 0 lives 18 press 2.25 gold 66 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
+  w40 lost 0 lives 18 press 2.25 gold 175 [a3 a3 a3 a4v b3 b3 b3 g3 g4a s3 s3]
+  w41 lost 0 lives 18 press 2.25 gold 260 [a4c a4c a4v a4v b3 b3 b4c g4a g4k s3 s4t]
+  w42 lost 0 lives 18 press 2.25 gold 251 []
+  w43 lost 0 lives 20 press 1.9 gold 48 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 7 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 11 lives 9 press 1.78 gold 185 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w46 lost 6 lives 3 press 1.44 gold 194 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s3]
+  w47 lost 0 lives 3 press 1.52 gold 147 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w48 lost 0 lives 3 press 1.6 gold 215 [a4c a4c a4c a4v b3 b3 b3 g3 g3 s3 s4p]
+  w49 lost 0 lives 3 press 1.68 gold 362 []
+  w50 lost 0 lives 20 press 1.57 gold 63 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 1.84 gold 84 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w52 lost 6 lives 14 press 1.65 gold 137 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+seed 5: defeat at wave 53 (61.4 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 37, pre-boss gold 157, rewards none
   L1: waves 1-6 lost 1, boss wave lost 0, mid gold 50, pre-boss gold 108, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 67, pre-boss gold 310, rewards speed 2
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 67, pre-boss gold 244, rewards speed 2 bounty 1
   L4: waves 1-6 lost 11, boss wave lost 0, mid gold 84, pre-boss gold 338, rewards upgradeCost 1 speed 2 bounty 1
-  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 92, pre-boss gold 480, rewards upgradeCost 1 range 1 speed 2 bounty 1
-  L6: waves 1-6 lost 10, boss wave lost 0, mid gold 77, pre-boss gold 447, rewards upgradeCost 1 range 1 speed 3 bounty 1
+  L5: waves 1-6 lost 0, boss wave lost 0, mid gold 99, pre-boss gold 432, rewards upgradeCost 1 range 1 speed 2 bounty 1
+  L6: waves 1-6 lost 17, boss wave lost 0, mid gold 140, pre-boss gold 386, rewards upgradeCost 1 range 1 speed 3 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 49 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 33 [a1 a2 b1 g2 s1]
@@ -206,30 +206,30 @@ seed 5: defeat at wave 52 (60.8 game minutes)
   w33 lost 0 lives 9 press 2.2 gold 82 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
   w34 lost 0 lives 9 press 2.2 gold 125 [a3 a4c a4v a4v b3 b3 b3 g4a g4k s3 s4t]
   w35 lost 0 lives 9 press 2.2 gold 161 []
-  w36 lost 0 lives 20 press 1.87 gold 44 [a1 a1 a1 b1 b1 g1 g2 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 56 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 7 lives 13 press 1.75 gold 89 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
-  w39 lost 0 lives 13 press 2.05 gold 174 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
-  w40 lost 0 lives 13 press 2.25 gold 95 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 13 press 2.25 gold 128 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s4p]
-  w42 lost 0 lives 13 press 2.25 gold 3 []
-  w43 lost 0 lives 20 press 1.9 gold 48 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 4 lives 16 press 1.71 gold 97 [a1 a1 a2 a2 b1 b1 b1 g1 g2 s1 s1]
-  w45 lost 2 lives 14 press 1.71 gold 55 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
-  w46 lost 4 lives 10 press 1.71 gold 53 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w47 lost 0 lives 10 press 2 gold 134 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
-  w48 lost 0 lives 10 press 2.3 gold 447 [a3 a3 a3 a4v b3 b3 b3 g4a g4k s3 s3]
-  w49 lost 0 lives 10 press 2.3 gold 393 []
-  w50 lost 0 lives 20 press 1.93 gold 58 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w51 lost 2 lives 18 press 2.26 gold 71 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-seed 6: defeat at wave 52 (59.1 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 42 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 115 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s2]
+  w38 lost 0 lives 20 press 2.25 gold 93 [a2 a2 a2 a3 b2 b2 b2 g2 g2 s2 s2]
+  w39 lost 0 lives 20 press 2.25 gold 151 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
+  w40 lost 0 lives 20 press 2.25 gold 96 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w41 lost 0 lives 20 press 2.25 gold 14 [a4c a4c a4v a4v b3 b4c b4r g4a g4k s3 s4t]
+  w42 lost 0 lives 20 press 2.25 gold 312 []
+  w43 lost 0 lives 20 press 1.9 gold 41 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 48 [a1 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+  w45 lost 6 lives 14 press 2 gold 29 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w46 lost 11 lives 3 press 1.44 gold 236 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 0 lives 3 press 1.52 gold 348 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w48 lost 0 lives 3 press 1.6 gold 386 [a3 a3 a4v a4v b3 b3 b3 g3 g3 s3 s4t]
+  w49 lost 0 lives 3 press 1.68 gold 349 []
+  w50 lost 0 lives 20 press 1.57 gold 36 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 1.84 gold 115 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w52 lost 4 lives 16 press 1.65 gold 125 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+seed 6: defeat at wave 46 (49.2 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 25, pre-boss gold 134, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 49, pre-boss gold 211, rewards upgradeCost 1
   L2: waves 1-6 lost 1, boss wave lost 0, mid gold 61, pre-boss gold 175, rewards upgradeCost 1 bounty 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 101, pre-boss gold 241, rewards upgradeCost 1 range 1 bounty 1
-  L4: waves 1-6 lost 15, boss wave lost 0, mid gold 69, pre-boss gold 370, rewards upgradeCost 2 range 1 bounty 1
-  L5: waves 1-6 lost 0, boss wave lost 0, mid gold 96, pre-boss gold 418, rewards upgradeCost 2 damage 1 range 1 bounty 1
-  L6: waves 1-6 lost 7, boss wave lost 0, mid gold 75, pre-boss gold 466, rewards upgradeCost 2 damage 2 range 1 bounty 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 102, pre-boss gold 260, rewards upgradeCost 1 range 1 bounty 1
+  L4: waves 1-6 lost 4, boss wave lost 0, mid gold 65, pre-boss gold 377, rewards upgradeCost 2 range 1 bounty 1
+  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 68, pre-boss gold 451, rewards upgradeCost 2 damage 1 range 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 5 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 26 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 51 [a2 a2 b1 g2]
@@ -252,35 +252,29 @@ seed 6: defeat at wave 52 (59.1 game minutes)
   w20 lost 0 lives 19 press 2.2 gold 175 [a3 a3 a4c a4v b3 b3 g3 g3 g3 s3 s3]
   w21 lost 0 lives 19 press 2.2 gold 12 []
   w22 lost 0 lives 20 press 1.87 gold 62 [a1 a2 b1 g1 g2 s1]
-  w23 lost 0 lives 20 press 2.19 gold 2 [a2 a2 a2 b2 g1 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 134 [a1 a3 a3 a3 b2 b2 g2 g2 s2 s2]
-  w25 lost 0 lives 20 press 2.2 gold 91 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
-  w26 lost 0 lives 20 press 2.2 gold 215 [a3 a3 a3 a4v b3 b3 b3 g4a g4k s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 76 [a4c a4c a4v a4v b3 b4c b4r g4a g4k s4p s4t]
-  w28 lost 0 lives 20 press 2.2 gold 532 []
-  w29 lost 0 lives 20 press 1.87 gold 6 [a1 a1 a2 b1 g1 g2 s1]
-  w30 lost 0 lives 20 press 2.19 gold 73 [a1 a2 a2 b1 b1 g2 g2 s1]
-  w31 lost 15 lives 5 press 1.75 gold 9 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w32 lost 0 lives 5 press 1.85 gold 39 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
-  w33 lost 0 lives 5 press 1.94 gold 220 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 5 press 2.05 gold 117 [a3 a4c a4c a4v b3 b3 b3 g3 g4a s4p s4t]
-  w35 lost 0 lives 5 press 2.15 gold 68 []
-  w36 lost 0 lives 20 press 1.85 gold 78 [a1 a2 a2 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.16 gold 115 [a1 a2 a2 a2 b1 b1 g2 g2 s1]
-  w38 lost 0 lives 20 press 2.25 gold 46 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
-  w39 lost 0 lives 20 press 2.25 gold 59 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
-  w40 lost 0 lives 20 press 2.25 gold 182 [a3 a4c a4c a4v b3 b3 b3 g3 g4a s3 s3]
-  w41 lost 0 lives 20 press 2.25 gold 135 [a4c a4c a4v a4v b4c b4c b4r g4a g4k s4p s4t]
-  w42 lost 0 lives 20 press 2.25 gold 1258 []
-  w43 lost 0 lives 20 press 1.9 gold 42 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 1 lives 19 press 1.9 gold 26 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 0 lives 19 press 2.22 gold 125 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w46 lost 6 lives 13 press 2 gold 20 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
-  w47 lost 0 lives 13 press 2.3 gold 164 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s4p]
-  w48 lost 0 lives 13 press 2.3 gold 27 [a4c a4c a4v a4v b3 b3 b4c g4k g4k s4p s4p]
-  w49 lost 0 lives 13 press 2.3 gold 394 []
-  w50 lost 0 lives 20 press 1.93 gold 61 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w51 lost 0 lives 20 press 2.26 gold 6 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 102 [a1 a2 a2 b1 g2 g2 s2]
+  w24 lost 0 lives 20 press 2.2 gold 80 [a2 a3 a3 a3 b2 b2 g2 g2 s2 s2]
+  w25 lost 0 lives 20 press 2.2 gold 114 [a3 a3 a3 a3 b2 b2 g3 g3 s2 s3 s3]
+  w26 lost 0 lives 20 press 2.2 gold 152 [a3 a3 a3 a4v b3 b3 g4a g4k s3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 10 [a4c a4c a4v a4v b4c b4r g4a g4k s3 s4p s4t]
+  w28 lost 0 lives 20 press 2.2 gold 545 []
+  w29 lost 0 lives 20 press 1.87 gold 26 [a1 a1 a1 b1 b1 g1 s2]
+  w30 lost 2 lives 18 press 1.87 gold 46 [a1 a2 a2 a2 b1 b1 g1 g1 s2]
+  w31 lost 2 lives 16 press 1.87 gold 62 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w32 lost 0 lives 16 press 2.19 gold 79 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w33 lost 0 lives 16 press 2.2 gold 110 [a3 a3 a4v a4v b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 16 press 2.2 gold 118 [a4c a4c a4v a4v b3 b4c b4r g4a g4k s3 s4t]
+  w35 lost 0 lives 16 press 2.2 gold 529 []
+  w36 lost 0 lives 20 press 1.87 gold 39 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 43 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
+  w38 lost 0 lives 20 press 2.25 gold 15 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w39 lost 5 lives 15 press 2.02 gold 157 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 2 lives 13 press 2.02 gold 86 [a3 a3 a4c a4v b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 13 press 2.25 gold 192 [a4c a4c a4c a4v b3 b3 b3 g4k g4k s4p s4p]
+  w42 lost 0 lives 13 press 2.25 gold 427 []
+  w43 lost 0 lives 20 press 1.9 gold 18 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 2 lives 18 press 2.22 gold 138 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 6 lives 12 press 1.78 gold 206 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
 seed 7: defeat at wave 31 (31.2 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 55, pre-boss gold 145, rewards none
   L1: waves 1-6 lost 1, boss wave lost 0, mid gold 19, pre-boss gold 189, rewards speed 1
@@ -316,14 +310,15 @@ seed 7: defeat at wave 31 (31.2 game minutes)
   w28 lost 0 lives 20 press 2.2 gold 79 []
   w29 lost 0 lives 20 press 1.87 gold 66 [a1 a2 b1 g1 g2 s1]
   w30 lost 2 lives 18 press 1.87 gold 16 [a1 a2 a2 b1 g2 g2 s1 s1]
-seed 8: defeat at wave 52 (63.3 game minutes)
+seed 8: defeat at wave 59 (71.1 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 26, pre-boss gold 161, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 76, pre-boss gold 185, rewards towerCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 69, pre-boss gold 324, rewards towerCost 1 damage 1
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 58, pre-boss gold 240, rewards towerCost 1 upgradeCost 1 damage 1
   L4: waves 1-6 lost 1, boss wave lost 0, mid gold 123, pre-boss gold 421, rewards towerCost 1 upgradeCost 1 damage 1 bounty 1
-  L5: waves 1-6 lost 3, boss wave lost 0, mid gold 113, pre-boss gold 361, rewards towerCost 1 upgradeCost 1 damage 1 range 1 bounty 1
-  L6: waves 1-6 lost 5, boss wave lost 0, mid gold 137, pre-boss gold 170, rewards towerCost 1 upgradeCost 1 damage 1 range 2 bounty 1
+  L5: waves 1-6 lost 1, boss wave lost 0, mid gold 136, pre-boss gold 222, rewards towerCost 1 upgradeCost 1 damage 1 range 1 bounty 1
+  L6: waves 1-6 lost 17, boss wave lost 0, mid gold 111, pre-boss gold 271, rewards towerCost 1 upgradeCost 1 damage 1 range 2 bounty 1
+  L7: waves 1-6 lost 1, boss wave lost 0, mid gold 161, pre-boss gold 437, rewards towerCost 1 upgradeCost 1 damage 2 range 2 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 47 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 2 [a2 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 39 [a2 a2 b1 g2 s1]
@@ -359,29 +354,37 @@ seed 8: defeat at wave 52 (63.3 game minutes)
   w33 lost 0 lives 19 press 2.2 gold 240 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
   w34 lost 0 lives 19 press 2.2 gold 19 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s4t]
   w35 lost 0 lives 19 press 2.2 gold 485 []
-  w36 lost 0 lives 20 press 1.87 gold 88 [a1 a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 1 lives 19 press 1.87 gold 96 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 2 lives 17 press 1.87 gold 62 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
-  w39 lost 0 lives 17 press 2.19 gold 150 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
-  w40 lost 0 lives 17 press 2.25 gold 170 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 17 press 2.25 gold 361 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s4t]
-  w42 lost 0 lives 17 press 2.25 gold 264 []
-  w43 lost 0 lives 20 press 1.9 gold 1 [a1 a1 a1 a2 b1 b1 g1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 100 [a2 a2 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w45 lost 1 lives 19 press 2.22 gold 91 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
-  w46 lost 4 lives 15 press 2 gold 116 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s3]
-  w47 lost 0 lives 15 press 2.3 gold 377 [a3 a3 a3 a4v b3 b3 g3 g3 g4k s3 s3]
-  w48 lost 0 lives 15 press 2.3 gold 170 [a4c a4c a4v a4v b3 b4c g4a g4k g4k s3 s3]
-  w49 lost 0 lives 15 press 2.3 gold 534 []
-  w50 lost 0 lives 20 press 1.93 gold 73 [a1 a1 a1 a2 b1 b1 g1 g1 g1 s1 s1]
-  w51 lost 0 lives 20 press 2.26 gold 18 [a1 a2 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-seed 9: defeat at wave 46 (51.2 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 77 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w37 lost 1 lives 19 press 1.87 gold 18 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 19 press 2.19 gold 107 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w39 lost 0 lives 19 press 2.25 gold 174 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w40 lost 0 lives 19 press 2.25 gold 304 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 19 press 2.25 gold 222 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s4t]
+  w42 lost 0 lives 19 press 2.25 gold 397 []
+  w43 lost 0 lives 20 press 1.9 gold 72 [a1 a1 a1 a1 b1 b1 b1 g1 g1 s1 s1]
+  w44 lost 3 lives 17 press 1.71 gold 57 [a2 a2 a2 a2 b1 b1 b1 g1 g1 s1 s1]
+  w45 lost 4 lives 13 press 1.54 gold 196 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w46 lost 10 lives 3 press 1.11 gold 100 [a2 a2 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 0 lives 3 press 1.17 gold 129 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s3]
+  w48 lost 0 lives 3 press 1.23 gold 271 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w49 lost 0 lives 3 press 1.29 gold 148 []
+  w50 lost 0 lives 20 press 1.34 gold 138 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 1.57 gold 27 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w52 lost 1 lives 19 press 1.57 gold 199 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w53 lost 0 lives 19 press 1.84 gold 129 [a2 a2 a2 a3 b2 b2 b2 g2 g2 s2 s2]
+  w54 lost 0 lives 19 press 2.15 gold 312 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w55 lost 0 lives 19 press 2.35 gold 437 [a3 a3 a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w56 lost 0 lives 19 press 2.35 gold 152 []
+  w57 lost 0 lives 20 press 1.96 gold 35 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
+  w58 lost 2 lives 18 press 1.96 gold 121 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+seed 9: defeat at wave 53 (59.6 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 55, pre-boss gold 157, rewards none
   L1: waves 1-6 lost 11, boss wave lost 0, mid gold 51, pre-boss gold 161, rewards towerCost 1
   L2: waves 1-6 lost 7, boss wave lost 0, mid gold 45, pre-boss gold 189, rewards towerCost 1 damage 1
   L3: waves 1-6 lost 1, boss wave lost 0, mid gold 13, pre-boss gold 303, rewards towerCost 1 damage 2
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 58, pre-boss gold 375, rewards towerCost 1 damage 2 range 1
-  L5: waves 1-6 lost 2, boss wave lost 0, mid gold 62, pre-boss gold 225, rewards towerCost 1 upgradeCost 1 damage 2 range 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 86, pre-boss gold 358, rewards towerCost 1 damage 2 range 1
+  L5: waves 1-6 lost 11, boss wave lost 0, mid gold 100, pre-boss gold 480, rewards towerCost 1 upgradeCost 1 damage 2 range 1
+  L6: waves 1-6 lost 17, boss wave lost 0, mid gold 108, pre-boss gold 512, rewards towerCost 1 upgradeCost 1 damage 3 range 1
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 23 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 74 [a2 a2 b1 g2]
@@ -410,30 +413,35 @@ seed 9: defeat at wave 46 (51.2 game minutes)
   w26 lost 0 lives 19 press 2.2 gold 28 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
   w27 lost 0 lives 19 press 2.2 gold 117 [a3 a4c a4v a4v b3 b3 b4r g3 g4k s3 s3]
   w28 lost 0 lives 19 press 2.2 gold 234 []
-  w29 lost 0 lives 20 press 1.87 gold 96 [a1 a1 a2 b1 g1 g1 s1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 53 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w31 lost 0 lives 20 press 2.2 gold 28 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
-  w32 lost 0 lives 20 press 2.2 gold 24 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 20 press 2.2 gold 91 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 35 [a3 a3 a4c a4v b3 b3 b3 g4a g4k s3 s3]
-  w35 lost 0 lives 20 press 2.2 gold 257 []
-  w36 lost 0 lives 20 press 1.87 gold 9 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 55 [a1 a1 a1 a2 b1 b1 b1 g1 g2 s1 s1]
-  w38 lost 2 lives 18 press 2.19 gold 62 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w39 lost 0 lives 18 press 2.25 gold 167 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w40 lost 0 lives 18 press 2.25 gold 19 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 18 press 2.25 gold 225 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
-  w42 lost 0 lives 18 press 2.25 gold 345 []
-  w43 lost 0 lives 20 press 1.9 gold 78 [a1 a1 a1 a1 b1 b1 g1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 156 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w45 lost 10 lives 10 press 1.78 gold 163 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 10: defeat at wave 45 (51.1 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 112 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 110 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 35 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s1 s2]
+  w32 lost 0 lives 20 press 2.2 gold 70 [a2 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 104 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 18 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 335 []
+  w36 lost 0 lives 20 press 1.87 gold 133 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 125 [a1 a1 a1 a2 b1 b1 b1 g1 g2 s1 s1]
+  w38 lost 2 lives 18 press 2.19 gold 173 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s1]
+  w39 lost 9 lives 9 press 1.75 gold 34 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 9 press 2.05 gold 34 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 9 press 2.25 gold 278 [a3 a4c a4v a4v b3 b3 b3 g3 g4a s3 s3]
+  w42 lost 0 lives 9 press 2.25 gold 417 []
+  w43 lost 0 lives 20 press 1.9 gold 76 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 158 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 5 lives 15 press 2 gold 70 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w46 lost 9 lives 6 press 1.44 gold 175 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 3 lives 3 press 1.3 gold 59 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
+  w48 lost 0 lives 3 press 1.37 gold 214 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s4t]
+  w49 lost 0 lives 3 press 1.44 gold 245 []
+  w50 lost 0 lives 20 press 1.43 gold 66 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
+  w51 lost 0 lives 20 press 1.67 gold 167 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w52 lost 1 lives 19 press 1.67 gold 256 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+seed 10: defeat at wave 32 (30.7 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 54, pre-boss gold 134, rewards none
   L1: waves 1-6 lost 8, boss wave lost 5, boss got through, mid gold 41, pre-boss gold 152, rewards damage 1
-  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 74, pre-boss gold 341, rewards damage 1 range 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 98, pre-boss gold 250, rewards upgradeCost 1 damage 1 range 1
-  L4: waves 1-6 lost 1, boss wave lost 0, mid gold 74, pre-boss gold 267, rewards upgradeCost 1 damage 1 range 1 bounty 1
-  L5: waves 1-6 lost 15, boss wave lost 0, mid gold 66, pre-boss gold 427, rewards upgradeCost 1 damage 1 range 1 bounty 2
+  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 68, pre-boss gold 259, rewards damage 1 range 1
+  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 62, pre-boss gold 308, rewards upgradeCost 1 damage 1 range 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 43 [a1 a1 b1 g2]
   w3 lost 0 lives 20 press 1.6 gold 78 [a2 a2 b1 g2]
@@ -448,36 +456,23 @@ seed 10: defeat at wave 45 (51.1 game minutes)
   w12 lost 0 lives 12 press 2.2 gold 23 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
   w13 lost 0 lives 12 press 2.2 gold 72 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
   w14 lost 5 lives 7 press 2.2 gold 246 []
-  w15 lost 0 lives 20 press 1.87 gold 25 [a1 a2 b1 g1 g1 s1]
-  w16 lost 0 lives 20 press 2.19 gold 86 [a1 a2 a2 b1 g1 g1 s1]
-  w17 lost 0 lives 20 press 2.2 gold 97 [a1 a2 a2 a2 b1 g1 g2 s1 s2]
-  w18 lost 0 lives 20 press 2.2 gold 119 [a1 a2 a2 a3 b2 b2 g1 g2 g2 s2 s2]
-  w19 lost 0 lives 20 press 2.2 gold 42 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s3]
-  w20 lost 0 lives 20 press 2.2 gold 150 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 20 press 2.2 gold 220 []
-  w22 lost 0 lives 20 press 1.87 gold 71 [a1 a2 b1 g1 g1 s1]
-  w23 lost 0 lives 20 press 2.19 gold 88 [a1 a2 a2 b1 g2 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 24 [a2 a2 a2 a2 b1 b2 g2 g2 s2 s2]
-  w25 lost 0 lives 20 press 2.2 gold 88 [a2 a2 a3 a3 b2 b2 g2 g3 g3 s2 s3]
-  w26 lost 0 lives 20 press 2.2 gold 221 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 20 [a3 a3 a4c a4v b4c b4r g3 g4a g4k s3 s4t]
-  w28 lost 0 lives 20 press 2.2 gold 10 []
-  w29 lost 0 lives 20 press 1.87 gold 65 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 62 [a2 a2 a2 b1 b1 g1 g2 s1]
-  w31 lost 1 lives 19 press 2.19 gold 142 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w32 lost 0 lives 19 press 2.2 gold 33 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w33 lost 0 lives 19 press 2.2 gold 70 [a3 a3 a4c a4v b3 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 19 press 2.2 gold 267 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
-  w35 lost 0 lives 19 press 2.2 gold 431 []
-  w36 lost 0 lives 20 press 1.87 gold 96 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 17 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w38 lost 13 lives 7 press 1.75 gold 67 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-  w39 lost 0 lives 7 press 2.05 gold 1 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w40 lost 2 lives 5 press 1.85 gold 147 [a3 a3 a4v a4v b3 b3 g3 g3 g4a s3 s3]
-  w41 lost 0 lives 5 press 1.94 gold 64 [a4c a4v a4v a4v b3 b4c g4a g4a g4k s3 s4t]
-  w42 lost 0 lives 5 press 2.05 gold 891 []
-  w43 lost 0 lives 20 press 1.78 gold 16 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.08 gold 64 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
+  w15 lost 0 lives 20 press 1.87 gold 11 [a2 a2 b1 g1 s1]
+  w16 lost 0 lives 20 press 2.19 gold 58 [a1 a2 a2 b1 g1 g2 s1]
+  w17 lost 0 lives 20 press 2.2 gold 51 [a2 a2 a2 a2 b1 g2 g2 s1 s1]
+  w18 lost 0 lives 20 press 2.2 gold 96 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
+  w19 lost 0 lives 20 press 2.2 gold 121 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
+  w20 lost 0 lives 20 press 2.2 gold 77 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
+  w21 lost 0 lives 20 press 2.2 gold 138 []
+  w22 lost 0 lives 20 press 1.87 gold 38 [a2 a2 b1 g1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 34 [a2 a2 a2 b1 g1 g2 s1]
+  w24 lost 2 lives 18 press 2.2 gold 76 [a2 a2 a2 b1 b2 g2 g2 s1 s2]
+  w25 lost 0 lives 18 press 2.2 gold 78 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s2 s3]
+  w26 lost 0 lives 18 press 2.2 gold 85 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s4t]
+  w27 lost 0 lives 18 press 2.2 gold 96 [a3 a4c a4c a4v b3 b3 g3 g4a g4k s4p s4t]
+  w28 lost 0 lives 18 press 2.2 gold 73 []
+  w29 lost 0 lives 20 press 1.87 gold 51 [a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 71 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 55 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s2]
 seed 11: defeat at wave 31 (32.4 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 22, pre-boss gold 101, rewards none
   L1: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 73, pre-boss gold 176, rewards speed 1
@@ -513,13 +508,14 @@ seed 11: defeat at wave 31 (32.4 game minutes)
   w28 lost 0 lives 20 press 2.2 gold 8 []
   w29 lost 0 lives 20 press 1.87 gold 24 [a1 a2 b1 g1 g2 s1]
   w30 lost 1 lives 19 press 2.19 gold 2 [a2 a2 a2 b1 g1 g2 s1]
-seed 12: defeat at wave 45 (50.3 game minutes)
+seed 12: defeat at wave 53 (57.7 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 56, pre-boss gold 172, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 64, pre-boss gold 169, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 49, pre-boss gold 183, rewards speed 2
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 65, pre-boss gold 256, rewards upgradeCost 1 speed 2
-  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 50, pre-boss gold 373, rewards upgradeCost 1 range 1 speed 2
-  L5: waves 1-6 lost 2, boss wave lost 0, mid gold 112, pre-boss gold 357, rewards upgradeCost 1 damage 1 range 1 speed 2
+  L4: waves 1-6 lost 2, boss wave lost 0, mid gold 95, pre-boss gold 201, rewards upgradeCost 1 range 1 speed 2
+  L5: waves 1-6 lost 14, boss wave lost 0, mid gold 89, pre-boss gold 376, rewards upgradeCost 1 damage 1 range 1 speed 2
+  L6: waves 1-6 lost 17, boss wave lost 0, mid gold 98, pre-boss gold 342, rewards upgradeCost 1 damage 2 range 1 speed 2
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 47 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 86 [a2 a2 b1 g1 s1]
@@ -548,29 +544,37 @@ seed 12: defeat at wave 45 (50.3 game minutes)
   w26 lost 0 lives 20 press 2.2 gold 17 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
   w27 lost 0 lives 20 press 2.2 gold 33 [a3 a4c a4c a4v b3 b3 b4r g4a g4k s3 s4t]
   w28 lost 0 lives 20 press 2.2 gold 243 []
-  w29 lost 0 lives 20 press 1.87 gold 83 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 22 [a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w31 lost 5 lives 15 press 1.97 gold 28 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
-  w32 lost 5 lives 10 press 1.77 gold 73 [a2 a2 a2 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 10 press 2.08 gold 46 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
-  w34 lost 0 lives 10 press 2.2 gold 138 [a3 a3 a3 a4v b3 b3 b3 g3 g4a s3 s4t]
-  w35 lost 0 lives 10 press 2.2 gold 207 []
-  w36 lost 0 lives 20 press 1.87 gold 77 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 2 lives 18 press 1.87 gold 103 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
-  w38 lost 0 lives 18 press 2.19 gold 36 [a2 a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w39 lost 0 lives 18 press 2.25 gold 22 [a3 a3 a3 a3 a3 b2 b2 g2 g2 s2 s2]
-  w40 lost 0 lives 18 press 2.25 gold 321 [a3 a3 a3 a3 a3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 18 press 2.25 gold 137 [a4c a4c a4v a4v a4v b3 b3 g3 g4a s3 s3]
-  w42 lost 0 lives 18 press 2.25 gold 386 []
-  w43 lost 0 lives 20 press 1.9 gold 39 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 35 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-seed 13: defeat at wave 45 (50.4 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 33 [a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 2 lives 18 press 1.87 gold 8 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 18 press 2.19 gold 116 [a2 a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
+  w32 lost 0 lives 18 press 2.2 gold 113 [a2 a2 a3 a3 a3 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 18 press 2.2 gold 204 [a3 a3 a3 a3 a3 b2 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 18 press 2.2 gold 201 [a3 a4c a4c a4v a4v b3 b3 g3 g4a s3 s3]
+  w35 lost 0 lives 18 press 2.2 gold 91 []
+  w36 lost 0 lives 20 press 1.87 gold 47 [a1 a1 a2 b1 g1 g1 s1 s1]
+  w37 lost 1 lives 19 press 1.87 gold 122 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
+  w38 lost 6 lives 13 press 1.68 gold 93 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
+  w39 lost 7 lives 6 press 1.21 gold 58 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w40 lost 0 lives 6 press 1.28 gold 125 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s3]
+  w41 lost 0 lives 6 press 1.35 gold 376 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w42 lost 0 lives 6 press 1.42 gold 200 []
+  w43 lost 0 lives 20 press 1.41 gold 79 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 1.65 gold 37 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 3 lives 17 press 1.49 gold 124 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w46 lost 8 lives 9 press 1.19 gold 15 [a2 a2 a2 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 6 lives 3 press 0.96 gold 236 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w48 lost 0 lives 3 press 1.02 gold 145 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
+  w49 lost 0 lives 3 press 1.07 gold 574 []
+  w50 lost 0 lives 20 press 1.21 gold 25 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 1.42 gold 18 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
+  w52 lost 0 lives 20 press 1.66 gold 70 [a2 a2 a2 a2 b1 b1 g1 g2 g2 s1 s1]
+seed 13: defeat at wave 46 (52.2 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 46, pre-boss gold 116, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 66, pre-boss gold 170, rewards damage 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 66, pre-boss gold 245, rewards upgradeCost 1 damage 1
   L3: waves 1-6 lost 2, boss wave lost 0, mid gold 91, pre-boss gold 265, rewards upgradeCost 1 damage 1 bounty 1
   L4: waves 1-6 lost 5, boss wave lost 0, mid gold 84, pre-boss gold 382, rewards upgradeCost 1 damage 1 range 1 bounty 1
-  L5: waves 1-6 lost 13, boss wave lost 0, mid gold 83, pre-boss gold 476, rewards upgradeCost 1 damage 2 range 1 bounty 1
+  L5: waves 1-6 lost 4, boss wave lost 0, mid gold 144, pre-boss gold 278, rewards upgradeCost 1 damage 2 range 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 77 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 84 [a2 a2 b1 g2]
@@ -606,21 +610,23 @@ seed 13: defeat at wave 45 (50.4 game minutes)
   w33 lost 0 lives 15 press 2.2 gold 70 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
   w34 lost 0 lives 15 press 2.2 gold 240 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s3]
   w35 lost 0 lives 15 press 2.2 gold 238 []
-  w36 lost 0 lives 20 press 1.87 gold 17 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 123 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 11 lives 9 press 1.75 gold 31 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w39 lost 2 lives 7 press 1.75 gold 112 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w40 lost 0 lives 7 press 2.05 gold 133 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 7 press 2.25 gold 165 [a3 a4c a4v a4v b3 b3 b3 g3 g4a s3 s4p]
-  w42 lost 0 lives 7 press 2.25 gold 128 []
-  w43 lost 0 lives 20 press 1.9 gold 56 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 157 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-seed 14: defeat at wave 39 (42.2 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 28 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 22 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 2 lives 18 press 2.19 gold 190 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w39 lost 2 lives 16 press 2.19 gold 111 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w40 lost 0 lives 16 press 2.25 gold 370 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 16 press 2.25 gold 278 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s4p s4t]
+  w42 lost 0 lives 16 press 2.25 gold 55 []
+  w43 lost 0 lives 20 press 1.9 gold 80 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 21 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
+  w45 lost 11 lives 9 press 1.78 gold 74 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
+seed 14: defeat at wave 46 (50.9 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 47, pre-boss gold 116, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 30, pre-boss gold 205, rewards upgradeCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 65, pre-boss gold 221, rewards upgradeCost 1 range 1
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 65, pre-boss gold 264, rewards upgradeCost 1 range 1 speed 1
-  L4: waves 1-6 lost 3, boss wave lost 0, mid gold 61, pre-boss gold 331, rewards upgradeCost 1 range 1 speed 2
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 70, pre-boss gold 169, rewards upgradeCost 1 range 1 speed 2
+  L5: waves 1-6 lost 16, boss wave lost 0, mid gold 106, pre-boss gold 508, rewards upgradeCost 1 range 1 speed 2 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 5 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 49 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 37 [a2 a2 b1 g2]
@@ -649,23 +655,29 @@ seed 14: defeat at wave 39 (42.2 game minutes)
   w26 lost 0 lives 20 press 2.2 gold 20 [a3 a3 a3 a4v b3 b3 g3 g3 g4a s3 s3]
   w27 lost 0 lives 20 press 2.2 gold 160 [a3 a3 a4c a4v b4c b4r g3 g3 g4a s4p s4t]
   w28 lost 0 lives 20 press 2.2 gold 159 []
-  w29 lost 0 lives 20 press 1.87 gold 103 [a1 a1 a1 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 12 [a2 a2 a2 b1 g2 g2 s1]
-  w31 lost 0 lives 20 press 2.2 gold 40 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
-  w32 lost 3 lives 17 press 2.2 gold 56 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 17 press 2.2 gold 94 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 17 press 2.2 gold 146 [a3 a3 a4c a4v b3 b3 b3 g4a g4k s3 s4t]
-  w35 lost 0 lives 17 press 2.2 gold 615 []
-  w36 lost 0 lives 20 press 1.87 gold 54 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 78 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w38 lost 0 lives 20 press 2.25 gold 34 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 15: defeat at wave 46 (50.0 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 35 [a1 a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 19 [a1 a1 a2 a2 b1 b1 g1 g2 s2]
+  w31 lost 0 lives 20 press 2.2 gold 129 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w32 lost 0 lives 20 press 2.2 gold 155 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 14 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 169 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 170 []
+  w36 lost 0 lives 20 press 1.87 gold 39 [a1 a1 a1 b1 b1 g1 g2 s1]
+  w37 lost 0 lives 20 press 2.19 gold 32 [a1 a1 a1 a2 b1 b1 g1 g1 g2 s1 s1]
+  w38 lost 3 lives 17 press 1.97 gold 131 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s1]
+  w39 lost 13 lives 4 press 1.42 gold 216 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w40 lost 0 lives 4 press 1.49 gold 111 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
+  w41 lost 0 lives 4 press 1.57 gold 181 [a3 a3 a3 a4v b3 b3 g3 g3 g4a s3 s4t]
+  w42 lost 0 lives 4 press 1.66 gold 64 []
+  w43 lost 0 lives 20 press 1.55 gold 80 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 1.82 gold 42 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 0 lives 20 press 2.13 gold 58 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+seed 15: defeat at wave 39 (41.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 42, pre-boss gold 129, rewards none
   L1: waves 1-6 lost 1, boss wave lost 5, boss got through, mid gold 63, pre-boss gold 164, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 78, pre-boss gold 233, rewards speed 2
-  L3: waves 1-6 lost 5, boss wave lost 0, mid gold 86, pre-boss gold 254, rewards range 1 speed 2
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 83, pre-boss gold 387, rewards upgradeCost 1 range 1 speed 2
-  L5: waves 1-6 lost 14, boss wave lost 0, mid gold 136, pre-boss gold 436, rewards upgradeCost 1 range 1 speed 2 bounty 1
+  L3: waves 1-6 lost 5, boss wave lost 0, mid gold 96, pre-boss gold 253, rewards range 1 speed 2
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 90, pre-boss gold 323, rewards upgradeCost 1 range 1 speed 2
   w1 lost 0 lives 20 press 1.17 gold 17 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 59 [a1 a1 b1 g2]
   w3 lost 0 lives 20 press 1.6 gold 56 [a2 a2 b1 g2]
@@ -690,33 +702,27 @@ seed 15: defeat at wave 46 (50.0 game minutes)
   w22 lost 0 lives 20 press 1.87 gold 30 [a1 a1 a1 b1 g1 g1 s1]
   w23 lost 0 lives 20 press 2.19 gold 118 [a1 a2 a2 b1 g1 g2 s1]
   w24 lost 0 lives 20 press 2.2 gold 94 [a2 a2 a2 a2 b1 g2 g2 s1 s2]
-  w25 lost 5 lives 15 press 1.98 gold 176 [a2 a2 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w26 lost 0 lives 15 press 2.2 gold 3 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 15 press 2.2 gold 22 [a3 a3 a4v a4v b3 b3 g4a g4a g4k s3 s3]
-  w28 lost 0 lives 15 press 2.2 gold 576 []
-  w29 lost 0 lives 20 press 1.87 gold 107 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 109 [a2 a2 a2 b2 g1 g2 s1]
-  w31 lost 0 lives 20 press 2.2 gold 44 [a2 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
-  w32 lost 0 lives 20 press 2.2 gold 22 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w33 lost 0 lives 20 press 2.2 gold 134 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 92 [a3 a4c a4c a4v b3 b3 g3 g4a g4k s3 s3]
-  w35 lost 0 lives 20 press 2.2 gold 204 []
-  w36 lost 0 lives 20 press 1.87 gold 16 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 91 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w38 lost 1 lives 19 press 2.19 gold 78 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-  w39 lost 13 lives 6 press 1.58 gold 227 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w40 lost 0 lives 6 press 1.66 gold 266 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w41 lost 0 lives 6 press 1.75 gold 54 [a4c a4c a4v a4v b3 b3 g3 g3 g3 s3 s4p]
-  w42 lost 0 lives 6 press 1.84 gold 44 []
-  w43 lost 0 lives 20 press 1.66 gold 112 [a1 a1 a1 a2 b1 b1 g1 g1 s1]
-  w44 lost 0 lives 20 press 1.94 gold 109 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
-  w45 lost 2 lives 18 press 1.94 gold 153 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 16: defeat at wave 39 (40.8 game minutes)
+  w25 lost 5 lives 15 press 1.98 gold 80 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w26 lost 0 lives 15 press 2.2 gold 156 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 15 press 2.2 gold 25 [a3 a3 a4v a4v b3 b3 g4a g4a g4k s3 s3]
+  w28 lost 0 lives 15 press 2.2 gold 152 []
+  w29 lost 0 lives 20 press 1.87 gold 5 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 55 [a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 117 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 38 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 234 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 19 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
+  w35 lost 0 lives 20 press 2.2 gold 80 []
+  w36 lost 0 lives 20 press 1.87 gold 54 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 1 lives 19 press 2.19 gold 107 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 15 lives 4 press 1.58 gold 14 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+seed 16: defeat at wave 46 (50.8 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 45, pre-boss gold 177, rewards none
-  L1: waves 1-6 lost 0, boss wave lost 0, mid gold 26, pre-boss gold 181, rewards range 1
-  L2: waves 1-6 lost 7, boss wave lost 0, mid gold 39, pre-boss gold 277, rewards damage 1 range 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 32, pre-boss gold 299, rewards damage 1 range 1 bounty 1
-  L4: waves 1-6 lost 3, boss wave lost 0, mid gold 127, pre-boss gold 417, rewards damage 1 range 1 speed 1 bounty 1
+  L1: waves 1-6 lost 0, boss wave lost 0, mid gold 26, pre-boss gold 205, rewards range 1
+  L2: waves 1-6 lost 6, boss wave lost 0, mid gold 31, pre-boss gold 198, rewards damage 1 range 1
+  L3: waves 1-6 lost 5, boss wave lost 0, mid gold 72, pre-boss gold 258, rewards damage 1 range 1 bounty 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 96, pre-boss gold 206, rewards damage 1 range 1 speed 1 bounty 1
+  L5: waves 1-6 lost 6, boss wave lost 0, mid gold 134, pre-boss gold 425, rewards upgradeCost 1 damage 1 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 69 [a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 5 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 16 [a2 a2 b1 g2]
@@ -725,42 +731,50 @@ seed 16: defeat at wave 39 (40.8 game minutes)
   w6 lost 0 lives 20 press 2.2 gold 83 [a2 a2 a2 a2 b2 b2 g2 g2 s1 s2]
   w7 lost 0 lives 20 press 2.2 gold 80 []
   w8 lost 0 lives 20 press 1.87 gold 1 [a1 a1 b1 g1 s1]
-  w9 lost 0 lives 20 press 2.19 gold 8 [a1 a2 b1 g1 g1 s1]
-  w10 lost 0 lives 20 press 2.2 gold 60 [a2 a2 a2 b1 g1 g2 s1]
-  w11 lost 0 lives 20 press 2.2 gold 13 [a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w12 lost 0 lives 20 press 2.2 gold 46 [a2 a2 a2 a3 b1 b2 g2 g2 g2 s2 s2]
-  w13 lost 0 lives 20 press 2.2 gold 25 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
-  w14 lost 0 lives 20 press 2.2 gold 13 []
-  w15 lost 0 lives 20 press 1.87 gold 11 [a1 a1 a1 b1 g1 s1]
-  w16 lost 0 lives 20 press 2.19 gold 1 [a1 a1 a2 b1 g2 s1]
-  w17 lost 0 lives 20 press 2.2 gold 66 [a2 a2 a2 b1 g1 g2 s2]
-  w18 lost 0 lives 20 press 2.2 gold 40 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w19 lost 7 lives 13 press 1.98 gold 76 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w20 lost 0 lives 13 press 2.2 gold 145 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 13 press 2.2 gold 132 []
-  w22 lost 0 lives 20 press 1.87 gold 23 [a1 a2 b1 g1 g2 s1]
-  w23 lost 0 lives 20 press 2.19 gold 12 [a2 a2 a2 b1 b1 g1 g2 s1]
-  w24 lost 0 lives 20 press 2.2 gold 35 [a1 a2 a2 a2 b1 b2 g1 g1 g2 s2 s2]
-  w25 lost 0 lives 20 press 2.2 gold 40 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 50 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 19 [a3 a4c a4c a4v b4c b4r g3 g4a g4k s3 s4t]
-  w28 lost 0 lives 20 press 2.2 gold 215 []
-  w29 lost 0 lives 20 press 1.87 gold 56 [a1 a2 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 74 [a1 a2 a2 b1 g1 g2 s2]
-  w31 lost 0 lives 20 press 2.2 gold 118 [a1 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-  w32 lost 3 lives 17 press 2.2 gold 101 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w33 lost 0 lives 17 press 2.2 gold 284 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 17 press 2.2 gold 309 [a3 a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
-  w35 lost 0 lives 17 press 2.2 gold 309 []
-  w36 lost 0 lives 20 press 1.87 gold 84 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 82 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
-  w38 lost 2 lives 18 press 2.19 gold 101 [a2 a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
-seed 17: defeat at wave 38 (40.3 game minutes)
+  w9 lost 0 lives 20 press 2.19 gold 11 [a1 a2 b1 g2 s1]
+  w10 lost 0 lives 20 press 2.2 gold 7 [a1 a2 a2 b1 g1 g2 s2]
+  w11 lost 0 lives 20 press 2.2 gold 42 [a1 a2 a2 a2 b1 b2 g1 g2 s2]
+  w12 lost 0 lives 20 press 2.2 gold 141 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
+  w13 lost 0 lives 20 press 2.2 gold 41 [a2 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
+  w14 lost 0 lives 20 press 2.2 gold 242 []
+  w15 lost 0 lives 20 press 1.87 gold 1 [a1 a1 a1 b1 g1 s1]
+  w16 lost 0 lives 20 press 2.19 gold 11 [a1 a1 a2 b1 g2 s1]
+  w17 lost 6 lives 14 press 1.75 gold 13 [a2 a2 a2 b1 b1 g2 g2 s1]
+  w18 lost 0 lives 14 press 2.05 gold 65 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
+  w19 lost 0 lives 14 press 2.2 gold 62 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
+  w20 lost 0 lives 14 press 2.2 gold 38 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w21 lost 0 lives 14 press 2.2 gold 473 []
+  w22 lost 0 lives 20 press 1.87 gold 67 [a2 a2 b1 g1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 16 [a1 a2 a2 b1 g1 g2 s1]
+  w24 lost 1 lives 19 press 2.19 gold 104 [a2 a2 a2 b2 g2 g2 s2]
+  w25 lost 4 lives 15 press 2.19 gold 139 [a2 a2 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w26 lost 0 lives 15 press 2.2 gold 32 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 15 press 2.2 gold 48 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
+  w28 lost 0 lives 15 press 2.2 gold 64 []
+  w29 lost 0 lives 20 press 1.87 gold 21 [a1 a1 a2 b1 g1 g1 s1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 39 [a2 a2 a2 b1 g2 g2 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 131 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 93 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 195 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 206 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 334 []
+  w36 lost 0 lives 20 press 1.87 gold 36 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 77 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 6 lives 14 press 1.97 gold 107 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w39 lost 0 lives 14 press 2.25 gold 168 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 14 press 2.25 gold 281 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 14 press 2.25 gold 68 [a4c a4c a4v a4v b3 b3 b4c g4k g4k s3 s3]
+  w42 lost 0 lives 14 press 2.25 gold 103 []
+  w43 lost 0 lives 20 press 1.9 gold 110 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 92 [a1 a1 a2 a2 b1 b1 b1 g1 g2 s1 s1]
+  w45 lost 16 lives 4 press 1.6 gold 182 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+seed 17: defeat at wave 45 (48.9 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 45, pre-boss gold 200, rewards none
   L1: waves 1-6 lost 7, boss wave lost 0, mid gold 63, pre-boss gold 152, rewards damage 1
-  L2: waves 1-6 lost 6, boss wave lost 0, mid gold 43, pre-boss gold 230, rewards damage 1 range 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 30, pre-boss gold 232, rewards damage 1 range 1 speed 1
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 98, pre-boss gold 428, rewards damage 1 range 1 speed 1 bounty 1
+  L2: waves 1-6 lost 6, boss wave lost 0, mid gold 66, pre-boss gold 205, rewards damage 1 range 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 61, pre-boss gold 212, rewards damage 1 range 1 speed 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 75, pre-boss gold 345, rewards damage 1 range 1 speed 1 bounty 1
+  L5: waves 1-6 lost 10, boss wave lost 0, mid gold 123, pre-boss gold 518, rewards damage 1 range 1 speed 2 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 75 [a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 41 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 29 [a2 a2 b1 g1 s1]
@@ -778,26 +792,33 @@ seed 17: defeat at wave 38 (40.3 game minutes)
   w15 lost 0 lives 20 press 1.87 gold 37 [a1 a2 b1 g1 s1]
   w16 lost 0 lives 20 press 2.19 gold 27 [a1 a2 a2 b1 g1 g2 s1]
   w17 lost 0 lives 20 press 2.2 gold 53 [a2 a2 a2 b2 g2 g2 s1]
-  w18 lost 6 lives 14 press 1.76 gold 64 [a2 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
-  w19 lost 0 lives 14 press 2.06 gold 33 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w20 lost 0 lives 14 press 2.2 gold 103 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 14 press 2.2 gold 201 []
-  w22 lost 0 lives 20 press 1.87 gold 23 [a1 a1 a2 b1 g1 g1 s1]
-  w23 lost 0 lives 20 press 2.19 gold 32 [a2 a2 a2 b1 g1 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 18 [a2 a2 a2 a2 b1 g2 g2 s2 s2]
-  w25 lost 0 lives 20 press 2.2 gold 17 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 59 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 232 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
-  w28 lost 0 lives 20 press 2.2 gold 315 []
-  w29 lost 0 lives 20 press 1.87 gold 4 [a1 a1 a2 b1 b1 g2 s1]
-  w30 lost 0 lives 20 press 2.19 gold 85 [a2 a2 a2 b1 b1 g1 g2 s1]
-  w31 lost 0 lives 20 press 2.2 gold 17 [a2 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
-  w32 lost 0 lives 20 press 2.2 gold 192 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w33 lost 0 lives 20 press 2.2 gold 194 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 132 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
-  w35 lost 0 lives 20 press 2.2 gold 248 []
-  w36 lost 0 lives 20 press 1.87 gold 47 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 48 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
+  w18 lost 6 lives 14 press 1.76 gold 76 [a2 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
+  w19 lost 0 lives 14 press 2.06 gold 137 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w20 lost 0 lives 14 press 2.2 gold 39 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
+  w21 lost 0 lives 14 press 2.2 gold 544 []
+  w22 lost 0 lives 20 press 1.87 gold 27 [a1 a1 a2 b1 g1 g1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 72 [a1 a2 a2 b2 g1 g2 s2]
+  w24 lost 0 lives 20 press 2.2 gold 80 [a1 a2 a3 a3 b1 b2 g2 g2 s2 s2]
+  w25 lost 0 lives 20 press 2.2 gold 76 [a2 a3 a3 a3 b2 b2 g2 g3 s2 s2 s3]
+  w26 lost 0 lives 20 press 2.2 gold 48 [a3 a3 a3 a3 b3 b3 g3 g3 s3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 212 [a3 a3 a4c a4v b3 b4r g3 g4k s3 s3 s4t]
+  w28 lost 0 lives 20 press 2.2 gold 109 []
+  w29 lost 0 lives 20 press 1.87 gold 75 [a1 a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 37 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 123 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
+  w32 lost 0 lives 20 press 2.2 gold 65 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 73 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 83 [a4c a4c a4v a4v b3 b3 g4a g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 111 []
+  w36 lost 0 lives 20 press 1.87 gold 16 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 2 lives 18 press 1.87 gold 29 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 5 lives 13 press 1.68 gold 194 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1 s1]
+  w39 lost 3 lives 10 press 1.68 gold 282 [a2 a2 a2 a3 b2 b2 g2 g2 s2 s2 s2]
+  w40 lost 0 lives 10 press 1.97 gold 92 [a3 a3 a3 a3 b2 b2 g3 g3 s2 s3 s3]
+  w41 lost 0 lives 10 press 2.25 gold 115 [a3 a3 a4c a4v b3 b3 g3 g3 s3 s3 s4p]
+  w42 lost 0 lives 10 press 2.25 gold 327 []
+  w43 lost 0 lives 20 press 1.9 gold 137 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w44 lost 6 lives 14 press 1.52 gold 86 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
 seed 18: defeat at wave 21 (19.3 game minutes)
   L0: waves 1-6 lost 1, boss wave lost 5, boss got through, mid gold 70, pre-boss gold 124, rewards none
   L1: waves 1-6 lost 3, boss wave lost 5, boss got through, mid gold 62, pre-boss gold 159, rewards speed 1
@@ -821,12 +842,13 @@ seed 18: defeat at wave 21 (19.3 game minutes)
   w18 lost 16 lives 4 press 1.58 gold 40 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
   w19 lost 0 lives 4 press 1.67 gold 53 [a2 a3 a3 a3 b2 b2 g2 g2 s2 s2 s2]
   w20 lost 0 lives 4 press 1.76 gold 31 [a3 a3 a3 a3 b2 b2 g3 g3 s2 s3 s3]
-seed 19: defeat at wave 38 (39.9 game minutes)
+seed 19: defeat at wave 45 (48.9 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 24, pre-boss gold 201, rewards none
   L1: waves 1-6 lost 9, boss wave lost 5, boss got through, mid gold 52, pre-boss gold 132, rewards speed 1
-  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 76, pre-boss gold 185, rewards range 1 speed 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 59, pre-boss gold 210, rewards damage 1 range 1 speed 1
-  L4: waves 1-6 lost 2, boss wave lost 0, mid gold 99, pre-boss gold 421, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 70, pre-boss gold 229, rewards range 1 speed 1
+  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 37, pre-boss gold 306, rewards damage 1 range 1 speed 1
+  L4: waves 1-6 lost 12, boss wave lost 0, mid gold 46, pre-boss gold 440, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 101, pre-boss gold 391, rewards upgradeCost 1 damage 2 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 17 [a1 a1 b1 g2]
   w3 lost 0 lives 20 press 1.6 gold 21 [a2 a2 b1 g2]
@@ -843,33 +865,40 @@ seed 19: defeat at wave 38 (39.9 game minutes)
   w14 lost 5 lives 6 press 1.87 gold 120 []
   w15 lost 0 lives 20 press 1.68 gold 79 [a1 a1 b1 g1 s1]
   w16 lost 0 lives 20 press 1.96 gold 44 [a1 a2 b1 g1 g2 s1]
-  w17 lost 0 lives 20 press 2.2 gold 31 [a2 a2 a2 b1 b1 g2 g2 s1]
-  w18 lost 0 lives 20 press 2.2 gold 65 [a1 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
-  w19 lost 0 lives 20 press 2.2 gold 162 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w20 lost 0 lives 20 press 2.2 gold 185 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 20 press 2.2 gold 101 []
-  w22 lost 0 lives 20 press 1.87 gold 90 [a1 a1 a2 b1 g1 g1 s1]
-  w23 lost 0 lives 20 press 2.19 gold 45 [a1 a2 a2 b1 g2 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 62 [a1 a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w25 lost 0 lives 20 press 2.2 gold 65 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 33 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 210 [a3 a3 a4c a4v b3 b3 g3 g4a g4k s3 s3]
-  w28 lost 0 lives 20 press 2.2 gold 127 []
-  w29 lost 0 lives 20 press 1.87 gold 26 [a1 a1 a1 b1 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 99 [a1 a2 a2 b1 b1 g1 g2 s1]
-  w31 lost 2 lives 18 press 2.19 gold 156 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w32 lost 0 lives 18 press 2.2 gold 148 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 18 press 2.2 gold 66 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 18 press 2.2 gold 186 [a3 a3 a3 a4v b3 b3 b3 g4a g4k s3 s4t]
-  w35 lost 0 lives 18 press 2.2 gold 97 []
-  w36 lost 0 lives 20 press 1.87 gold 8 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w37 lost 2 lives 18 press 2.19 gold 67 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
-seed 20: defeat at wave 39 (40.7 game minutes)
+  w17 lost 0 lives 20 press 2.2 gold 31 [a2 a2 a2 b1 g2 g2 s1]
+  w18 lost 0 lives 20 press 2.2 gold 63 [a2 a2 a2 a2 b2 b2 g2 g2 s2 s2]
+  w19 lost 0 lives 20 press 2.2 gold 131 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
+  w20 lost 0 lives 20 press 2.2 gold 81 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w21 lost 0 lives 20 press 2.2 gold 42 []
+  w22 lost 0 lives 20 press 1.87 gold 80 [a1 a2 b1 g1 s2]
+  w23 lost 0 lives 20 press 2.19 gold 59 [a2 a2 b1 g2 s2]
+  w24 lost 0 lives 20 press 2.2 gold 8 [a2 a2 a2 b1 b1 g2 g2 s2 s2]
+  w25 lost 2 lives 18 press 2.2 gold 15 [a2 a2 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w26 lost 0 lives 18 press 2.2 gold 21 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 18 press 2.2 gold 96 [a3 a4c a4c a4v b3 b3 g3 g3 g4a s3 s4t]
+  w28 lost 0 lives 18 press 2.2 gold 121 []
+  w29 lost 0 lives 20 press 1.87 gold 10 [a1 a1 a2 b1 g1 s2]
+  w30 lost 0 lives 20 press 2.19 gold 14 [a1 a2 a2 b1 g1 g1 s1 s2]
+  w31 lost 12 lives 8 press 1.75 gold 71 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
+  w32 lost 0 lives 8 press 2.05 gold 79 [a2 a2 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 8 press 2.2 gold 55 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 8 press 2.2 gold 180 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s4p s4t]
+  w35 lost 0 lives 8 press 2.2 gold 170 []
+  w36 lost 0 lives 20 press 1.87 gold 82 [a1 a2 a2 b1 g1 s1]
+  w37 lost 2 lives 18 press 1.87 gold 32 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 18 press 2.19 gold 185 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w39 lost 5 lives 13 press 1.97 gold 63 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 13 press 2.25 gold 143 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 13 press 2.25 gold 64 [a4c a4c a4v a4v b3 b3 b3 g3 g4a s3 s3]
+  w42 lost 0 lives 13 press 2.25 gold 372 []
+  w43 lost 0 lives 20 press 1.9 gold 69 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 8 lives 12 press 1.52 gold 20 [a1 a2 a2 a2 b1 b1 g1 g1 g2 s1 s1]
+seed 20: defeat at wave 38 (39.8 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 55, pre-boss gold 184, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 48, pre-boss gold 160, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 86, pre-boss gold 309, rewards upgradeCost 1 speed 1
-  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 79, pre-boss gold 263, rewards upgradeCost 1 range 1 speed 1
-  L4: waves 1-6 lost 13, boss wave lost 0, mid gold 76, pre-boss gold 289, rewards upgradeCost 2 range 1 speed 1
+  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 100, pre-boss gold 250, rewards upgradeCost 1 range 1 speed 1
+  L4: waves 1-6 lost 13, boss wave lost 0, mid gold 64, pre-boss gold 349, rewards upgradeCost 2 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 49 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 42 [a2 a2 b1 g2]
@@ -891,23 +920,22 @@ seed 20: defeat at wave 39 (40.7 game minutes)
   w19 lost 0 lives 20 press 2.2 gold 154 [a2 a3 a3 a3 b2 b3 g2 g3 g3 s2 s3]
   w20 lost 0 lives 20 press 2.2 gold 163 [a3 a3 a3 a4v b3 b3 g3 g3 g4a s3 s3]
   w21 lost 0 lives 20 press 2.2 gold 186 []
-  w22 lost 0 lives 20 press 1.87 gold 47 [a1 a2 b1 g2 s1]
-  w23 lost 2 lives 18 press 1.87 gold 98 [a2 a2 b2 g2 s2]
-  w24 lost 0 lives 18 press 2.19 gold 37 [a2 a2 a3 b2 b2 g2 g2 s2 s2]
-  w25 lost 0 lives 18 press 2.2 gold 85 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w26 lost 0 lives 18 press 2.2 gold 127 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 18 press 2.2 gold 213 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
-  w28 lost 0 lives 18 press 2.2 gold 48 []
-  w29 lost 0 lives 20 press 1.87 gold 35 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 89 [a2 a2 a2 b1 g1 g2 s1]
-  w31 lost 1 lives 19 press 2.2 gold 62 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w32 lost 12 lives 7 press 1.76 gold 47 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w33 lost 0 lives 7 press 2.06 gold 149 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 7 press 2.2 gold 62 [a4c a4c a4v a4v b3 b3 g3 g3 g4a s3 s4t]
-  w35 lost 0 lives 7 press 2.2 gold 71 []
-  w36 lost 0 lives 20 press 1.87 gold 26 [a1 a1 a2 b1 g1 g1 s1 s1]
-  w37 lost 7 lives 13 press 1.68 gold 65 [a1 a1 a2 a2 b1 g1 g2 s1 s1]
-  w38 lost 12 lives 1 press 1.21 gold 115 [a2 a2 a2 a2 b1 b1 g1 g2 g2 s1 s2]
+  w22 lost 0 lives 20 press 1.87 gold 65 [a1 a2 b1 g2 s1]
+  w23 lost 1 lives 19 press 2.19 gold 67 [a1 a2 a2 b1 g2 g2 s1]
+  w24 lost 1 lives 18 press 2.19 gold 64 [a2 a2 a2 a2 b2 g2 g2 s1 s2]
+  w25 lost 0 lives 18 press 2.2 gold 118 [a3 a3 a3 a3 b2 b2 g3 g3 s2 s2]
+  w26 lost 0 lives 18 press 2.2 gold 176 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w27 lost 0 lives 18 press 2.2 gold 9 [a4c a4c a4v a4v b3 b3 b4r g4a g4k s3 s3]
+  w28 lost 0 lives 18 press 2.2 gold 156 []
+  w29 lost 0 lives 20 press 1.87 gold 53 [a1 a1 a2 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 62 [a2 a2 a2 b1 b1 g1 g2 s2]
+  w31 lost 13 lives 7 press 1.75 gold 97 [a2 a2 a2 a2 b1 b2 g2 g2 s2 s2]
+  w32 lost 0 lives 7 press 2.05 gold 41 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 7 press 2.2 gold 68 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 7 press 2.2 gold 117 [a4c a4v a4v a4v b3 b3 b3 g3 g4a s3 s4t]
+  w35 lost 0 lives 7 press 2.2 gold 201 []
+  w36 lost 0 lives 20 press 1.87 gold 66 [a2 a2 b1 g2 s1]
+  w37 lost 1 lives 19 press 1.87 gold 89 [a2 a2 a2 b1 g1 g2 s1 s1]
 seed 21: defeat at wave 26 (23.0 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 34, pre-boss gold 119, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 44, pre-boss gold 189, rewards speed 1
@@ -937,13 +965,13 @@ seed 21: defeat at wave 26 (23.0 game minutes)
   w23 lost 3 lives 17 press 1.68 gold 7 [a1 a2 a2 b1 g2 s2]
   w24 lost 4 lives 13 press 1.97 gold 24 [a2 a2 a2 b1 b1 g2 g2 s2]
   w25 lost 12 lives 1 press 1.42 gold 99 [a2 a2 a2 a2 a2 b1 b2 g2 g2 s2 s2]
-seed 22: defeat at wave 46 (50.7 game minutes)
+seed 22: defeat at wave 45 (50.0 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 66, pre-boss gold 143, rewards none
   L1: waves 1-6 lost 6, boss wave lost 0, mid gold 43, pre-boss gold 204, rewards damage 1
   L2: waves 1-6 lost 3, boss wave lost 0, mid gold 50, pre-boss gold 232, rewards damage 2
   L3: waves 1-6 lost 2, boss wave lost 0, mid gold 72, pre-boss gold 332, rewards damage 2 bounty 1
   L4: waves 1-6 lost 3, boss wave lost 0, mid gold 101, pre-boss gold 212, rewards damage 2 speed 1 bounty 1
-  L5: waves 1-6 lost 8, boss wave lost 0, mid gold 135, pre-boss gold 389, rewards damage 2 range 1 speed 1 bounty 1
+  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 98, pre-boss gold 463, rewards damage 2 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 29 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 89 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 90 [a2 a2 b1 g2]
@@ -979,23 +1007,22 @@ seed 22: defeat at wave 46 (50.7 game minutes)
   w33 lost 0 lives 17 press 2.2 gold 233 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
   w34 lost 0 lives 17 press 2.2 gold 212 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
   w35 lost 0 lives 17 press 2.2 gold 64 []
-  w36 lost 0 lives 20 press 1.87 gold 111 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 129 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 8 lives 12 press 1.75 gold 192 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
-  w39 lost 0 lives 12 press 2.05 gold 113 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w40 lost 0 lives 12 press 2.25 gold 129 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 12 press 2.25 gold 389 [a3 a4c a4v a4v b3 b3 b3 g3 g4a s3 s3]
-  w42 lost 0 lives 12 press 2.25 gold 361 []
-  w43 lost 0 lives 20 press 1.9 gold 125 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 3 lives 17 press 1.71 gold 47 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 15 lives 2 press 1.23 gold 10 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
-seed 23: defeat at wave 46 (48.2 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 70 [a1 a2 a2 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 102 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 1 lives 19 press 2.19 gold 142 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w39 lost 6 lives 13 press 1.97 gold 158 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 13 press 2.25 gold 19 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 13 press 2.25 gold 157 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w42 lost 0 lives 13 press 2.25 gold 140 []
+  w43 lost 0 lives 20 press 1.9 gold 61 [a1 a2 a2 b1 g2 s1]
+  w44 lost 0 lives 20 press 2.22 gold 150 [a1 a2 a2 b1 b1 g1 g2 s1 s1]
+seed 23: defeat at wave 46 (49.8 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 37, pre-boss gold 138, rewards none
   L1: waves 1-6 lost 9, boss wave lost 5, boss got through, mid gold 63, pre-boss gold 190, rewards damage 1
   L2: waves 1-6 lost 7, boss wave lost 5, boss got through, mid gold 53, pre-boss gold 180, rewards damage 2
   L3: waves 1-6 lost 7, boss wave lost 0, mid gold 85, pre-boss gold 334, rewards damage 2 speed 1
-  L4: waves 1-6 lost 4, boss wave lost 0, mid gold 111, pre-boss gold 364, rewards damage 2 range 1 speed 1
-  L5: waves 1-6 lost 19, boss wave lost 0, mid gold 101, pre-boss gold 376, rewards damage 2 range 1 speed 1 bounty 1
+  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 89, pre-boss gold 329, rewards damage 2 range 1 speed 1
+  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 67, pre-boss gold 413, rewards damage 2 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 30 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 47 [a1 a2 b1 g2 s1]
@@ -1024,23 +1051,23 @@ seed 23: defeat at wave 46 (48.2 game minutes)
   w26 lost 0 lives 13 press 2.2 gold 135 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
   w27 lost 0 lives 13 press 2.2 gold 146 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
   w28 lost 0 lives 13 press 2.2 gold 26 []
-  w29 lost 0 lives 20 press 1.87 gold 82 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 92 [a1 a2 a2 b1 g1 g2 s1 s1]
-  w31 lost 4 lives 16 press 1.97 gold 144 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
-  w32 lost 0 lives 16 press 2.2 gold 120 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 16 press 2.2 gold 117 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 16 press 2.2 gold 165 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s4t]
-  w35 lost 0 lives 16 press 2.2 gold 260 []
-  w36 lost 0 lives 20 press 1.87 gold 78 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w37 lost 10 lives 10 press 2.19 gold 13 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
-  w38 lost 9 lives 1 press 1.58 gold 129 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w39 lost 0 lives 1 press 1.66 gold 99 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w40 lost 0 lives 1 press 1.75 gold 185 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
-  w41 lost 0 lives 1 press 1.84 gold 376 [a3 a4v a4v a4v b3 b3 g3 g3 g3 s3 s3]
-  w42 lost 0 lives 1 press 1.94 gold 311 []
-  w43 lost 0 lives 20 press 1.72 gold 103 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w44 lost 0 lives 20 press 2.01 gold 16 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 6 lives 14 press 1.61 gold 55 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+  w29 lost 0 lives 20 press 1.87 gold 107 [a1 a2 b1 g2 s1]
+  w30 lost 0 lives 20 press 2.19 gold 8 [a1 a2 a2 b1 g1 g2 s1 s1]
+  w31 lost 2 lives 18 press 2.19 gold 6 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+  w32 lost 8 lives 10 press 1.75 gold 178 [a2 a2 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 10 press 2.05 gold 146 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w34 lost 0 lives 10 press 2.2 gold 19 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w35 lost 0 lives 10 press 2.2 gold 202 []
+  w36 lost 0 lives 20 press 1.87 gold 45 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 2 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
+  w38 lost 2 lives 18 press 2.19 gold 95 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w39 lost 5 lives 13 press 1.97 gold 176 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
+  w40 lost 0 lives 13 press 2.25 gold 19 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 13 press 2.25 gold 413 [a4c a4c a4v a4v b3 b3 b3 g3 g4a s3 s3]
+  w42 lost 0 lives 13 press 2.25 gold 454 []
+  w43 lost 0 lives 20 press 1.9 gold 57 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w44 lost 2 lives 18 press 1.9 gold 14 [a2 a2 a2 a2 b1 b1 g1 g1 s1 s1]
+  w45 lost 16 lives 2 press 1.37 gold 43 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
 seed 24: defeat at wave 33 (32.1 game minutes)
   L0: waves 1-6 lost 3, boss wave lost 5, boss got through, mid gold 48, pre-boss gold 126, rewards none
   L1: waves 1-6 lost 6, boss wave lost 5, boss got through, mid gold 50, pre-boss gold 119, rewards damage 1
@@ -1114,13 +1141,14 @@ seed 25: defeat at wave 32 (30.3 game minutes)
   w29 lost 0 lives 20 press 1.87 gold 23 [a1 a2 b1 g2 s1]
   w30 lost 2 lives 18 press 1.87 gold 99 [a1 a2 a2 b1 g2 s1]
   w31 lost 17 lives 1 press 1.35 gold 70 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
-seed 26: defeat at wave 46 (51.3 game minutes)
+seed 26: defeat at wave 53 (63.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 43, pre-boss gold 156, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 56, pre-boss gold 173, rewards upgradeCost 1
   L2: waves 1-6 lost 1, boss wave lost 0, mid gold 63, pre-boss gold 265, rewards upgradeCost 1 speed 1
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 64, pre-boss gold 246, rewards upgradeCost 1 speed 1 bounty 1
   L4: waves 1-6 lost 9, boss wave lost 0, mid gold 78, pre-boss gold 309, rewards upgradeCost 1 damage 1 speed 1 bounty 1
   L5: waves 1-6 lost 6, boss wave lost 0, mid gold 121, pre-boss gold 274, rewards upgradeCost 1 damage 1 speed 2 bounty 1
+  L6: waves 1-6 lost 8, boss wave lost 0, mid gold 140, pre-boss gold 472, rewards upgradeCost 1 damage 1 range 1 speed 2 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 69 [a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 29 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 47 [a1 a2 b1 g2 s1]
@@ -1165,8 +1193,15 @@ seed 26: defeat at wave 46 (51.3 game minutes)
   w42 lost 0 lives 14 press 2.25 gold 265 []
   w43 lost 0 lives 20 press 1.9 gold 81 [a1 a1 a2 b1 b1 g1 g2 s1 s1]
   w44 lost 0 lives 20 press 2.22 gold 116 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 0 lives 20 press 2.3 gold 73 [a2 a2 a2 a2 b1 b2 g2 g2 g2 s2 s2]
-seed 27: defeat at wave 46 (51.5 game minutes)
+  w45 lost 0 lives 20 press 2.3 gold 58 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w46 lost 8 lives 12 press 1.84 gold 27 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
+  w47 lost 0 lives 12 press 2.15 gold 418 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w48 lost 0 lives 12 press 2.3 gold 472 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s3]
+  w49 lost 0 lives 12 press 2.3 gold 386 []
+  w50 lost 0 lives 20 press 1.93 gold 51 [a1 a2 a2 b1 g1 g2 s1]
+  w51 lost 4 lives 16 press 1.93 gold 50 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
+  w52 lost 11 lives 5 press 1.39 gold 161 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+seed 27: defeat at wave 45 (50.5 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 55, pre-boss gold 113, rewards none
   L1: waves 1-6 lost 2, boss wave lost 5, boss got through, mid gold 56, pre-boss gold 181, rewards damage 1
   L2: waves 1-6 lost 8, boss wave lost 0, mid gold 34, pre-boss gold 170, rewards upgradeCost 1 damage 1
@@ -1215,15 +1250,14 @@ seed 27: defeat at wave 46 (51.5 game minutes)
   w40 lost 0 lives 20 press 2.25 gold 103 [a3 a3 a4c a4v b3 b3 b3 g4a g4k s3 s3]
   w41 lost 0 lives 20 press 2.25 gold 91 [a4c a4c a4v a4v b4c b4r b4r g4a g4k s4p s4t]
   w42 lost 0 lives 20 press 2.25 gold 1289 []
-  w43 lost 0 lives 20 press 1.9 gold 64 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 1 lives 19 press 1.9 gold 64 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 18 lives 1 press 1.37 gold 47 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-seed 28: defeat at wave 39 (39.9 game minutes)
+  w43 lost 0 lives 20 press 1.9 gold 10 [a1 a1 a2 b1 b1 g1 g2 s1]
+  w44 lost 6 lives 14 press 1.9 gold 22 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+seed 28: defeat at wave 38 (38.7 game minutes)
   L0: waves 1-6 lost 2, boss wave lost 5, boss got through, mid gold 49, pre-boss gold 168, rewards none
   L1: waves 1-6 lost 11, boss wave lost 5, boss got through, mid gold 43, pre-boss gold 200, rewards damage 1
-  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 66, pre-boss gold 272, rewards damage 1 range 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 100, pre-boss gold 350, rewards upgradeCost 1 damage 1 range 1
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 99, pre-boss gold 350, rewards upgradeCost 2 damage 1 range 1
+  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 68, pre-boss gold 151, rewards damage 1 range 1
+  L3: waves 1-6 lost 3, boss wave lost 0, mid gold 51, pre-boss gold 221, rewards upgradeCost 1 damage 1 range 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 108, pre-boss gold 315, rewards upgradeCost 2 damage 1 range 1
   w1 lost 0 lives 20 press 1.17 gold 63 [a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 83 [a1 a1 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 6 [a2 a2 b1 g2]
@@ -1238,37 +1272,36 @@ seed 28: defeat at wave 39 (39.9 game minutes)
   w12 lost 2 lives 9 press 2.05 gold 40 [a2 a2 a2 a2 b2 b2 g2 g2 s2 s2]
   w13 lost 0 lives 9 press 2.2 gold 124 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
   w14 lost 5 lives 4 press 1.98 gold 115 []
-  w15 lost 0 lives 20 press 1.74 gold 40 [a1 a1 b1 g1 g1 s1]
-  w16 lost 0 lives 20 press 2.04 gold 76 [a1 a1 a2 b1 g1 g2 s1]
-  w17 lost 0 lives 20 press 2.2 gold 35 [a1 a2 a2 a2 b1 g2 g2 s1 s1]
-  w18 lost 0 lives 20 press 2.2 gold 113 [a2 a2 a2 a2 b1 b2 g2 g2 g2 s2 s2]
-  w19 lost 0 lives 20 press 2.2 gold 68 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w20 lost 0 lives 20 press 2.2 gold 72 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 20 press 2.2 gold 51 []
-  w22 lost 0 lives 20 press 1.87 gold 88 [a2 a2 b1 g1 s1]
-  w23 lost 0 lives 20 press 2.19 gold 30 [a1 a2 a2 b1 b2 g1 g1 s1 s2]
-  w24 lost 0 lives 20 press 2.2 gold 95 [a2 a2 a2 a2 b1 b2 g2 g2 s1 s2]
-  w25 lost 0 lives 20 press 2.2 gold 71 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s1 s3]
-  w26 lost 0 lives 20 press 2.2 gold 214 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 148 [a4c a4c a4v a4v b3 b4c g3 g3 g4k s3 s4t]
-  w28 lost 0 lives 20 press 2.2 gold 116 []
-  w29 lost 0 lives 20 press 1.87 gold 7 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 68 [a2 a2 a2 b1 b1 g1 g2 s2]
-  w31 lost 0 lives 20 press 2.2 gold 29 [a1 a2 a2 a2 b2 b2 g1 g2 g2 s2 s2]
-  w32 lost 0 lives 20 press 2.2 gold 168 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
-  w33 lost 0 lives 20 press 2.2 gold 225 [a3 a3 a3 a3 b3 b3 g3 g3 g4a s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 106 [a4c a4c a4v a4v b3 b4r g3 g3 g4a s3 s4t]
-  w35 lost 0 lives 20 press 2.2 gold 46 []
-  w36 lost 0 lives 20 press 1.87 gold 38 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 5 lives 15 press 1.87 gold 23 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 12 lives 3 press 1.35 gold 35 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 29: defeat at wave 46 (50.7 game minutes)
+  w15 lost 0 lives 20 press 1.74 gold 74 [a1 a2 b1 g1 s1]
+  w16 lost 0 lives 20 press 2.04 gold 17 [a2 a2 b2 g2 s1]
+  w17 lost 0 lives 20 press 2.2 gold 76 [a2 a2 a2 b2 g1 g2 s1 s1]
+  w18 lost 0 lives 20 press 2.2 gold 34 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
+  w19 lost 0 lives 20 press 2.2 gold 139 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
+  w20 lost 0 lives 20 press 2.2 gold 151 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
+  w21 lost 0 lives 20 press 2.2 gold 25 []
+  w22 lost 0 lives 20 press 1.87 gold 69 [a2 a2 b1 g1 s1]
+  w23 lost 0 lives 20 press 2.19 gold 34 [a1 a2 a2 b1 g2 s2]
+  w24 lost 2 lives 18 press 2.19 gold 4 [a2 a2 a2 a2 b1 g2 g2 s2 s2]
+  w25 lost 1 lives 17 press 2.19 gold 41 [a2 a2 a3 a3 a3 b2 b2 g2 g2 s2 s2]
+  w26 lost 0 lives 17 press 2.2 gold 108 [a3 a3 a3 a3 a3 b3 b3 g3 g3 s3 s3]
+  w27 lost 0 lives 17 press 2.2 gold 45 [a4c a4c a4c a4v a4v b3 b3 g4a g4k s3 s3]
+  w28 lost 0 lives 17 press 2.2 gold 104 []
+  w29 lost 0 lives 20 press 1.87 gold 2 [a2 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 79 [a1 a2 a2 b1 b1 g1 g2 s2]
+  w31 lost 0 lives 20 press 2.2 gold 122 [a2 a2 a2 a2 b2 b2 g1 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 52 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
+  w33 lost 0 lives 20 press 2.2 gold 287 [a3 a3 a3 a3 b3 b3 g3 g3 g4a s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 20 [a4c a4c a4v a4v b4c b4r g3 g3 g4a s3 s4t]
+  w35 lost 0 lives 20 press 2.2 gold 269 []
+  w36 lost 0 lives 20 press 1.87 gold 59 [a2 a2 b1 g2 s1]
+  w37 lost 0 lives 20 press 2.19 gold 15 [a2 a2 a2 b1 g1 g2 s2]
+seed 29: defeat at wave 46 (52.4 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 39, pre-boss gold 150, rewards none
   L1: waves 1-6 lost 2, boss wave lost 0, mid gold 44, pre-boss gold 166, rewards upgradeCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 65, pre-boss gold 256, rewards upgradeCost 1 damage 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 56, pre-boss gold 182, rewards upgradeCost 1 damage 1 range 1
-  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 114, pre-boss gold 353, rewards upgradeCost 1 damage 1 range 1 bounty 1
-  L5: waves 1-6 lost 12, boss wave lost 0, mid gold 83, pre-boss gold 438, rewards upgradeCost 2 damage 1 range 1 bounty 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 62, pre-boss gold 341, rewards upgradeCost 1 damage 1 range 1
+  L4: waves 1-6 lost 2, boss wave lost 0, mid gold 154, pre-boss gold 251, rewards upgradeCost 1 damage 1 range 1 bounty 1
+  L5: waves 1-6 lost 5, boss wave lost 0, mid gold 134, pre-boss gold 391, rewards upgradeCost 2 damage 1 range 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 41 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 37 [a1 a2 b1 g2 s1]
@@ -1290,37 +1323,36 @@ seed 29: defeat at wave 46 (50.7 game minutes)
   w19 lost 0 lives 20 press 2.2 gold 32 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s3 s3]
   w20 lost 0 lives 20 press 2.2 gold 71 [a3 a3 a3 a4v b3 b3 b3 g3 g4k s3 s3]
   w21 lost 0 lives 20 press 2.2 gold 189 []
-  w22 lost 0 lives 20 press 1.87 gold 6 [a2 a2 b1 g1 g2 s1]
-  w23 lost 0 lives 20 press 2.19 gold 52 [a1 a2 a2 b1 g2 g2 s2]
-  w24 lost 0 lives 20 press 2.2 gold 28 [a2 a3 a3 b2 g2 g2 s1 s2]
-  w25 lost 0 lives 20 press 2.2 gold 46 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 150 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 185 [a4c a4c a4v a4v b3 b3 g4a g4a g4k s3 s3]
-  w28 lost 0 lives 20 press 2.2 gold 156 []
-  w29 lost 0 lives 20 press 1.87 gold 101 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 95 [a2 a2 a2 b1 g2 g2 s1]
-  w31 lost 8 lives 12 press 1.75 gold 126 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w32 lost 2 lives 10 press 1.75 gold 12 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 10 press 2.05 gold 236 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 10 press 2.2 gold 141 [a3 a3 a3 a4v b3 b3 b3 g3 g4a s4p s4t]
-  w35 lost 0 lives 10 press 2.2 gold 260 []
-  w36 lost 0 lives 20 press 1.87 gold 57 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 1 lives 19 press 1.87 gold 111 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 0 lives 19 press 2.19 gold 127 [a2 a2 a2 a2 b1 b2 g2 g2 g2 s2 s2]
-  w39 lost 11 lives 8 press 1.75 gold 87 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s2]
-  w40 lost 0 lives 8 press 2.05 gold 31 [a3 a3 a4c a4v b3 b3 g3 g3 g3 s3 s3]
-  w41 lost 0 lives 8 press 2.25 gold 273 [a4c a4c a4v a4v b3 b3 g4a g4a g4k s3 s4t]
-  w42 lost 0 lives 8 press 2.25 gold 447 []
-  w43 lost 0 lives 20 press 1.9 gold 69 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 1 lives 19 press 1.9 gold 102 [a2 a2 a2 a2 b1 b1 g1 g2 g2 s1 s1]
-  w45 lost 0 lives 19 press 2.22 gold 166 [a2 a2 a2 a2 b1 b2 g2 g2 g2 s2 s2]
-seed 30: defeat at wave 45 (51.1 game minutes)
+  w22 lost 0 lives 20 press 1.87 gold 92 [a2 a2 b1 g2 s1]
+  w23 lost 0 lives 20 press 2.19 gold 79 [a2 a2 a2 b2 g2 s2]
+  w24 lost 0 lives 20 press 2.2 gold 36 [a1 a2 a3 a3 b2 b2 g2 g2 s2 s2]
+  w25 lost 0 lives 20 press 2.2 gold 76 [a2 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
+  w26 lost 0 lives 20 press 2.2 gold 29 [a3 a3 a4c a4v b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 96 [a3 a4c a4v a4v b4c b4r g3 g3 g4k s3 s4t]
+  w28 lost 0 lives 20 press 2.2 gold 188 []
+  w29 lost 0 lives 20 press 1.87 gold 89 [a1 a2 b1 g1 g2 s1]
+  w30 lost 0 lives 20 press 2.19 gold 127 [a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 131 [a2 a2 a2 a2 b1 b2 g2 g2 g2 s2 s2]
+  w32 lost 2 lives 18 press 2.2 gold 239 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s2]
+  w33 lost 0 lives 18 press 2.2 gold 184 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s4t]
+  w34 lost 0 lives 18 press 2.2 gold 251 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s4t]
+  w35 lost 0 lives 18 press 2.2 gold 591 []
+  w36 lost 0 lives 20 press 1.87 gold 103 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 118 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 5 lives 15 press 1.97 gold 185 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w39 lost 0 lives 15 press 2.25 gold 2 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w40 lost 0 lives 15 press 2.25 gold 260 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w41 lost 0 lives 15 press 2.25 gold 18 [a4c a4c a4v a4v b3 b4c b4c g4a g4k s4p s4t]
+  w42 lost 0 lives 15 press 2.25 gold 750 []
+  w43 lost 0 lives 20 press 1.9 gold 53 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 4 lives 16 press 1.71 gold 51 [a1 a2 a2 a2 b1 b1 g1 g2 g2 s1 s1]
+  w45 lost 0 lives 16 press 2 gold 200 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
+seed 30: defeat at wave 39 (41.5 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 37, pre-boss gold 186, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 41, pre-boss gold 207, rewards damage 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 54, pre-boss gold 241, rewards damage 1 speed 1
   L3: waves 1-6 lost 0, boss wave lost 0, mid gold 70, pre-boss gold 252, rewards upgradeCost 1 damage 1 speed 1
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 93, pre-boss gold 195, rewards upgradeCost 1 damage 1 range 1 speed 1
-  L5: waves 1-6 lost 5, boss wave lost 0, mid gold 107, pre-boss gold 432, rewards upgradeCost 1 damage 1 range 1 speed 1 bounty 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 110, pre-boss gold 337, rewards upgradeCost 1 damage 1 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 17 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 37 [a1 a1 b1 g2]
   w3 lost 0 lives 20 press 1.6 gold 61 [a2 a2 b1 g2]
@@ -1349,28 +1381,22 @@ seed 30: defeat at wave 45 (51.1 game minutes)
   w26 lost 0 lives 20 press 2.2 gold 72 [a3 a3 a3 a4v b3 b3 g3 g3 g4k s3 s3]
   w27 lost 0 lives 20 press 2.2 gold 37 [a4c a4c a4v a4v b4c b4r g3 g3 g4k s3 s4t]
   w28 lost 0 lives 20 press 2.2 gold 348 []
-  w29 lost 0 lives 20 press 1.87 gold 102 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 91 [a1 a2 a2 a2 b1 b1 g1 g2 s1]
-  w31 lost 0 lives 20 press 2.2 gold 26 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w32 lost 0 lives 20 press 2.2 gold 173 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w33 lost 0 lives 20 press 2.2 gold 72 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 195 [a4c a4c a4v a4v b3 b3 g3 g3 g4k s3 s4t]
-  w35 lost 0 lives 20 press 2.2 gold 196 []
-  w36 lost 0 lives 20 press 1.87 gold 28 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 34 [a1 a1 a2 a2 b1 b1 g2 g2 s1 s1]
-  w38 lost 0 lives 20 press 2.25 gold 88 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w39 lost 5 lives 15 press 2.02 gold 152 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s3]
-  w40 lost 0 lives 15 press 2.25 gold 234 [a3 a3 a4v a4v b3 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 15 press 2.25 gold 139 [a4c a4c a4v a4v b3 b3 b4c g4a g4k s3 s4t]
-  w42 lost 0 lives 15 press 2.25 gold 312 []
-  w43 lost 0 lives 20 press 1.9 gold 86 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 129 [a1 a1 a1 a2 b1 b1 g1 g1 g2 s1 s1]
-seed 31: defeat at wave 38 (38.6 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 92 [a1 a1 a1 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 40 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 159 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 72 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 187 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 32 [a3 a4c a4v a4v b3 b3 b3 g4a g4k s3 s4t]
+  w35 lost 0 lives 20 press 2.2 gold 183 []
+  w36 lost 0 lives 20 press 1.87 gold 130 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 78 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 15 lives 5 press 1.75 gold 169 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+seed 31: defeat at wave 38 (38.9 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 62, pre-boss gold 136, rewards none
-  L1: waves 1-6 lost 0, boss wave lost 0, mid gold 51, pre-boss gold 185, rewards range 1
-  L2: waves 1-6 lost 9, boss wave lost 0, mid gold 66, pre-boss gold 199, rewards range 1 speed 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 70, pre-boss gold 330, rewards upgradeCost 1 range 1 speed 1
-  L4: waves 1-6 lost 7, boss wave lost 0, mid gold 92, pre-boss gold 242, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L1: waves 1-6 lost 0, boss wave lost 0, mid gold 46, pre-boss gold 221, rewards range 1
+  L2: waves 1-6 lost 1, boss wave lost 0, mid gold 50, pre-boss gold 216, rewards range 1 speed 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 71, pre-boss gold 331, rewards upgradeCost 1 range 1 speed 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 84, pre-boss gold 284, rewards upgradeCost 1 damage 1 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 37 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 59 [a2 a2 b1 g2]
@@ -1382,33 +1408,33 @@ seed 31: defeat at wave 38 (38.6 game minutes)
   w9 lost 0 lives 20 press 2.19 gold 11 [a1 a1 a2 b1 g2 s1]
   w10 lost 0 lives 20 press 2.2 gold 48 [a2 a2 a2 b1 g1 g2 s1]
   w11 lost 0 lives 20 press 2.2 gold 51 [a2 a2 a2 b1 b2 g2 g2 s1 s2]
-  w12 lost 0 lives 20 press 2.2 gold 80 [a2 a2 a2 a3 b2 b2 g2 g2 g2 s2 s2]
-  w13 lost 0 lives 20 press 2.2 gold 67 [a2 a3 a3 a3 b2 b2 g2 g2 g3 s3 s3]
-  w14 lost 0 lives 20 press 2.2 gold 169 []
-  w15 lost 0 lives 20 press 1.87 gold 37 [a1 a2 b1 g1 s1]
-  w16 lost 0 lives 20 press 2.19 gold 6 [a1 a2 a2 b1 g1 g2 s1]
-  w17 lost 0 lives 20 press 2.2 gold 113 [a2 a2 a2 b1 g2 g2 s2]
-  w18 lost 2 lives 18 press 2.2 gold 59 [a2 a2 a2 a3 b2 b2 g2 g2 s2 s2]
-  w19 lost 7 lives 11 press 1.76 gold 117 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w20 lost 0 lives 11 press 2.06 gold 33 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 11 press 2.2 gold 566 []
-  w22 lost 0 lives 20 press 1.87 gold 71 [a1 a2 b1 g1 g1 s2]
-  w23 lost 0 lives 20 press 2.19 gold 105 [a1 a2 a2 b2 g1 g1 s2]
-  w24 lost 0 lives 20 press 2.2 gold 13 [a1 a2 a2 a3 b2 b2 g1 g2 s1 s2]
-  w25 lost 0 lives 20 press 2.2 gold 57 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 104 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 152 [a3 a4c a4c a4v b3 b4c g3 g4a g4k s3 s4t]
-  w28 lost 0 lives 20 press 2.2 gold 86 []
-  w29 lost 0 lives 20 press 1.87 gold 52 [a1 a2 b1 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 101 [a1 a2 a2 b1 b1 g2 g2 s1]
-  w31 lost 0 lives 20 press 2.2 gold 82 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s1]
-  w32 lost 7 lives 13 press 1.76 gold 9 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w33 lost 0 lives 13 press 2.06 gold 217 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 13 press 2.2 gold 242 [a3 a3 a4c a4v b3 b3 g3 g3 g4a s3 s4t]
-  w35 lost 0 lives 13 press 2.2 gold 115 []
-  w36 lost 0 lives 20 press 1.87 gold 15 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w37 lost 6 lives 14 press 1.5 gold 52 [a1 a1 a1 a2 b1 b1 g1 g1 g2 s1 s1]
-seed 32: defeat at wave 46 (49.8 game minutes)
+  w12 lost 0 lives 20 press 2.2 gold 52 [a2 a2 a3 a3 b2 b2 g2 g2 g2 s1 s2]
+  w13 lost 0 lives 20 press 2.2 gold 69 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s3]
+  w14 lost 0 lives 20 press 2.2 gold 189 []
+  w15 lost 0 lives 20 press 1.87 gold 33 [a1 a2 b1 g1 s1]
+  w16 lost 1 lives 19 press 1.87 gold 7 [a1 a2 a2 b1 g1 g2 s1]
+  w17 lost 0 lives 19 press 2.19 gold 4 [a2 a2 a2 b1 g2 g2 s1 s2]
+  w18 lost 0 lives 19 press 2.2 gold 52 [a2 a2 a2 a2 b1 b2 g2 g2 s2 s2]
+  w19 lost 0 lives 19 press 2.2 gold 152 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w20 lost 0 lives 19 press 2.2 gold 62 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w21 lost 0 lives 19 press 2.2 gold 321 []
+  w22 lost 0 lives 20 press 1.87 gold 12 [a1 a2 b1 g2 s2]
+  w23 lost 0 lives 20 press 2.19 gold 31 [a2 a2 a2 b2 g2 s2]
+  w24 lost 0 lives 20 press 2.2 gold 92 [a2 a2 a2 a2 b2 g2 g2 s2 s2]
+  w25 lost 0 lives 20 press 2.2 gold 16 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
+  w26 lost 0 lives 20 press 2.2 gold 201 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 200 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
+  w28 lost 0 lives 20 press 2.2 gold 103 []
+  w29 lost 0 lives 20 press 1.87 gold 81 [a1 a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 69 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 23 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s1 s2]
+  w32 lost 0 lives 20 press 2.2 gold 113 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 135 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 68 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 309 []
+  w36 lost 0 lives 20 press 1.87 gold 0 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 32 [a1 a1 a1 a2 b1 b1 g1 g1 g1 s1 s1]
+seed 32: defeat at wave 46 (49.9 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 49, pre-boss gold 137, rewards none
   L1: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 61, pre-boss gold 247, rewards towerCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 68, pre-boss gold 257, rewards towerCost 1 bounty 1
@@ -1457,15 +1483,14 @@ seed 32: defeat at wave 46 (49.8 game minutes)
   w40 lost 0 lives 5 press 1.66 gold 155 [a3 a3 a3 a3 b2 b2 g3 g3 s3 s3 s3]
   w41 lost 0 lives 5 press 1.75 gold 236 [a3 a4c a4c a4v b3 b3 g3 g3 s3 s3 s3]
   w42 lost 0 lives 5 press 1.84 gold 382 []
-  w43 lost 0 lives 20 press 1.66 gold 2 [a1 a1 a1 a2 b1 b1 g1 g2 s1]
-  w44 lost 1 lives 19 press 1.66 gold 150 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 0 lives 19 press 1.94 gold 3 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 33: defeat at wave 39 (40.5 game minutes)
+  w43 lost 0 lives 20 press 1.66 gold 96 [a2 a2 b1 b1 g2 s1]
+  w44 lost 0 lives 20 press 1.94 gold 112 [a2 a2 a2 a2 b1 b1 g1 g2 s1]
+  w45 lost 1 lives 19 press 2.28 gold 83 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+seed 33: defeat at wave 32 (31.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 60, pre-boss gold 157, rewards none
   L1: waves 1-6 lost 7, boss wave lost 5, boss got through, mid gold 51, pre-boss gold 181, rewards damage 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 51, pre-boss gold 228, rewards upgradeCost 1 damage 1
-  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 52, pre-boss gold 253, rewards upgradeCost 1 damage 1 range 1
-  L4: waves 1-6 lost 3, boss wave lost 0, mid gold 65, pre-boss gold 246, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 58, pre-boss gold 225, rewards upgradeCost 1 damage 1 range 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 62 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 96 [a2 a2 b1 g2]
@@ -1490,21 +1515,14 @@ seed 33: defeat at wave 39 (40.5 game minutes)
   w22 lost 0 lives 20 press 1.87 gold 43 [a1 a2 b1 g1 g1 s1]
   w23 lost 0 lives 20 press 2.19 gold 53 [a2 a2 a2 b1 g1 g2 s1]
   w24 lost 0 lives 20 press 2.2 gold 85 [a2 a2 a2 b2 b2 g2 g2 s1]
-  w25 lost 0 lives 20 press 2.2 gold 51 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w26 lost 0 lives 20 press 2.2 gold 29 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 20 press 2.2 gold 27 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s4t]
-  w28 lost 0 lives 20 press 2.2 gold 332 []
-  w29 lost 0 lives 20 press 1.87 gold 53 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 38 [a2 a2 a2 b1 b1 g1 g2 s1]
-  w31 lost 3 lives 17 press 2.19 gold 3 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w32 lost 0 lives 17 press 2.2 gold 16 [a3 a3 a3 a3 b2 b2 b2 g2 g3 s2 s2]
-  w33 lost 0 lives 17 press 2.2 gold 215 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 17 press 2.2 gold 246 [a4c a4c a4v a4v b3 b3 b3 g3 g4k s3 s3]
-  w35 lost 0 lives 17 press 2.2 gold 354 []
-  w36 lost 0 lives 20 press 1.87 gold 31 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 44 [a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 14 lives 6 press 1.75 gold 35 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
-seed 34: defeat at wave 46 (47.6 game minutes)
+  w25 lost 0 lives 20 press 2.2 gold 8 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
+  w26 lost 0 lives 20 press 2.2 gold 100 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 138 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s3]
+  w28 lost 0 lives 20 press 2.2 gold 58 []
+  w29 lost 0 lives 20 press 1.87 gold 23 [a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 77 [a1 a2 a2 b1 b1 g1 g1 s1]
+  w31 lost 13 lives 7 press 1.75 gold 6 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
+seed 34: defeat at wave 45 (46.6 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 67, pre-boss gold 111, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 49, pre-boss gold 182, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 39, pre-boss gold 210, rewards upgradeCost 1 speed 1
@@ -1553,9 +1571,8 @@ seed 34: defeat at wave 46 (47.6 game minutes)
   w40 lost 0 lives 10 press 2.25 gold 172 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
   w41 lost 0 lives 10 press 2.25 gold 318 [a3 a4c a4c a4v b3 b3 g3 g3 g4a s3 s4t]
   w42 lost 0 lives 10 press 2.25 gold 52 []
-  w43 lost 0 lives 20 press 1.9 gold 96 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w44 lost 2 lives 18 press 1.9 gold 127 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w45 lost 10 lives 8 press 1.52 gold 56 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
+  w43 lost 0 lives 20 press 1.9 gold 31 [a2 a2 b1 g2 s1]
+  w44 lost 11 lives 9 press 1.71 gold 63 [a1 a2 a2 b1 g2 g2 s1]
 seed 35: defeat at wave 18 (14.8 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 45, pre-boss gold 228, rewards none
   L1: waves 1-6 lost 8, boss wave lost 5, boss got through, mid gold 42, pre-boss gold 164, rewards upgradeCost 1
@@ -1613,13 +1630,11 @@ seed 36: defeat at wave 33 (31.9 game minutes)
   w30 lost 10 lives 10 press 1.5 gold 56 [a2 a2 a2 b1 g2 g2 s1]
   w31 lost 8 lives 2 press 1.08 gold 66 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
   w32 lost 0 lives 2 press 1.14 gold 19 [a2 a2 a2 a2 a2 b2 b2 g2 g2 s2 s2]
-seed 37: defeat at wave 45 (50.7 game minutes)
+seed 37: defeat at wave 32 (30.7 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 73, pre-boss gold 137, rewards none
   L1: waves 1-6 lost 1, boss wave lost 0, mid gold 44, pre-boss gold 223, rewards speed 1
-  L2: waves 1-6 lost 4, boss wave lost 0, mid gold 56, pre-boss gold 204, rewards range 1 speed 1
-  L3: waves 1-6 lost 15, boss wave lost 0, mid gold 68, pre-boss gold 289, rewards range 2 speed 1
-  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 111, pre-boss gold 292, rewards damage 1 range 2 speed 1
-  L5: waves 1-6 lost 0, boss wave lost 0, mid gold 82, pre-boss gold 377, rewards damage 1 range 2 speed 1 bounty 1
+  L2: waves 1-6 lost 0, boss wave lost 0, mid gold 54, pre-boss gold 275, rewards range 1 speed 1
+  L3: waves 1-6 lost 0, boss wave lost 0, mid gold 87, pre-boss gold 186, rewards range 2 speed 1
   w1 lost 0 lives 20 press 1.17 gold 63 [a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 101 [a1 a1 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 82 [a1 a2 b1 g2]
@@ -1636,34 +1651,21 @@ seed 37: defeat at wave 45 (50.7 game minutes)
   w14 lost 0 lives 19 press 2.2 gold 515 []
   w15 lost 0 lives 20 press 1.87 gold 23 [a1 a2 b1 g1 s1]
   w16 lost 0 lives 20 press 2.19 gold 72 [a2 a2 b1 g2 s1]
-  w17 lost 0 lives 20 press 2.2 gold 30 [a2 a2 a2 b2 g2 g2 s2]
-  w18 lost 2 lives 18 press 2.2 gold 87 [a2 a2 a2 a2 b1 b2 g2 g2 s1 s2]
-  w19 lost 2 lives 16 press 2.2 gold 66 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w20 lost 0 lives 16 press 2.2 gold 90 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w21 lost 0 lives 16 press 2.2 gold 272 []
-  w22 lost 0 lives 20 press 1.87 gold 71 [a1 a2 b1 g1 g1 s1]
-  w23 lost 0 lives 20 press 2.19 gold 17 [a2 a2 a2 b1 g1 g2 s1]
-  w24 lost 0 lives 20 press 2.2 gold 38 [a2 a2 a2 a2 b1 g2 g2 s1 s2]
-  w25 lost 15 lives 5 press 1.58 gold 116 [a2 a2 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w26 lost 0 lives 5 press 1.67 gold 97 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s2 s3]
-  w27 lost 0 lives 5 press 1.76 gold 101 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s4p]
-  w28 lost 0 lives 5 press 1.85 gold 227 []
-  w29 lost 0 lives 20 press 1.67 gold 47 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 1.95 gold 1 [a2 a2 a2 b1 g1 g2 s1 s1]
-  w31 lost 0 lives 20 press 2.2 gold 143 [a1 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-  w32 lost 0 lives 20 press 2.2 gold 159 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w33 lost 0 lives 20 press 2.2 gold 205 [a3 a3 a3 a3 b2 b2 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 20 press 2.2 gold 292 [a3 a3 a3 a4v b3 b3 g3 g4a g4k s3 s3]
-  w35 lost 0 lives 20 press 2.2 gold 88 []
-  w36 lost 0 lives 20 press 1.87 gold 123 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 133 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-  w38 lost 0 lives 20 press 2.25 gold 52 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w39 lost 0 lives 20 press 2.25 gold 73 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
-  w40 lost 0 lives 20 press 2.25 gold 29 [a3 a3 a3 a4v b3 b3 g3 g3 g4a s3 s3]
-  w41 lost 0 lives 20 press 2.25 gold 377 [a4c a4c a4v a4v b3 b3 g4a g4k g4k s3 s3]
-  w42 lost 0 lives 20 press 2.25 gold 218 []
-  w43 lost 0 lives 20 press 1.9 gold 92 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 11 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
+  w17 lost 0 lives 20 press 2.2 gold 64 [a2 a2 a2 b2 g2 g2 s2]
+  w18 lost 0 lives 20 press 2.2 gold 61 [a2 a2 a2 a3 b2 b2 g2 g2 s2 s2]
+  w19 lost 0 lives 20 press 2.2 gold 51 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w20 lost 0 lives 20 press 2.2 gold 97 [a3 a3 a3 a4v b3 b3 b3 g3 g3 s3 s3]
+  w21 lost 0 lives 20 press 2.2 gold 133 []
+  w22 lost 0 lives 20 press 1.87 gold 18 [a2 a2 b1 g2 s1]
+  w23 lost 0 lives 20 press 2.19 gold 73 [a1 a2 a2 b1 b1 g1 g2 s1]
+  w24 lost 0 lives 20 press 2.2 gold 121 [a2 a2 a2 a2 b2 b2 g1 g1 g2 s1 s2]
+  w25 lost 0 lives 20 press 2.2 gold 15 [a3 a3 a3 a3 b2 b2 g2 g2 g3 s2 s2]
+  w26 lost 0 lives 20 press 2.2 gold 205 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w27 lost 0 lives 20 press 2.2 gold 186 [a4c a4c a4v a4v b3 b3 g3 g3 g4k s3 s3]
+  w28 lost 0 lives 20 press 2.2 gold 172 []
+  w29 lost 0 lives 20 press 1.87 gold 57 [a1 a1 a1 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 74 [a1 a1 a2 b1 b1 g1 g2 s1]
+  w31 lost 15 lives 5 press 1.75 gold 7 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
 seed 38: defeat at wave 47 (50.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 48, pre-boss gold 179, rewards none
   L1: waves 1-6 lost 3, boss wave lost 5, boss got through, mid gold 65, pre-boss gold 153, rewards speed 1
@@ -1717,13 +1719,13 @@ seed 38: defeat at wave 47 (50.3 game minutes)
   w44 lost 1 lives 19 press 1.51 gold 98 [a2 a2 a2 b1 g1 g2 s1]
   w45 lost 8 lives 11 press 1.2 gold 42 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s1]
   w46 lost 2 lives 9 press 1.2 gold 70 [a2 a2 a2 a2 b1 b1 g2 g2 s2 s2 s2]
-seed 39: defeat at wave 46 (51.5 game minutes)
+seed 39: defeat at wave 47 (53.3 game minutes)
   L0: waves 1-6 lost 2, boss wave lost 5, boss got through, mid gold 38, pre-boss gold 132, rewards none
   L1: waves 1-6 lost 1, boss wave lost 5, boss got through, mid gold 47, pre-boss gold 231, rewards speed 1
   L2: waves 1-6 lost 2, boss wave lost 1, mid gold 78, pre-boss gold 207, rewards damage 1 speed 1
   L3: waves 1-6 lost 1, boss wave lost 0, mid gold 56, pre-boss gold 261, rewards damage 1 range 1 speed 1
-  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 114, pre-boss gold 325, rewards damage 2 range 1 speed 1
-  L5: waves 1-6 lost 5, boss wave lost 0, mid gold 72, pre-boss gold 512, rewards damage 3 range 1 speed 1
+  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 81, pre-boss gold 344, rewards damage 2 range 1 speed 1
+  L5: waves 1-6 lost 2, boss wave lost 0, mid gold 105, pre-boss gold 274, rewards damage 3 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 5 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 23 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 39 [a2 a2 b1 g2]
@@ -1752,30 +1754,32 @@ seed 39: defeat at wave 46 (51.5 game minutes)
   w26 lost 0 lives 19 press 2.2 gold 28 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
   w27 lost 0 lives 19 press 2.2 gold 11 [a3 a4c a4v a4v b3 b3 g3 g4a g4k s3 s4t]
   w28 lost 0 lives 19 press 2.2 gold 243 []
-  w29 lost 0 lives 20 press 1.87 gold 54 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 92 [a1 a2 a2 b1 g1 g2 s1 s1]
-  w31 lost 0 lives 20 press 2.2 gold 70 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s1]
-  w32 lost 0 lives 20 press 2.2 gold 184 [a2 a2 a2 a3 b2 b2 g2 g2 g2 s2 s2]
-  w33 lost 10 lives 10 press 1.76 gold 172 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 10 press 2.06 gold 84 [a3 a3 a4v a4v b3 b3 g3 g4a g4a s3 s3]
-  w35 lost 0 lives 10 press 2.2 gold 303 []
-  w36 lost 0 lives 20 press 1.87 gold 23 [a1 a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 45 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 2 lives 18 press 2.19 gold 34 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-  w39 lost 0 lives 18 press 2.25 gold 55 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w40 lost 3 lives 15 press 2.02 gold 203 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w41 lost 0 lives 15 press 2.25 gold 158 [a3 a3 a4c a4v b3 b3 g3 g3 g4a s3 s3]
-  w42 lost 0 lives 15 press 2.25 gold 203 []
-  w43 lost 0 lives 20 press 1.9 gold 149 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 15 lives 5 press 1.37 gold 92 [a1 a2 a2 a2 b1 b1 g1 g1 s1 s1]
-  w45 lost 0 lives 5 press 1.44 gold 68 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s1]
-seed 40: defeat at wave 46 (51.9 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 39 [a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 44 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w31 lost 0 lives 20 press 2.2 gold 90 [a1 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+  w32 lost 10 lives 10 press 1.76 gold 74 [a2 a2 a2 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 10 press 2.06 gold 159 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w34 lost 0 lives 10 press 2.2 gold 24 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w35 lost 0 lives 10 press 2.2 gold 226 []
+  w36 lost 0 lives 20 press 1.87 gold 149 [a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 149 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 2 lives 18 press 2.19 gold 27 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w39 lost 0 lives 18 press 2.25 gold 37 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 18 press 2.25 gold 164 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 18 press 2.25 gold 274 [a3 a4c a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w42 lost 0 lives 18 press 2.25 gold 214 []
+  w43 lost 0 lives 20 press 1.9 gold 160 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w44 lost 1 lives 19 press 1.9 gold 57 [a1 a2 a2 a2 b1 b1 b1 g1 g2 s1 s1]
+  w45 lost 0 lives 19 press 2.22 gold 157 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w46 lost 18 lives 1 press 1.6 gold 84 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+seed 40: defeat at wave 53 (60.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 42, pre-boss gold 151, rewards none
   L1: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 64, pre-boss gold 170, rewards upgradeCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 69, pre-boss gold 312, rewards upgradeCost 1 speed 1
   L3: waves 1-6 lost 3, boss wave lost 0, mid gold 57, pre-boss gold 223, rewards upgradeCost 1 speed 2
   L4: waves 1-6 lost 0, boss wave lost 0, mid gold 54, pre-boss gold 256, rewards upgradeCost 1 damage 1 speed 2
-  L5: waves 1-6 lost 9, boss wave lost 0, mid gold 164, pre-boss gold 402, rewards upgradeCost 1 damage 1 range 1 speed 2
+  L5: waves 1-6 lost 7, boss wave lost 0, mid gold 110, pre-boss gold 418, rewards upgradeCost 1 damage 1 range 1 speed 2
+  L6: waves 1-6 lost 14, boss wave lost 0, mid gold 49, pre-boss gold 427, rewards upgradeCost 1 damage 2 range 1 speed 2
   w1 lost 0 lives 20 press 1.17 gold 29 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 67 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 16 [a1 a2 b1 g2 s1]
@@ -1811,24 +1815,31 @@ seed 40: defeat at wave 46 (51.9 game minutes)
   w33 lost 0 lives 20 press 2.2 gold 93 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
   w34 lost 0 lives 20 press 2.2 gold 256 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s3]
   w35 lost 0 lives 20 press 2.2 gold 132 []
-  w36 lost 0 lives 20 press 1.87 gold 83 [a1 a1 a2 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 132 [a1 a1 a1 a2 b1 b1 b1 g1 g2 s1 s1]
-  w38 lost 9 lives 11 press 1.75 gold 196 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
-  w39 lost 0 lives 11 press 2.05 gold 210 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w40 lost 0 lives 11 press 2.25 gold 191 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
-  w41 lost 0 lives 11 press 2.25 gold 2 [a3 a4c a4v a4v b3 b3 b3 g3 g4a s3 s4t]
-  w42 lost 0 lives 11 press 2.25 gold 95 []
-  w43 lost 0 lives 20 press 1.9 gold 118 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 2 lives 18 press 1.9 gold 162 [a1 a2 a2 a2 b1 b1 g1 g1 s1 s1]
-  w45 lost 13 lives 5 press 1.37 gold 209 [a2 a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
-seed 41: defeat at wave 52 (59.0 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 84 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 126 [a1 a1 a1 a2 b1 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 20 press 2.25 gold 123 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s2 s2]
+  w39 lost 7 lives 13 press 1.8 gold 79 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s3]
+  w40 lost 0 lives 13 press 2.11 gold 140 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 13 press 2.25 gold 33 [a3 a4c a4c a4v b3 b3 b3 g4a g4k s3 s3]
+  w42 lost 0 lives 13 press 2.25 gold 27 []
+  w43 lost 0 lives 20 press 1.9 gold 60 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 47 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 7 lives 13 press 1.78 gold 119 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w46 lost 4 lives 9 press 1.78 gold 8 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 3 lives 6 press 1.6 gold 13 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s3 s3]
+  w48 lost 0 lives 6 press 1.69 gold 149 [a3 a3 a4c a4v b3 b3 b3 g3 g3 s3 s3]
+  w49 lost 0 lives 6 press 1.78 gold 392 []
+  w50 lost 0 lives 20 press 1.62 gold 17 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 1.9 gold 109 [a1 a2 a2 a2 b1 b1 g1 g1 s1 s1]
+  w52 lost 9 lives 11 press 1.52 gold 269 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s1]
+seed 41: defeat at wave 53 (62.0 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 54, pre-boss gold 164, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 77, pre-boss gold 185, rewards damage 1
   L2: waves 1-6 lost 1, boss wave lost 0, mid gold 47, pre-boss gold 179, rewards damage 1 speed 1
   L3: waves 1-6 lost 2, boss wave lost 0, mid gold 78, pre-boss gold 253, rewards damage 1 speed 2
-  L4: waves 1-6 lost 3, boss wave lost 0, mid gold 74, pre-boss gold 370, rewards damage 1 range 1 speed 2
-  L5: waves 1-6 lost 9, boss wave lost 0, mid gold 114, pre-boss gold 397, rewards upgradeCost 1 damage 1 range 1 speed 2
-  L6: waves 1-6 lost 10, boss wave lost 0, mid gold 148, pre-boss gold 484, rewards upgradeCost 1 damage 1 range 1 speed 2 bounty 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 74, pre-boss gold 340, rewards damage 1 range 1 speed 2
+  L5: waves 1-6 lost 3, boss wave lost 0, mid gold 130, pre-boss gold 392, rewards upgradeCost 1 damage 1 range 1 speed 2
+  L6: waves 1-6 lost 10, boss wave lost 0, mid gold 105, pre-boss gold 446, rewards upgradeCost 1 damage 1 range 1 speed 2 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 11 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 66 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 48 [a2 a2 b1 g2]
@@ -1857,30 +1868,31 @@ seed 41: defeat at wave 52 (59.0 game minutes)
   w26 lost 0 lives 18 press 2.2 gold 80 [a3 a3 a3 a3 b2 b3 g2 g3 g3 s3 s3]
   w27 lost 0 lives 18 press 2.2 gold 23 [a3 a4c a4c a4v b3 b3 g3 g4a g4k s3 s3]
   w28 lost 0 lives 18 press 2.2 gold 609 []
-  w29 lost 0 lives 20 press 1.87 gold 51 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 1 lives 19 press 2.19 gold 52 [a2 a2 a2 b1 g1 g2 s1 s1]
-  w31 lost 2 lives 17 press 2.19 gold 17 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2]
-  w32 lost 0 lives 17 press 2.2 gold 152 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 17 press 2.2 gold 98 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 17 press 2.2 gold 83 [a3 a3 a4c a4v b3 b3 b3 g3 g4a s3 s3]
-  w35 lost 0 lives 17 press 2.2 gold 59 []
-  w36 lost 0 lives 20 press 1.87 gold 43 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 81 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
-  w38 lost 7 lives 13 press 1.75 gold 175 [a2 a2 a2 a2 b1 b1 g2 g2 s1 s2 s2]
-  w39 lost 2 lives 11 press 1.75 gold 18 [a2 a3 a3 a3 b2 b2 g2 g2 s2 s2 s2]
-  w40 lost 0 lives 11 press 2.05 gold 255 [a3 a3 a3 a3 b2 b2 g3 g3 s2 s3 s3]
-  w41 lost 0 lives 11 press 2.25 gold 12 [a3 a4c a4c a4v b3 b3 g3 g4k s3 s3 s3]
-  w42 lost 0 lives 11 press 2.25 gold 247 []
-  w43 lost 0 lives 20 press 1.9 gold 87 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 145 [a1 a2 a2 a2 b1 b1 b1 g1 g2 s1 s1]
-  w45 lost 9 lives 11 press 1.78 gold 152 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
-  w46 lost 1 lives 10 press 1.78 gold 131 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w47 lost 0 lives 10 press 2.08 gold 226 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
-  w48 lost 0 lives 10 press 2.3 gold 79 [a3 a4c a4c a4v b3 b3 b3 g3 g4a s3 s4t]
-  w49 lost 0 lives 10 press 2.3 gold 276 []
-  w50 lost 0 lives 20 press 1.93 gold 70 [a1 a1 a2 b1 b1 g1 g1 s2]
-  w51 lost 2 lives 18 press 1.93 gold 139 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s2]
-seed 42: defeat at wave 39 (40.9 game minutes)
+  w29 lost 0 lives 20 press 1.87 gold 53 [a1 a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 39 [a1 a1 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 18 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 73 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 186 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 10 [a3 a4c a4c a4v b3 b3 b3 g3 g4a s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 47 []
+  w36 lost 0 lives 20 press 1.87 gold 108 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 0 lives 20 press 2.19 gold 81 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 20 press 2.25 gold 73 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w39 lost 3 lives 17 press 2.02 gold 57 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w40 lost 0 lives 17 press 2.25 gold 323 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 17 press 2.25 gold 392 [a4c a4c a4v a4v b3 b3 b3 g4a g4k s3 s3]
+  w42 lost 0 lives 17 press 2.25 gold 200 []
+  w43 lost 0 lives 20 press 1.9 gold 107 [a1 a1 a1 a1 b1 b1 g1 g1 s1 s1]
+  w44 lost 0 lives 20 press 2.22 gold 131 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w45 lost 9 lives 11 press 1.78 gold 173 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w46 lost 1 lives 10 press 1.78 gold 81 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w47 lost 0 lives 10 press 2.08 gold 33 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w48 lost 0 lives 10 press 2.3 gold 446 [a4c a4c a4v a4v b3 b3 b3 g3 g3 s3 s3]
+  w49 lost 0 lives 10 press 2.3 gold 221 []
+  w50 lost 0 lives 20 press 1.93 gold 188 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 0 lives 20 press 2.26 gold 48 [a1 a2 a2 a2 b1 b1 g2 g2 s1 s1]
+  w52 lost 18 lives 2 press 1.63 gold 27 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+seed 42: defeat at wave 38 (40.5 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 54, pre-boss gold 138, rewards none
   L1: waves 1-6 lost 1, boss wave lost 5, boss got through, mid gold 88, pre-boss gold 184, rewards damage 1
   L2: waves 1-6 lost 1, boss wave lost 0, mid gold 40, pre-boss gold 291, rewards damage 1 bounty 1
@@ -1921,16 +1933,14 @@ seed 42: defeat at wave 39 (40.9 game minutes)
   w33 lost 0 lives 9 press 2.05 gold 47 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
   w34 lost 0 lives 9 press 2.2 gold 221 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
   w35 lost 0 lives 9 press 2.2 gold 503 []
-  w36 lost 0 lives 20 press 1.87 gold 44 [a1 a2 b1 b1 g1 g1 s1]
-  w37 lost 1 lives 19 press 1.87 gold 31 [a1 a1 a2 a2 b1 b1 g1 g1 s1 s1]
-  w38 lost 15 lives 4 press 1.68 gold 71 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s1 s2]
-seed 43: defeat at wave 47 (54.2 game minutes)
+  w36 lost 0 lives 20 press 1.87 gold 22 [a1 a1 a2 b1 b1 g1 g1 s1]
+  w37 lost 1 lives 19 press 1.87 gold 9 [a1 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+seed 43: defeat at wave 38 (40.1 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 58, pre-boss gold 196, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 54, pre-boss gold 211, rewards upgradeCost 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 42, pre-boss gold 199, rewards upgradeCost 1 speed 1
-  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 68, pre-boss gold 253, rewards upgradeCost 1 range 1 speed 1
-  L4: waves 1-6 lost 7, boss wave lost 0, mid gold 80, pre-boss gold 307, rewards upgradeCost 1 damage 1 range 1 speed 1
-  L5: waves 1-6 lost 5, boss wave lost 0, mid gold 115, pre-boss gold 426, rewards upgradeCost 1 damage 1 range 1 speed 1 bounty 1
+  L3: waves 1-6 lost 2, boss wave lost 0, mid gold 81, pre-boss gold 248, rewards upgradeCost 1 range 1 speed 1
+  L4: waves 1-6 lost 3, boss wave lost 0, mid gold 116, pre-boss gold 218, rewards upgradeCost 1 damage 1 range 1 speed 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 37 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 93 [a1 a2 b1 g2 s1]
@@ -1954,37 +1964,27 @@ seed 43: defeat at wave 47 (54.2 game minutes)
   w21 lost 0 lives 20 press 2.2 gold 231 []
   w22 lost 0 lives 20 press 1.87 gold 72 [a2 a2 b1 g2 s1]
   w23 lost 2 lives 18 press 1.87 gold 55 [a1 a2 a2 b2 g2 s2]
-  w24 lost 0 lives 18 press 2.19 gold 15 [a1 a2 a2 a2 b2 b2 g1 g2 s1 s2]
-  w25 lost 0 lives 18 press 2.2 gold 141 [a2 a3 a3 a3 b2 b2 g2 g3 g3 s1 s2]
-  w26 lost 0 lives 18 press 2.2 gold 59 [a3 a3 a3 a4v b3 b3 g3 g3 g3 s3 s3]
-  w27 lost 0 lives 18 press 2.2 gold 32 [a4c a4c a4v a4v b3 b4r g3 g4a g4k s3 s3]
-  w28 lost 0 lives 18 press 2.2 gold 20 []
-  w29 lost 0 lives 20 press 1.87 gold 19 [a1 a1 a2 b1 g1 g1 s1]
-  w30 lost 0 lives 20 press 2.19 gold 6 [a1 a2 a2 b1 g1 g2 s1 s1]
-  w31 lost 1 lives 19 press 2.19 gold 61 [a2 a2 a2 a2 b1 b1 g1 g2 g2 s1 s2]
-  w32 lost 6 lives 13 press 1.75 gold 156 [a3 a3 a3 a3 b2 b2 g2 g2 g2 s2 s2]
-  w33 lost 0 lives 13 press 2.05 gold 158 [a3 a3 a3 a3 b2 b3 g3 g3 g3 s3 s3]
-  w34 lost 0 lives 13 press 2.2 gold 33 [a3 a3 a4c a4v b3 b3 g4a g4a g4k s3 s3]
-  w35 lost 0 lives 13 press 2.2 gold 350 []
-  w36 lost 0 lives 20 press 1.87 gold 58 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w37 lost 0 lives 20 press 2.19 gold 57 [a1 a2 a2 a2 b1 b1 g2 g2 s1 s1]
-  w38 lost 2 lives 18 press 2.19 gold 49 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
-  w39 lost 3 lives 15 press 2.19 gold 55 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w40 lost 0 lives 15 press 2.25 gold 350 [a3 a3 a3 a4v b3 b3 g3 g3 g4k s3 s3]
-  w41 lost 0 lives 15 press 2.25 gold 17 [a4c a4c a4v a4v b3 b4c g4a g4k g4k s3 s4t]
-  w42 lost 0 lives 15 press 2.25 gold 433 []
-  w43 lost 0 lives 20 press 1.9 gold 58 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 135 [a1 a1 a2 a2 b1 b1 g1 g1 g1 s1 s2]
-  w45 lost 6 lives 14 press 2 gold 211 [a2 a2 a2 a2 b1 b1 g2 g2 g2 s2 s2]
-  w46 lost 10 lives 4 press 1.44 gold 103 [a2 a3 a3 a3 b2 b2 g2 g2 g2 s2 s3]
-seed 44: defeat at wave 52 (60.0 game minutes)
+  w24 lost 0 lives 18 press 2.19 gold 95 [a1 a2 a2 a2 b2 b2 g1 g2 s2]
+  w25 lost 0 lives 18 press 2.2 gold 5 [a2 a3 a3 a3 a3 b2 b2 g2 g3 s2 s2]
+  w26 lost 0 lives 18 press 2.2 gold 179 [a3 a3 a3 a3 a4v b3 b3 g3 g3 s3 s3]
+  w27 lost 0 lives 18 press 2.2 gold 3 [a4c a4c a4v a4v a4v b4c b4r g3 g4a s3 s3]
+  w28 lost 0 lives 18 press 2.2 gold 69 []
+  w29 lost 0 lives 20 press 1.87 gold 63 [a1 a1 a2 b1 b1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 110 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 117 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w32 lost 3 lives 17 press 1.98 gold 94 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w33 lost 0 lives 17 press 2.2 gold 197 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
+  w34 lost 0 lives 17 press 2.2 gold 218 [a3 a4c a4v a4v b3 b3 b3 g4a g4k s3 s3]
+  w35 lost 0 lives 17 press 2.2 gold 283 []
+  w36 lost 0 lives 20 press 1.87 gold 52 [a1 a1 a2 b1 b1 g2 s1]
+  w37 lost 0 lives 20 press 2.19 gold 9 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+seed 44: defeat at wave 47 (52.3 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 54, pre-boss gold 111, rewards none
   L1: waves 1-6 lost 6, boss wave lost 5, boss got through, mid gold 75, pre-boss gold 156, rewards damage 1
   L2: waves 1-6 lost 1, boss wave lost 1, mid gold 41, pre-boss gold 228, rewards upgradeCost 1 damage 1
   L3: waves 1-6 lost 7, boss wave lost 0, mid gold 64, pre-boss gold 308, rewards upgradeCost 1 damage 1 speed 1
   L4: waves 1-6 lost 16, boss wave lost 0, mid gold 113, pre-boss gold 360, rewards upgradeCost 1 damage 1 speed 1 bounty 1
   L5: waves 1-6 lost 0, boss wave lost 0, mid gold 140, pre-boss gold 186, rewards upgradeCost 1 damage 2 speed 1 bounty 1
-  L6: waves 1-6 lost 11, boss wave lost 0, mid gold 156, pre-boss gold 271, rewards upgradeCost 1 damage 2 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 30 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 71 [a2 a2 b1 g2]
@@ -2028,15 +2028,10 @@ seed 44: defeat at wave 52 (60.0 game minutes)
   w41 lost 0 lives 20 press 2.25 gold 186 [a4c a4c a4v a4v b3 b3 b4c g4a g4k s3 s4t]
   w42 lost 0 lives 20 press 2.25 gold 174 []
   w43 lost 0 lives 20 press 1.9 gold 33 [a1 a1 a2 b1 b1 g1 g1 s1 s1]
-  w44 lost 0 lives 20 press 2.22 gold 106 [a2 a2 a2 b1 b1 g1 g2 s1 s2]
-  w45 lost 0 lives 20 press 2.3 gold 42 [a2 a2 a2 a2 b2 b2 g2 g2 g2 s2 s2]
-  w46 lost 11 lives 9 press 1.84 gold 244 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
-  w47 lost 0 lives 9 press 2.15 gold 353 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
-  w48 lost 0 lives 9 press 2.3 gold 271 [a3 a4c a4c a4v b3 b3 g4a g4k g4k s3 s4t]
-  w49 lost 0 lives 9 press 2.3 gold 192 []
-  w50 lost 0 lives 20 press 1.93 gold 74 [a1 a1 a1 a1 b1 b1 g1 g1 g1 s1 s1]
-  w51 lost 0 lives 20 press 2.26 gold 127 [a1 a1 a2 a2 b1 b1 g1 g1 g2 s1 s1]
-seed 45: defeat at wave 51 (60.4 game minutes)
+  w44 lost 0 lives 20 press 2.22 gold 102 [a1 a1 a2 a2 b1 b1 b1 g1 g2 s1 s1]
+  w45 lost 4 lives 16 press 2.22 gold 5 [a2 a2 a2 a2 b1 b1 b2 g2 g2 s2 s2]
+  w46 lost 12 lives 4 press 1.6 gold 0 [a3 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+seed 45: defeat at wave 60 (71.8 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 48, pre-boss gold 166, rewards none
   L1: waves 1-6 lost 0, boss wave lost 5, boss got through, mid gold 43, pre-boss gold 177, rewards speed 1
   L2: waves 1-6 lost 0, boss wave lost 0, mid gold 22, pre-boss gold 211, rewards upgradeCost 1 speed 1
@@ -2044,6 +2039,7 @@ seed 45: defeat at wave 51 (60.4 game minutes)
   L4: waves 1-6 lost 0, boss wave lost 0, mid gold 91, pre-boss gold 392, rewards upgradeCost 1 damage 1 speed 2
   L5: waves 1-6 lost 6, boss wave lost 0, mid gold 108, pre-boss gold 215, rewards upgradeCost 1 damage 1 speed 2 bounty 1
   L6: waves 1-6 lost 7, boss wave lost 0, mid gold 124, pre-boss gold 520, rewards upgradeCost 1 damage 1 speed 3 bounty 1
+  L7: waves 1-6 lost 15, boss wave lost 0, mid gold 143, pre-boss gold 359, rewards upgradeCost 1 damage 1 range 1 speed 3 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 5 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 20 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 68 [a2 a2 b1 g2]
@@ -2093,7 +2089,16 @@ seed 45: defeat at wave 51 (60.4 game minutes)
   w47 lost 0 lives 13 press 2.3 gold 307 [a3 a3 a3 a3 b2 b3 b3 g3 g3 s3 s3]
   w48 lost 0 lives 13 press 2.3 gold 0 [a4c a4c a4v a4v b3 b3 b3 g4k g4k s3 s4p]
   w49 lost 0 lives 13 press 2.3 gold 58 []
-  w50 lost 0 lives 20 press 1.93 gold 65 [a1 a1 a2 b1 b1 g1 g2 s1]
+  w50 lost 0 lives 20 press 1.93 gold 79 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w51 lost 1 lives 19 press 1.93 gold 143 [a2 a2 a2 a2 b1 b1 g1 g2 s1 s1]
+  w52 lost 13 lives 6 press 1.54 gold 15 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w53 lost 0 lives 6 press 1.63 gold 295 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w54 lost 1 lives 5 press 1.46 gold 184 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
+  w55 lost 0 lives 5 press 1.54 gold 359 [a3 a3 a4v a4v b3 b3 b3 g3 g4a s3 s3]
+  w56 lost 0 lives 5 press 1.62 gold 448 []
+  w57 lost 0 lives 20 press 1.53 gold 109 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
+  w58 lost 0 lives 20 press 1.8 gold 200 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w59 lost 18 lives 2 press 1.29 gold 55 [a2 a2 a2 a2 a2 b1 b1 g2 g2 s2 s2]
 seed 46: defeat at wave 45 (47.4 game minutes)
   L0: waves 1-6 lost 5, boss wave lost 5, boss got through, mid gold 41, pre-boss gold 165, rewards none
   L1: waves 1-6 lost 0, boss wave lost 0, mid gold 61, pre-boss gold 158, rewards speed 1
@@ -2188,12 +2193,14 @@ seed 47: defeat at wave 38 (39.7 game minutes)
   w35 lost 0 lives 17 press 2.2 gold 270 []
   w36 lost 0 lives 20 press 1.87 gold 16 [a1 a1 a2 b1 g1 g1 s1 s1]
   w37 lost 4 lives 16 press 1.68 gold 135 [a1 a1 a1 a2 b1 b1 g1 g1 s1 s1]
-seed 48: defeat at wave 38 (40.3 game minutes)
+seed 48: defeat at wave 52 (61.4 game minutes)
   L0: waves 1-6 lost 0, boss wave lost 0, mid gold 34, pre-boss gold 132, rewards none
   L1: waves 1-6 lost 6, boss wave lost 0, mid gold 54, pre-boss gold 145, rewards upgradeCost 1
   L2: waves 1-6 lost 1, boss wave lost 0, mid gold 69, pre-boss gold 245, rewards upgradeCost 1 damage 1
   L3: waves 1-6 lost 1, boss wave lost 0, mid gold 94, pre-boss gold 261, rewards upgradeCost 1 damage 1 speed 1
-  L4: waves 1-6 lost 10, boss wave lost 0, mid gold 69, pre-boss gold 358, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L4: waves 1-6 lost 0, boss wave lost 0, mid gold 87, pre-boss gold 239, rewards upgradeCost 1 damage 1 range 1 speed 1
+  L5: waves 1-6 lost 9, boss wave lost 0, mid gold 91, pre-boss gold 497, rewards upgradeCost 1 damage 1 range 1 speed 1 bounty 1
+  L6: waves 1-6 lost 4, boss wave lost 0, mid gold 148, pre-boss gold 485, rewards upgradeCost 2 damage 1 range 1 speed 1 bounty 1
   w1 lost 0 lives 20 press 1.17 gold 23 [a1 a1 b1 g1]
   w2 lost 0 lives 20 press 1.37 gold 37 [a1 a2 b1 g1]
   w3 lost 0 lives 20 press 1.6 gold 20 [a1 a2 b1 g2 s1]
@@ -2222,12 +2229,26 @@ seed 48: defeat at wave 38 (40.3 game minutes)
   w26 lost 0 lives 19 press 2.2 gold 135 [a3 a3 a3 a4v b3 b3 g3 g3 s3 s3 s3]
   w27 lost 0 lives 19 press 2.2 gold 21 [a4c a4c a4v a4v b3 b4r g3 g4a s3 s3 s4t]
   w28 lost 0 lives 19 press 2.2 gold 52 []
-  w29 lost 0 lives 20 press 1.87 gold 1 [a1 a1 a2 b1 g1 g2 s1]
-  w30 lost 0 lives 20 press 2.19 gold 56 [a1 a2 a2 b1 g1 g2 s2]
-  w31 lost 8 lives 12 press 1.97 gold 36 [a1 a2 a2 a2 b1 b1 g2 g2 s2 s2]
-  w32 lost 2 lives 10 press 1.97 gold 157 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
-  w33 lost 0 lives 10 press 2.2 gold 82 [a3 a3 a3 a3 b2 b2 b3 g3 g3 s3 s3]
-  w34 lost 0 lives 10 press 2.2 gold 132 [a4c a4v a4v a4v b3 b3 b3 g3 g4a s3 s3]
-  w35 lost 0 lives 10 press 2.2 gold 204 []
-  w36 lost 0 lives 20 press 1.87 gold 19 [a1 a1 a1 b1 g1 g2 s1 s1]
-  w37 lost 2 lives 18 press 1.87 gold 27 [a1 a1 a1 a2 b1 b1 g1 g2 s1 s1]
+  w29 lost 0 lives 20 press 1.87 gold 90 [a1 a2 b1 b1 g1 g1 s1]
+  w30 lost 0 lives 20 press 2.19 gold 15 [a2 a2 a2 b1 b1 g1 g2 s1]
+  w31 lost 0 lives 20 press 2.2 gold 31 [a1 a2 a2 a2 b1 b2 g1 g2 g2 s2 s2]
+  w32 lost 0 lives 20 press 2.2 gold 45 [a3 a3 a3 a3 b2 b2 g2 g3 g3 s2 s2]
+  w33 lost 0 lives 20 press 2.2 gold 244 [a3 a3 a3 a3 b3 b3 g3 g3 g3 s3 s3]
+  w34 lost 0 lives 20 press 2.2 gold 239 [a4c a4c a4v a4v b3 b3 g3 g4a g4k s3 s3]
+  w35 lost 0 lives 20 press 2.2 gold 50 []
+  w36 lost 0 lives 20 press 1.87 gold 36 [a1 a1 a1 b1 b1 g1 g2 s1]
+  w37 lost 1 lives 19 press 1.87 gold 34 [a1 a1 a2 a2 b1 b1 g1 g2 s1 s1]
+  w38 lost 0 lives 19 press 2.19 gold 143 [a2 a2 a2 a2 b1 b1 b1 g2 g2 s1 s2]
+  w39 lost 8 lives 11 press 1.97 gold 132 [a2 a3 a3 a3 b2 b2 b2 g2 g2 s2 s2]
+  w40 lost 0 lives 11 press 2.25 gold 111 [a3 a3 a3 a3 b3 b3 b3 g3 g3 s3 s3]
+  w41 lost 0 lives 11 press 2.25 gold 204 [a4c a4c a4v a4v b3 b3 b3 g3 g4k s4p s4t]
+  w42 lost 0 lives 11 press 2.25 gold 438 []
+  w43 lost 0 lives 20 press 1.9 gold 93 [a1 a1 a1 a2 b1 b1 g1 g1 s1]
+  w44 lost 1 lives 19 press 1.9 gold 74 [a1 a1 a2 a2 b1 b1 b1 g2 g2 s1 s1]
+  w45 lost 0 lives 19 press 2.22 gold 183 [a2 a2 a2 a2 b1 b2 b2 g2 g2 s2 s2]
+  w46 lost 3 lives 16 press 2.22 gold 147 [a3 a3 a3 a3 b2 b2 b2 g3 g3 s2 s2]
+  w47 lost 0 lives 16 press 2.3 gold 241 [a3 a3 a3 a4c b3 b3 b3 g3 g3 s3 s3]
+  w48 lost 0 lives 16 press 2.3 gold 106 [a4c a4c a4c a4v b3 b4c b4r g4a g4k s4p s4t]
+  w49 lost 0 lives 16 press 2.3 gold 1217 []
+  w50 lost 0 lives 20 press 1.93 gold 62 [a1 a1 a2 b1 b1 g1 g2 s1]
+  w51 lost 17 lives 3 press 1.39 gold 128 [a1 a2 a2 a2 b1 b1 g1 g1 g2 s1 s1]
