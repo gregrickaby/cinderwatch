@@ -98,6 +98,10 @@ const SOLD = page(`const t = build(0), m = spawn('gargoyle', t);
   c.sellTower(t); ok('the sold tower is still targeted', !J.target && !J.source);
   run(${JAM.warn}); ok('the sold tower was jammed', !J.jammed && !J.last && !ring())`)
 
+const OVER = page(`const t = build(0);
+  c.setPhase('defeat'); const m = spawn('gargoyle', t); frame();
+  ok('a warning started after the defeat', !J.target && !m.jamTried)`)
+
 const UPGRADE = page(`const t = build(0), bait = spawn('skel', t); spawn('gargoyle', t);
   until('the jam never landed', () => J.jammed === t, ${JAM.warn} + 1);
   G.gold = 1e5; c.upgradeTower(t, false); ok('the jammed tower did not upgrade', t.state === 'upgrade');
@@ -154,6 +158,7 @@ async function run(body: string, level: number): Promise<string[]> {
     ['one at a time', ONE],
     ['guard', GUARD],
     ['sold', SOLD],
+    ['defeat', OVER],
     ['upgrade', UPGRADE],
     ['next battlefield', NEXT],
   ] as [string, string, number?][])

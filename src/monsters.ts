@@ -1670,7 +1670,7 @@ function detonate(m: Monster) {
   killMonster(m, 'blast', 0, 0, null)
 }
 function screech(m: Monster) {
-  sfx('roar', m.x, m.z, 0.5, -5)
+  sfx('batScreech', m.x, m.z, 0.8)
   lightFlash(m.x, m.y, m.z, 0xff7a2a, 220, 0.4, 12)
   fxEmbers(m.x, m.y, m.z, 14, 0.4)
 }
@@ -1907,7 +1907,7 @@ function bossStride(m: Monster) {
 }
 function updateMonster(m: Monster, men: Footman[], mons: Monster[], dt: number) {
   if (tickStatus(m, dt)) return
-  if (m.vis && !m.dead) pickTarget(G.jam, m, G.towers, G.level)
+  if (G.phase === 'play' && m.vis && !m.dead) pickTarget(G.jam, m, G.towers, G.level)
   if (m.fly) {
     updateBat(m, dt)
     return

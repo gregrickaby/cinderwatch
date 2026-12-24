@@ -550,8 +550,8 @@ function soundTap() {
 export function sawMonster(type: string) {
   const { tip, jamTip } = MON[type]!
   if (firstSight(type) && tip && state.tips.length < 4) state.tips.push({ type })
-  if (G.level < JAM.level || !jamTip || !firstSight('jam:' + type)) return
-  if (state.tips.length < 4) state.tips.push({ type, jam: true })
+  if (G.level >= JAM.level && jamTip && state.tips.length < 4 && firstSight('jam:' + type))
+    state.tips.push({ type, jam: true })
 }
 function firstSight(key: string) {
   if (G.seen[key]) return false
@@ -1668,7 +1668,7 @@ function drawMonsterTip(
     [iL] = R.safe
   const d = MON[tipState.type],
     a = sat(Math.min(tipState.t * 4, (5.2 - tipState.t) * 2)),
-    head = (d!.boss ? 'Boss: ' : 'New: ') + d!.name,
+    head = (d!.boss ? 'Boss: ' : tipState.jam ? '' : 'New: ') + d!.name,
     lines = wrap((tipState.jam ? d!.jamTip : d!.tip)!, Math.min(boxW - pad * 2, 46 * 6 * s))
   let w = tw(head)
   for (const l of lines) w = Math.max(w, tw(l))

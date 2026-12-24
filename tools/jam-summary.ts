@@ -80,7 +80,7 @@ function earlyDiff(before: Run, after: Run) {
     if (!b) return `seed ${a.seed} is not in the before file`
     const n = Math.max(a.early.length, b.early.length)
     for (let i = 0; i < n; i++)
-      // A run with jams may name the rewards or not, so the lines are compared whole.
+      // Lines are compared whole, so both runs need the same REWARDS mode.
       if (a.early[i] !== b.early[i])
         return `differ at seed ${a.seed}:\n  before ${b.early[i]?.trim()}\n  after  ${a.early[i]?.trim()}`
   }
