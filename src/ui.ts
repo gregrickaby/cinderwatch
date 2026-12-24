@@ -972,9 +972,9 @@ function updateJamRing() {
     return
   }
   const pulse = 0.5 + 0.5 * Math.sin(G.t * 10)
-  state.jamMesh ||= makeRing(40, new THREE.Color(2.2, 0.8, 0.15))
+  state.jamMesh ||= makeRing(40, new THREE.Color(1.3, 0.2, 0))
   setRing(state.jamMesh, t.x, t.z, 1.7 + 0.2 * pulse, 0.22)
-  state.jamMesh.material.opacity = 0.4 + 0.5 * pulse
+  state.jamMesh.material.opacity = 0.65 + 0.35 * pulse
 }
 export function update(dt: number) {
   updateJamRing()

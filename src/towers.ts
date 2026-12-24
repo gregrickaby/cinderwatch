@@ -1269,9 +1269,46 @@ function scaffoldGeo(w: number, h: number) {
 }
 
 let TOWER_STUN = false
-type StunFx = Record<'glow' | 'bolt' | 'spark', [number, number, number]>
-const STUN_FX: StunFx = { glow: [0.2, 0.5, 1.2], bolt: [0.5, 0.85, 1.5], spark: [0.6, 1.1, 2.0] }
-const JAM_FX: StunFx = { glow: [1.2, 0.4, 0.08], bolt: [1.6, 0.6, 0.15], spark: [2.0, 0.8, 0.2] }
+/** Colors, rates per second and sizes of the effects on a stunned tower. */
+interface StunFx {
+  glow: [number, number, number]
+  glowW: number
+  glowH: number
+  glowAlpha: number
+  bolt: [number, number, number]
+  boltRate: number
+  boltWidth: number
+  spark: [number, number, number]
+  sparkRate: number
+  sparkCount: number
+  sparkSize: [number, number]
+}
+const STUN_FX: StunFx = {
+  glow: [0.2, 0.5, 1.2],
+  glowW: 4.2,
+  glowH: 5.6,
+  glowAlpha: 0.3,
+  bolt: [0.5, 0.85, 1.5],
+  boltRate: 5,
+  boltWidth: 0.03,
+  spark: [0.6, 1.1, 2.0],
+  sparkRate: 18,
+  sparkCount: 1,
+  sparkSize: [0.05, 0.08],
+}
+const JAM_FX: StunFx = {
+  glow: [2.2, 0.5, 0.02],
+  glowW: 5,
+  glowH: 6.4,
+  glowAlpha: 0.8,
+  bolt: [2.4, 0.55, 0.03],
+  boltRate: 16,
+  boltWidth: 0.06,
+  spark: [3, 0.7, 0.04],
+  sparkRate: 30,
+  sparkCount: 3,
+  sparkSize: [0.11, 0.17],
+}
 function findTarget(
   x: number,
   z: number,
@@ -1820,8 +1857,9 @@ export class Tower {
     this.stun! -= dt
     if (this.stun! <= 0) this.jam = false
     const k = Math.min(1, this.stun! * 2)
-    FX.add.push(this.x, this.y + 1.7, this.z, 4.2, 5.6, 0, 0, ...fx.glow, 0.3 * k, 2, 0, 0, 0)
-    if (rnd() < dt * 5) {
+    const a = fx.glowAlpha * k
+    FX.add.push(this.x, this.y + 1.7, this.z, fx.glowW, fx.glowH, 0, 0, ...fx.glow, a, 2, 0, 0, 0)
+    if (rnd() < dt * fx.boltRate) {
       const a = rnd() * TAU,
         h = rr(0.6, 3)
       fxBolt(
@@ -1833,22 +1871,24 @@ export class Tower {
         ],
         0.12,
         fx.bolt,
-        0.03,
+        fx.boltWidth,
       )
     }
-    if (rnd() < dt * 18)
-      fxPart(
-        this.x + rr(-0.7, 0.7),
-        this.y + rr(0.4, 3.2),
-        this.z + rr(-0.7, 0.7),
-        0,
-        rr(-0.5, 0.1),
-        0,
-        rr(0.4, 0.9),
-        rr(0.05, 0.08),
-        ...fx.spark,
-        { drag: 0.5 },
-      )
+    if (rnd() < dt * fx.sparkRate) for (let i = 0; i < fx.sparkCount; i++) this.stunSpark(fx)
+  }
+  stunSpark(fx: StunFx) {
+    fxPart(
+      this.x + rr(-0.7, 0.7),
+      this.y + rr(0.4, 3.2),
+      this.z + rr(-0.7, 0.7),
+      0,
+      rr(-0.5, 0.1),
+      0,
+      rr(0.4, 0.9),
+      rr(...fx.sparkSize),
+      ...fx.spark,
+      { drag: 0.5 },
+    )
   }
   update(dt: number) {
     const d = this.def,

@@ -1074,17 +1074,21 @@ const EYES: Record<string, number[] | null> = {
 const FUSE = { size: 0.3, glow: 0.7, light: 26 }
 // The fuse flares while the sapper's warning runs.
 function flareFuse(m: Monster) {
-  const k = G.jam.source === m ? 2.3 : 1
-  m.lI = FUSE.light * k
+  const lit = G.jam.source === m
+  m.lI = FUSE.light * (lit ? 1.7 : 1)
   if (!m.flame) return
-  m.flame.size = FUSE.size * k
-  m.flame.glow = FUSE.glow * k
+  m.flame.size = FUSE.size * (lit ? 1.8 : 1)
+  m.flame.glow = FUSE.glow * (lit ? 1.6 : 1)
+  // a deeper orange, so the flare doesn't burn out to white
+  m.flame.g = lit ? 0.55 : 1
+  m.flame.b = lit ? 0.3 : 1
 }
 function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
   const c = m.def.eye,
     // a screeching gargoyle's eyes flare
-    f = m.type === 'gargoyle' && G.jam.source === m ? 2.2 + 0.6 * Math.sin(G.t * 14) : 1,
-    sc = m.scale * f
+    lit = m.type === 'gargoyle' && G.jam.source === m,
+    f = lit ? 1.7 + 0.3 * Math.sin(G.t * 14) : 1,
+    sc = m.scale * (lit ? 1.25 : 1)
   for (const sg of [-1, 1]) {
     _tv.set(sg * ey[0]!, ey[1]!, ey[2]!).applyMatrix4(M)
     FX.add.push(
@@ -1114,9 +1118,9 @@ function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
     ey[3]! * sc * 9,
     0,
     0,
-    c[0]! * 0.3 * f,
-    c[1]! * 0.3 * f,
-    c[2]! * 0.3 * f,
+    c[0]! * 0.3,
+    c[1]! * 0.3,
+    c[2]! * 0.3,
     0.5 * tw,
     2,
     0,
