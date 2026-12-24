@@ -74,9 +74,9 @@ const killed = (type: string) =>
 const EARLY = page(`const t = build(0);
   for (const type of ['bomber', 'gargoyle']) {
     const m = spawn(type, t); run(${JAM.warn + 1});
-    ok(type + ' warned on battlefield 2', !J.target && !J.jammed && !ring() && !(t.stun > 0) && !m.jamTried);
+    ok(type + ' warned before battlefield 3', !J.target && !J.jammed && !ring() && !(t.stun > 0) && !m.jamTried);
   }
-  ok('battlefield 2 showed a jam tip', jamTips() === '')`)
+  ok('a jam tip showed before battlefield 3', jamTips() === '')`)
 
 const ONE =
   page(`const a = build(0), b = build(pads.findIndex(i => Math.hypot(G.B.pads[i].x - a.x, G.B.pads[i].z - a.z) > 7));
@@ -99,8 +99,21 @@ const SOLD = page(`const t = build(0), m = spawn('gargoyle', t);
   run(${JAM.warn}); ok('the sold tower was jammed', !J.jammed && !J.last && !ring())`)
 
 const OVER = page(`const t = build(0);
-  c.setPhase('defeat'); const m = spawn('gargoyle', t); frame();
-  ok('a warning started after the defeat', !J.target && !m.jamTried)`)
+  const m = spawn('bomber', t); frame(); frame(); ok('no warning before the defeat', J.target === t);
+  c.setPhase('defeat'); frame(); ok('the warning or ring outlived the defeat', !J.target && !ring());
+  run(${JAM.warn}); ok('the warning landed after the defeat', !J.jammed && !(t.stun > 0) && !m.dead);
+  const late = spawn('gargoyle', t); frame();
+  ok('a warning started after the defeat', !J.target && !late.jamTried)`)
+
+/** A Jotun's stomp on a jammed tower keeps the longer time, and its color. */
+const STOMP = page(`const t = build(0); spawn('gargoyle', t);
+  until('the jam never landed', () => J.jammed === t, ${JAM.warn} + 1);
+  const jotun = spawn('jotun', t); frame(); frame();
+  jotun.stT = 0; frame();
+  ok('an early stomp cut the jam short: ' + t.stun, t.stun > 2); ok('an early stomp took the ember marker', t.jam === true);
+  until('the jam never ran low', () => t.stun < 1, ${JAM.time});
+  jotun.stT = 0; frame();
+  ok('a late stomp did not set its own time: ' + t.stun, Math.abs(t.stun - 1.8) < 1e-9); ok('a late stomp kept the ember marker', t.jam === false)`)
 
 const UPGRADE = page(`const t = build(0), bait = spawn('skel', t); spawn('gargoyle', t);
   until('the jam never landed', () => J.jammed === t, ${JAM.warn} + 1);
@@ -154,11 +167,13 @@ async function run(body: string, level: number): Promise<string[]> {
     ['gargoyle', lands('gargoyle')],
     ['sapper killed', killed('bomber')],
     ['gargoyle killed', killed('gargoyle')],
+    ['battlefield 1', EARLY, 0],
     ['battlefield 2', EARLY, JAM.level - 1],
     ['one at a time', ONE],
     ['guard', GUARD],
     ['sold', SOLD],
     ['defeat', OVER],
+    ['stomp', STOMP],
     ['upgrade', UPGRADE],
     ['next battlefield', NEXT],
   ] as [string, string, number?][])

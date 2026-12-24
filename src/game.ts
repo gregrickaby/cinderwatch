@@ -399,6 +399,7 @@ export function setPhase(p: Phase) {
     UI.closeMenu()
   }
   if (p === 'defeat') {
+    resetJam(G.jam)
     dropSave()
     UI.banner('The beacon is out', 4.2, true)
     if (UI.playerActive())
