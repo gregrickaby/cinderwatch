@@ -85,3 +85,9 @@
 - 2026-12-23 [USER] Summoners still on the road when the boss dies: "Yes, leave them (Recommended)". They may keep making monsters.
 - 2026-12-23 Leaked bosses, approved with the issue #46 ticket: a boss that reaches the beacon wasn't killed, so its escorts still come.
 - 2026-12-23 Sideways initials layout, approved with the issue #41 ticket: on a short, wide window, the letters go on the left and the buttons on the right, as on the cleared screen. PLAY AGAIN stays visible.
+- 2026-12-23 [USER] How long a boss reward lasts (issue #36): "Rest of the run (Recommended)", described as "Rewards add up, so each run grows its own style".
+- 2026-12-23 [USER] Difficulty with rewards (issue #36): "Keep 4-6 (Recommended)", described as "Monsters get tougher to match the rewards". This keeps the 2026-12-05 target that a good player loses around battlefield 4-6.
+- 2026-12-23 [USER] Reward list (issue #36): "8 simple rewards (Recommended)", described as "Fewest to balance. Exact amounts come from balance runs.".
+- 2026-12-23 [USER] Reward screen look (issue #36): "A. Three Cards (Recommended)".
+- 2026-12-23 [USER] When the AI picks a reward (issue #36): "One second before the end (Recommended)", described as "The pick lights up for a second before the next battlefield starts, so a viewer sees what it chose.".
+- 2026-12-23 Reward rules, approved with the issue #36 ticket: the choices appear each time a battlefield is cleared, even if the boss got through. A player must pick before continuing. A new run starts with no rewards.

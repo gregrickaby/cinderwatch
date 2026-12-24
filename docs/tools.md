@@ -19,7 +19,7 @@ The built `dist/index.html` opens straight from disk. Only the leaderboard needs
 
 `npm run qa` runs every browser check one after another against one server and prints `ok` or one line per failing check. `npm run qa camera share` runs only those. It exits non-zero on any failure and on Ctrl+C. A check that runs longer than 5 minutes is stopped and counted as a failure; `QA_TIMEOUT=<seconds>` changes the limit. Several browser scripts can run at once, because each Chrome picks its own free debugging port. `npm run test:tools` runs the Chrome launcher's tests; `npm test` and `npm run check` don't.
 
-`check-screens.ts` covers the start and cleared screens: nothing starts until Start, other input is ignored, Start works by click, `Enter`, `Space` and touch without taking command, and the cleared screen waits for a player in command and counts down 10 seconds for the AI. With a saved run planted, it also checks that `CONTINUE` and `START` fit without overlapping on desktop, phone and small phones, upright and sideways, and that click, touch, `Enter`, `Space`, the arrows, `Tab` and a gamepad reach both. A refused `CONTINUE` goes away, and there is none without a save.
+`check-screens.ts` covers the start and cleared screens: nothing starts until Start, other input is ignored, Start works by click, `Enter`, `Space` and touch without taking command, and the cleared screen waits for a player in command and counts down 10 seconds for the AI. It also covers the reward cards: nothing starts before a pick, click, touch, keys and a gamepad all pick, a held key can't pick and press Start in one go, the AI's pick shows with one second left, taking or handing over command mid-countdown works, the picked reward counts on the next battlefield, and nothing overlaps at six screen sizes. With a saved run planted, it also checks that `CONTINUE` and `START` fit without overlapping on desktop, phone and small phones, upright and sideways, and that click, touch, `Enter`, `Space`, the arrows, `Tab` and a gamepad reach both. A refused `CONTINUE` goes away, and there is none without a save.
 
 `check-rewards.ts` covers the rewards kept for a run, with no screens: clearing a battlefield takes one offered reward, a named `#rewards=` takes that one each time, each of the eight shows in the value it changes, a new run after a defeat has none, and the same seed and option play out the same twice.
 
@@ -75,6 +75,8 @@ node tools/balance.ts 1-8 60 level=5
 - the damage each tower deals at level 3 and on each level 4 path
 - for every battlefield, the lives lost to regular waves and to the boss, the unspent gold, and the share of towers at level 3 or higher
 
+`REWARDS=` says which reward the run takes after each battlefield: `none` (the default), `ai`, `random`, or one reward by name (`towerCost`, `upgradeCost`, `damage`, `range`, `speed`, `startGold`, `startLives` or `bounty`). `none` matches the regression baseline.
+
 `B=1` adds a line per battlefield and `V=1` a line per wave. `FILE=other.html` tests a built page, `URL=<address>` a page that is already served, and `LCAP=14` splits the later battlefields further. `score-balance.ts baseline.txt run.txt` compares two runs battlefield by battlefield.
 
 On Linux it uses software WebGL, so Chrome for Testing's `chrome-headless-shell` works as `CHROME`.
@@ -89,7 +91,7 @@ node tools/compare-frames.ts share-desk towers-touch
 BASE=<ref> node tools/compare-frames.ts
 ```
 
-`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 38 scripted scenes on both sides at desktop size, at phone size with touch and on a phone held sideways, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. Only the start, cleared, game over and share screens are drawn sideways. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look. When the dependencies in `package-lock.json` differ from the base, it compares nothing, says why and exits 2. A change to only the game's own version number is fine.
+`compare-frames.ts` proves that `src/` draws the same game as another git ref, `origin/main` by default. It plays 41 scripted scenes on both sides at desktop size, at phone size with touch and on a phone held sideways, and compares every pixel and a summary of the game state. The scenes cover all five lands, every tower on both paths, the menus, a boss wave, and the start, cleared, game over, share and leaderboard screens. Only the start, cleared, game over and share screens are drawn sideways. It prints `ok`, or one line per moment that differs and per scene that fails. Run it for a change that should not alter the look. When the dependencies in `package-lock.json` differ from the base, it compares nothing, says why and exits 2. A change to only the game's own version number is fine.
 
 The base frames are cached in the system temp folder, so the first run against a new ref takes longer. `JOBS` sets how many Chromes run at once (4 by default). It ignores `URL`, because it serves both sides itself.
 
@@ -110,6 +112,7 @@ Add them after `#`, as in `http://localhost:5173/#seed=4&fps=1` from `npm run de
 | `seed=N`                 | Fix the battlefield and the run (starts in Ashen Pass)                                |
 | `biome=NAME`             | Start in `ashen`, `frost`, `fen`, `ember` or `dunes`                                  |
 | `level=N`, `k=N`         | Start at a later battlefield or wave; `k=6` starts with the boss wave next            |
+| `rewards=MODE`           | `none`, `ai`, `random` or a reward's name; `none` hides the reward cards              |
 | `ff=S`                   | Fast-forward S seconds before the first frame                                         |
 | `fps=1`                  | Show frame rate and draw calls                                                        |
 | `nodof=1`                | Turn off the tilt-shift blur                                                          |

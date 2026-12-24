@@ -17,6 +17,7 @@ This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/c
 - There are four towers: archer tower, bombard, storm spire and guard post. At the fourth and last level, you choose one of two special versions of each. An archer tower can become a crossbow tower or venom archers.
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
 - Every seventh wave is a boss. Survive it and you move on to a new battlefield with a different road, in the next of five lands.
+- Each time you clear a battlefield, you choose one of three rewards, such as stronger towers, cheaper upgrades or more starting gold. Rewards add up and last for the rest of the run, and the monsters get tougher to match.
 - Your run is saved at the start of each battlefield from the second on, if you are in command then. `CONTINUE` on the start screen takes you back to the start of that battlefield, once per battlefield. Pressing `START` or losing the game deletes the save.
 - The waves never stop coming. Reach the top 10 and you can put your three initials on the leaderboard that all players share.
 - When you lose, you can send a friend a link that challenges them to clear more waves than you did.
@@ -35,6 +36,7 @@ This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/c
 | Upgrade or sell                        | Click a tower, or `U` to upgrade and `X` to sell     | Tap a tower                  |
 | Start (start and cleared screens)      | Click the button, `Enter` or `Space`, or gamepad `A` | Tap the button               |
 | Choose `CONTINUE` or `START`           | Arrow keys or `Tab`, or the D-pad                    | Tap the button               |
+| Choose a reward (cleared screen)       | Click a card, or arrow keys or `Tab`, then `Enter`   | Tap a card                   |
 | Call the next wave early               | `Space`                                              | Tap the wave plate           |
 | Take command, or hand it back          | `C`, or click the commander plate                    | Tap the commander plate      |
 | Move the view                          | Drag, arrow keys or `W` `A` `S` `D`                  | Drag                         |

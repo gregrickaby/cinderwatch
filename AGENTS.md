@@ -5,7 +5,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 ## Layout
 
 - `index.html` is the Vite source page. `src/*.ts` are strict TypeScript ES modules; `src/main.ts` is the entry and `src/types.ts` holds the shared types. `npm run build` writes one self-contained `dist/index.html` (not committed), which the Pages, Android and iOS workflows build and ship.
-- Logic with unit tests is split from drawing code: `waves`, `economy`, `combat`, `command-score`, `layout`, `util`, `leaderboard`, `leaderboard-rows`, `initials`, `challenge`, `share` and `save`. Add a new logic file to the coverage list in `vitest.config.ts`.
+- Logic with unit tests is split from drawing code: `waves`, `economy`, `combat`, `command-score`, `layout`, `util`, `leaderboard`, `leaderboard-rows`, `initials`, `challenge`, `share`, `rewards` and `save`. Add a new logic file to the coverage list in `vitest.config.ts`.
 - `worker/` is the leaderboard API, a Cloudflare Worker with a D1 database. No workflow deploys it. Its blocklist must match the one in `src/leaderboard.ts`.
 - `android/` and `ios/` are thin web view apps around `dist/index.html`. The Android app has no internet permission, so it can't reach the leaderboard.
 - `tools/*.ts` are strict TypeScript ES modules that plain `node` runs by stripping the types, so imports need the `.ts` extension. [docs/tools.md](docs/tools.md) covers their usage and the `#key=value` URL flags (`HASH` in `src/util.ts`).
@@ -16,9 +16,9 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 ## Checks
 
 - Fast: `npm run check` runs the typecheck, oxlint, `npm test` and the oxfmt check; lefthook runs it before each push. `npm run format` fixes formatting. `npm test` runs Vitest, with 95% coverage required on the logic files, and the Worker's and release script's tests.
-- Browser: `npm run qa [name ...]` runs the thirteen `tools/check-*.ts` checks (or the named ones) against one Vite dev server and prints `ok` or one line per failure. Each check also runs alone and prints `ok` or what failed. The checks and `balance.ts` start their own server, so they need no build and no `npm run dev`. Only `tools/check-dist.ts` needs a build. CI doesn't run `npm run qa`, so a change to the game or its tools passes it locally before a push.
+- Browser: `npm run qa [name ...]` runs the fourteen `tools/check-*.ts` checks (or the named ones) against one Vite dev server and prints `ok` or one line per failure. Each check also runs alone and prints `ok` or what failed. The checks and `balance.ts` start their own server, so they need no build and no `npm run dev`. Only `tools/check-dist.ts` needs a build. CI doesn't run `npm run qa`, so a change to the game or its tools passes it locally before a push.
 - Regression gate, for a change that should not alter gameplay: `V=1 B=1 node tools/balance.ts 1-8 40` must match `docs/balance/boss-stop-1-8.txt` byte for byte. Runs are deterministic.
-- Frame compare, for a change that should not alter the look: `node tools/compare-frames.ts` draws 38 scenes and must print `ok` against `origin/main`.
+- Frame compare, for a change that should not alter the look: `node tools/compare-frames.ts` draws 41 scenes and must print `ok` against `origin/main`.
 - Balance: `V=1 B=1 node tools/balance.ts <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.ts docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the baseline) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
