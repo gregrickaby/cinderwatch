@@ -16,6 +16,7 @@ This version started from [kevintngo/cinderwatch](https://github.com/kevintngo/c
 - You start with 20 lives. Each monster that reaches the beacon takes at least one, and the game ends when they run out.
 - There are four towers: archer tower, bombard, storm spire and guard post. At the fourth and last level, you choose one of two special versions of each. An archer tower can become a crossbow tower or venom archers.
 - Twenty kinds of monster come down the road. Slimes split, wraiths fade out of reach, and necromancers raise more skeletons.
+- From battlefield 3, Sappers and Gargoyles can jam an archer tower, bombard or storm spire for about 3 seconds, and the tower recovers on its own. An orange ring under the tower warns you about 2 seconds before, so kill the monster in time to stop the jam. Guard posts are never jammed.
 - Every seventh wave is a boss. Survive it and you move on to a new battlefield with a different road, in the next of five lands.
 - Each time you clear a battlefield, you choose one of three rewards, such as stronger towers, cheaper upgrades or more starting gold. Rewards add up and last for the rest of the run, and the waves get tougher to match.
 - Your run is saved at the start of each battlefield from the second on, if you are in command then. `CONTINUE` on the start screen takes you back to the start of that battlefield, once per battlefield. Pressing `START` or losing the game deletes the save.
