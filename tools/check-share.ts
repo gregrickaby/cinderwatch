@@ -10,6 +10,7 @@ import { launchChrome } from './chrome.ts'
 import { colorBox } from './hud-pixels.ts'
 import { inParallel, type Case } from './parallel.ts'
 import { servePage, type Served } from './serve.ts'
+import { RATIOS, type Screen } from './upright-windows.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-share-shots')
 const GL =
@@ -163,13 +164,6 @@ const KEYS: Record<string, number> = {
   ArrowRight: 39,
   Enter: 13,
   Escape: 27,
-}
-
-/** A window's pointer, pixel ratio and safe area insets in CSS px. */
-interface Screen {
-  mouse?: boolean
-  ratio?: number
-  insets?: { top: number; bottom: number }
 }
 
 async function run(
@@ -360,18 +354,6 @@ async function run(
     await page.close()
   }
 }
-
-// Short upright windows at fractional and high pixel ratios, and with safe area insets.
-const RATIOS: [string, number, number, Screen][] = [
-  ['360x440 mouse 1.5', 360, 440, { mouse: true, ratio: 1.5 }],
-  ['360x400 mouse 1.5', 360, 400, { mouse: true, ratio: 1.5 }],
-  ['320x480 mouse 1.5', 320, 480, { mouse: true, ratio: 1.5 }],
-  ['500x400 mouse 1.5', 500, 400, { mouse: true, ratio: 1.5 }],
-  ['360x400 touch 1.5', 360, 400, { ratio: 1.5 }],
-  ['412x400 touch 2.625', 412, 400, { ratio: 2.625 }],
-  ['360x400 touch 2.5', 360, 400, { ratio: 2.5 }],
-  ['360x400 touch 3 insets', 360, 400, { ratio: 3, insets: { top: 47, bottom: 34 } }],
-]
 
 const GAME = 'https://gregrickaby.github.io/cinderwatch/'
 const hit = (a: Rect, b: Rect) =>

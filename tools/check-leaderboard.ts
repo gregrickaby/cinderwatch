@@ -9,6 +9,7 @@ import { launchChrome } from './chrome.ts'
 import { colorBox } from './hud-pixels.ts'
 import { inParallel, type Case } from './parallel.ts'
 import { servePage, type Served } from './serve.ts'
+import { RATIOS, type Screen } from './upright-windows.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
 const GL =
@@ -90,6 +91,7 @@ const STUB = `(() => {
     if (o && o.method === 'POST') {
       const b = JSON.parse(o.body)
       window.__posts.push(b)
+      if (location.hash.includes('busy=1')) return new Response('{}', { status: 429 })
       return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
     }
     return new Response(JSON.stringify({ scores: board }), { status: 200 })
@@ -102,13 +104,6 @@ const KEYS: Record<string, number> = {
   ArrowRight: 39,
   Enter: 13,
   Escape: 27,
-}
-
-/** A window's pointer, pixel ratio and safe area insets in CSS px. */
-interface Screen {
-  mouse?: boolean
-  ratio?: number
-  insets?: { top: number; bottom: number }
 }
 
 async function run(
@@ -374,6 +369,11 @@ async function messageDrawn(a: Api) {
     const r = await a.rect(id)
     if (r && hit(m, r)) f.push('the message runs under ' + id)
   }
+  // A message on two lines keeps a clear layout unit above a SAVE below it.
+  const unit = Math.round(a.dpr),
+    save = await a.rect('lb-save')
+  if (save && m.h > 16 * unit && m.x < save.x + save.w && save.x < m.x + m.w)
+    if (save.y - (m.y + m.h) < unit) f.push('the wrapped message touches lb-save')
   return f
 }
 
@@ -417,6 +417,34 @@ async function entryCase(a: Api, size: string, waves?: 'left' | 'across') {
   return f
 }
 
+// The 429 reply under the letters: drawn whole at full size, clear of the letters and buttons, which don't move.
+async function busyCase(a: Api, size: string) {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const buttons = async () =>
+    JSON.stringify([await a.rect('lb-save'), await a.rect('lb-skip'), await a.rect('lb-play')])
+  const before = await buttons()
+  await a.tap('lb-save')
+  await sleep(300)
+  await a.tick(1)
+  const s = await a.state()
+  if (s.msg !== 'Too many tries. Wait a minute.') return ['the message was: ' + s.msg]
+  await a.shot('over-entry-busy-' + size)
+  const f = await messageDrawn(a)
+  const m = await errorText(a)
+  if (!m) return f
+  // A second line starts 16 layout units down, so this box holds the first line alone.
+  const line = await colorBox(a.ev, [229, 85, 60], { below: m.y + 16 * Math.round(a.dpr) })
+  if (line!.h < 14 * a.dpr) f.push('a line of the message is ' + line!.h + ' px tall')
+  for (const i of [0, 1, 2]) {
+    const r = await a.rect('lb-letter' + i)
+    if (r && hit(m, r)) f.push('the message runs into lb-letter' + i)
+  }
+  if ((await buttons()) !== before) f.push('a button moved when the message appeared')
+  return f.concat(await buttonsClear(a))
+}
+
 // A tap on one of the three buttons does its own job and no other.
 async function tapCase(a: Api, id: string, want: [number, string, string], across = 0.5) {
   await defeat(a, true)
@@ -437,18 +465,6 @@ async function tapCase(a: Api, id: string, want: [number, string, string], acros
           JSON.stringify(want),
       ]
 }
-
-// Short upright windows at fractional and high pixel ratios, and with safe area insets.
-const RATIOS: [string, number, number, Screen][] = [
-  ['360x440 mouse 1.5', 360, 440, { mouse: true, ratio: 1.5 }],
-  ['360x400 mouse 1.5', 360, 400, { mouse: true, ratio: 1.5 }],
-  ['320x480 mouse 1.5', 320, 480, { mouse: true, ratio: 1.5 }],
-  ['500x400 mouse 1.5', 500, 400, { mouse: true, ratio: 1.5 }],
-  ['360x400 touch 1.5', 360, 400, { ratio: 1.5 }],
-  ['412x400 touch 2.625', 412, 400, { ratio: 2.625 }],
-  ['360x400 touch 2.5', 360, 400, { ratio: 2.5 }],
-  ['360x400 touch 3 insets', 360, 400, { ratio: 3, insets: { top: 47, bottom: 34 } }],
-]
 
 // Ends the run with `cleared` waves counted toward the score.
 async function defeat(a: Api, manual: boolean, cleared = 12) {
@@ -718,6 +734,18 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
           },
           { mouse },
         ),
+    ])
+
+  // The longest message on the form, from a save the server turns away with 429.
+  for (const [tag, w, h, screen] of [
+    ['320x480', 320, 480, {}],
+    ['360x480 1.5', 360, 480, { ratio: 1.5 }],
+    ['360x400 1.5', 360, 400, { ratio: 1.5 }],
+    ['320x480 1.5', 320, 480, { ratio: 1.5 }],
+  ] as [string, number, number, Screen][])
+    upright.push([
+      'upright entry ' + tag + ' busy',
+      () => run('desk=1&k=1&busy=1', w, h, (a) => busyCase(a, tag.replaceAll(' ', '-')), screen),
     ])
 
   for (const [tag, list] of await inParallel(upright)) add(tag, list)

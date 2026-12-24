@@ -1333,6 +1333,9 @@ function entryPlan(t: number): Plan {
     g = t ? 0.55 : 1,
     G = (n: number) => Math.round(n * g),
     ops: (() => void)[] = []
+  // Under 342 units the line takes nearly the whole width, and room for two where the longest message needs them.
+  const lineW = t > 1 && aw < 342 ? aw - 2 : aw - 32,
+    two = t > 1 && PX.width('TOO MANY TRIES. WAIT A MINUTE.', 2) > lineW
   let y = top0 + (tiny ? 6 : t ? 12 : phone ? 44 : 48)
   const put = (hgt: number, gap: number, f: (y: number) => void) => {
     const yy = y
@@ -1349,7 +1352,7 @@ function entryPlan(t: number): Plan {
     put(63, 27, (yy) => T('OVER', cx, yy, 9, ember, { align: 'c', shadow: EMBER_D }))
   } else {
     const sc = tiny ? 4 : phone ? 6 : t ? 8 : 14
-    put(7 * sc, G(phone ? 20 : 30), (yy) => gameOver(yy, sc))
+    put(7 * sc, tiny && two ? 3 : G(phone ? 20 : 30), (yy) => gameOver(yy, sc))
   }
   if (t < 4) {
     put(14, G(8), (yy) => resLine(yy, result, 2, dim))
@@ -1372,9 +1375,6 @@ function entryPlan(t: number): Plan {
       : phone
         ? [ls, cs, 25, 6, 26]
         : [ls, cs, 13, 10, 10]
-  // Under 320 units the line takes nearly the whole width, and two lines where a blocked name needs them.
-  const lineW = t > 1 && aw < 320 ? aw - 2 : aw - 32,
-    two = t > 1 && PX.width('THAT NAME IS NOT ALLOWED.', 2) > lineW
   put(lettersHeight(...letters), G(phone ? 37 : 23) + (two ? 14 : 0), (yy) => {
     block = lettersBlock(yy, sp, ...letters)
     const [str, col] =
@@ -1382,7 +1382,7 @@ function entryPlan(t: number): Plan {
     if (!str) return
     const at = block.end + G(phone ? 8 : 6)
     ;(two ? wrap(str, lineW) : [str.toUpperCase()]).forEach((l, i) =>
-      T(l, cx, at + i * 16, PX.fit(l, 2, lineW), col, { align: 'c' }),
+      T(l, cx, at - (two ? 2 : 0) + i * 16, PX.fit(l, 2, lineW), col, { align: 'c' }),
     )
   })
   const sw = phone ? Math.floor((aw - 40) / 2) : 140
