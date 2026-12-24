@@ -498,7 +498,7 @@ export function drawModal(h: HudDraw): UiRect[] | null {
   setFoot()
   if (foot.entry) {
     if (shortWide()) drawEntryWide()
-    else pick(entryPlan)
+    else pick(entryPlan, view.phone ? 4 : 1)
   } else pick(boardPlan, foot.shareRow && !view.phone ? 2 : 1)
   rects.push(backdrop)
   return rects
@@ -1226,7 +1226,27 @@ const keysHint = () =>
     ? '↑↓ LETTER   ←→ MOVE   ENTER SHARE   ESC CANCEL'
     : '↑↓ LETTER   ←→ MOVE   ENTER SAVE   ESC SKIP'
 
-/** The game over screen with the initials form, for a top ten score or a share. */
+// Letter size, chevron size and gaps, as `lettersBlock` takes them.
+type Letters = readonly [number, number, number, number, number]
+
+// The tightest letters, for the two-column form and the short upright one.
+const TIGHT_LETTERS: Letters = [8, 4, 13, 10, 10]
+const TIGHT_LETTERS_H = lettersHeight(...TIGHT_LETTERS)
+
+/** The text and color of the line under the letters: an error, a share message or the save in progress. */
+function noteLine(): [string, string] {
+  const { colr, dim } = view,
+    note = shareMsgNow()
+  if (msg) return [msg.toUpperCase(), colr.red!]
+  if (note) return [note.toUpperCase(), note === 'LINK COPIED' ? colr.ok! : colr.red!]
+  return [sending ? 'SAVING' : '', dim]
+}
+
+/**
+ * The game over screen with the initials form, for a top ten score or a share. Tier 1 tightens
+ * tier 0. On a phone, tier 2 also moves PLAY AGAIN to the bottom and the share message under the
+ * letters, tier 3 also tightens the letters, and tier 4 also drops the result and the waves.
+ */
 function entryPlan(t: number): Plan {
   const { h, top0, cx, aw, left, phone, colr, amber, dim, tx, ember } = view,
     { sharing, wave, bh } = foot
@@ -1250,23 +1270,27 @@ function entryPlan(t: number): Plan {
     put(7 * (phone ? 6 : t ? 8 : 14), G(phone ? 20 : 30), (yy) =>
       gameOver(yy, phone ? 6 : t ? 8 : 14),
     )
-  put(14, G(8), (yy) => resLine(yy, result, 2, dim))
-  put(7 * wv, G(phone ? 20 : 23), (yy) =>
-    T(wavesText(wave).toUpperCase(), cx, yy, wv, amber, { align: 'c' }),
-  )
+  if (t < 4) {
+    put(14, G(8), (yy) => resLine(yy, result, 2, dim))
+    put(7 * wv, G(phone ? 20 : 23), (yy) =>
+      T(wavesText(wave).toUpperCase(), cx, yy, wv, amber, { align: 'c' }),
+    )
+  }
   const head = formHead(),
     headCol = sharing ? tx : colr.ok!
-  put(phone ? 14 : 21, G(phone ? 14 : 17), (yy) =>
+  put(phone ? 14 : 21, t > 2 ? 14 : G(phone ? 14 : 17), (yy) =>
     phone ? resLine(yy, head, 2, headCol) : T(head, cx, yy, 3, headCol, { align: 'c' }),
   )
   if (!phone && !sharing)
     put(14, G(22), (yy) => T('ENTER YOUR INITIALS', cx, yy, 2, dim, { align: 'c' }))
   let block = { end: 0, yD: 0 }
-  const gaps: [number, number, number] = phone ? [25, 6, 26] : [13, 10, 10]
-  put(lettersHeight(ls, cs, ...gaps), G(phone ? 37 : 23), (yy) => {
-    block = lettersBlock(yy, sp, ls, cs, ...gaps)
-    const m = msg || (sending ? 'Saving' : '')
-    if (m) resLine(block.end + G(phone ? 8 : 6), m.toUpperCase(), 2, msg ? colr.red! : dim)
+  const letters: Letters =
+    t > 2 ? TIGHT_LETTERS : phone ? [ls, cs, 25, 6, 26] : [ls, cs, 13, 10, 10]
+  put(lettersHeight(...letters), G(phone ? 37 : 23), (yy) => {
+    block = lettersBlock(yy, sp, ...letters)
+    const [str, col] =
+      t > 1 ? noteLine() : [msg || (sending ? 'Saving' : ''), msg ? colr.red! : dim]
+    if (str) resLine(block.end + G(phone ? 8 : 6), str.toUpperCase(), 2, col)
   })
   const sw = phone ? Math.floor((aw - 40) / 2) : 140
   put(bh, G(24), (yy) => {
@@ -1275,19 +1299,18 @@ function entryPlan(t: number): Plan {
     formButtons(x1, yy, x2, yy, sw, bh)
   })
   if (!h.touch && !phone) put(14, 0, (yy) => T(keysHint(), cx, yy, 2, dim, { align: 'c' }))
+  // Tiers 2 and up put PLAY AGAIN at the bottom, without the message `playRow` draws above it.
+  const playY = Math.floor(view.bot) - 10 - bh
   return {
     end: y,
-    ok: y <= foot.bottomTop,
+    ok: y <= (t > 1 ? playY : foot.bottomTop),
     draw: () => {
       ops.forEach((f) => f())
-      playRow()
+      if (t < 2) return playRow()
+      button('lb-play', foot.px, playY, foot.pw, bh, 'PLAY AGAIN', foot.psc, 'normal', restart)
     },
   }
 }
-
-// The two-column form's letter size, chevron size and gaps, as `lettersBlock` takes them.
-const WIDE_LETTERS = [8, 4, 13, 10, 10] as const
-const WIDE_LETTERS_H = lettersHeight(...WIDE_LETTERS)
 
 /** `str` on one line where it fits at scale 2, else broken at the space nearest the middle. */
 function wrap(str: string, w: number) {
@@ -1301,17 +1324,9 @@ function wrap(str: string, w: number) {
 
 /** The line under the two-column letters: an error, a share message or the save in progress. */
 function formNote(y: number, mid: number, w: number) {
-  const { colr, dim } = view,
-    note = shareMsgNow()
-  const [str, col] = msg
-    ? [msg, colr.red!]
-    : note
-      ? [note, note === 'LINK COPIED' ? colr.ok! : colr.red!]
-      : [sending ? 'Saving' : '', dim]
+  const [str, col] = noteLine()
   if (!str) return
-  wrap(str.toUpperCase(), w).forEach((l, i) =>
-    T(l, mid, y + i * 16, fit(l, 2, w), col, { align: 'c' }),
-  )
+  wrap(str, w).forEach((l, i) => T(l, mid, y + i * 16, fit(l, 2, w), col, { align: 'c' }))
 }
 
 /**
@@ -1342,11 +1357,11 @@ function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number
   })
   if (full && !sharing && mw(enter, 2) <= w) line(enter, 2, 16, dim)
   parts.push([
-    WIDE_LETTERS_H,
+    TIGHT_LETTERS_H,
     6,
     (y) => {
       onLetters(y)
-      lettersBlock(y, Math.min(90, Math.floor(w / 3)), ...WIDE_LETTERS, mid)
+      lettersBlock(y, Math.min(90, Math.floor(w / 3)), ...TIGHT_LETTERS, mid)
     },
   ])
   // Room for the longest message, so that showing one moves nothing.
@@ -1372,7 +1387,7 @@ function drawEntryWide() {
   // PLAY AGAIN sits further from SKIP than SKIP from SAVE.
   const skipY = bh + 12,
     playY = skipY + bh + 24,
-    mid = lettersY + WIDE_LETTERS_H / 2,
+    mid = lettersY + TIGHT_LETTERS_H / 2,
     y = Math.round(Math.max(top0 + 8, Math.min(bot - 8 - playY - bh, mid - (playY + bh) / 2)))
   foot.psc = fit('PLAY AGAIN', 3, bw - 12)
   formButtons(rx, y, rx, y + skipY, bw, bh)
