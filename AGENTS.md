@@ -19,7 +19,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 - Browser: `npm run qa [name ...]` runs the fifteen `tools/check-*.ts` checks (or the named ones) against one Vite dev server and prints `ok` or one line per failure. Each check also runs alone and prints `ok` or what failed. The checks and `balance.ts` start their own server, so they need no build and no `npm run dev`. Only `tools/check-dist.ts` needs a build. CI doesn't run `npm run qa`, so a change to the game or its tools passes it locally before a push.
 - Regression gate, for a change that should not alter gameplay: `V=1 B=1 node tools/balance.ts 1-8 40` must match `docs/balance/jam-1-8.txt` byte for byte. Runs are deterministic.
 - Frame compare, for a change that should not alter the look: `node tools/compare-frames.ts` draws 41 scenes and must print `ok` against `origin/main`.
-- Balance: `V=1 B=1 node tools/balance.ts <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.ts docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
+- Balance: `V=1 B=1 node tools/balance.ts <seeds> 200` plays headless runs with the AI commander. One seed takes about 30 s, and up to 8 can run in parallel, or 3 while browser checks or other balance runs are going. Use a 200-minute cap so runs end in defeat. Score a run against the upstream PR #3 baseline with `node tools/score-balance.ts docs/balance/pr3-48.txt run.txt 5 7`. Compare by battlefield, never by wave number.
 - Judge a change to jams with `JAMS=1` runs and `node tools/jam-summary.ts before.txt after.txt`.
 - Balance runs are chaotic: one changed line can flip a seed from battlefield 13 to battlefield 1. Judge a change on 48 seeds (`docs/balance/pr3-48.txt` is the baseline) and check it on held-out seeds; even 24 seeds can mislead.
 - Before setting a balance target or choosing a lever, read the baseline numbers and find which variable drives the metric. Targets come from the baseline, not from a guess.
@@ -31,7 +31,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 
 - Balance changes come with a before and after `tools/balance.ts` run, saved in `docs/balance/`.
 - `docs/decisions.md` lists what the user decided or rejected, with the date and their words. Read it before proposing anything.
-- `docs/techniques.md` lists each approach tried and its result. Read it before balance, camera or rendering work, and add a row in the same commit.
+- `docs/techniques.md` has one heading per approach tried, with its result. Read it before balance, camera or rendering work, and add an entry at the end in the same commit. Never use a table: the formatter pads every row to the longest one, so one entry can rewrite the whole file.
 - A decision future work must respect gets an ADR, `docs/adr/NNNN-slug.md`, from `docs/adr/template.md`.
 - The user judges fun and feel by playing; reports never do.
 - Desktop-only behavior goes behind `isDesktop()`. Mobile behavior stays unchanged unless the user asks.
