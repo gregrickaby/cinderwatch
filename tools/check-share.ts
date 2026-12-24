@@ -248,6 +248,11 @@ async function run(
         if (page.closed) throw e
       }
     }
+    if (insets) {
+      const [, top, , bottom] = (await ev('__cw.R.safe')) as number[]
+      if (top !== insets.top * dpr || bottom !== insets.bottom * dpr)
+        throw new Error('safe area insets not applied: top ' + top + ', bottom ' + bottom)
+    }
     const api: Api = {
       ev,
       call,
@@ -501,6 +506,8 @@ async function pickerLayout(a: Api, tag: string) {
 async function openPickerWithNote(a: Api) {
   await toBoard(a, 'board')
   await fresh(a, { share: 'none', copy: 'fail' })
+  // The copy note expires by performance.now, so the clock stands still until it has been read.
+  await a.ev('void (performance.now = ((t) => () => t)(performance.now()))')
   await a.tap('lb-invite')
   await a.tap('lb-share')
 }
@@ -512,6 +519,7 @@ async function uprightPickerCase(a: Api, size: string, tag: string) {
   if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
   const f = await noteDrawn(a, tag)
   await a.shot('picker-note-' + size)
+  await a.ev('delete performance.now')
   for (let i = 0; i < 40 && (await a.state()).shareMsg; i++) await sleep(100)
   await a.tick(1)
   if (await colorBox(a.ev, [229, 85, 60]))
@@ -612,6 +620,7 @@ async function bannerCase(
         // A copy that just failed is still announced in the picker.
         await openPickerWithNote(a)
         f.push(...(await noteDrawn(a, tag)))
+        await a.ev('delete performance.now')
         await a.tap('lb-skip')
         await fresh(a, { share: 'ok', copy: 'ok' })
         await a.tap('lb-share')

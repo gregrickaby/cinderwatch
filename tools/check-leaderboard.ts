@@ -166,6 +166,11 @@ async function run(
         if (page.closed) throw e
       }
     }
+    if (insets) {
+      const [, top, , bottom] = (await ev('__cw.R.safe')) as number[]
+      if (top !== insets.top * dpr || bottom !== insets.bottom * dpr)
+        throw new Error('safe area insets not applied: top ' + top + ', bottom ' + bottom)
+    }
     const api: Api = {
       ev,
       // advance the game n steps and redraw the HUD
