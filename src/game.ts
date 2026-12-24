@@ -527,6 +527,7 @@ export function beginBattle(first: boolean) {
   G.leakTypes = {}
   G.spawning = false
   G.bossWave = false
+  G.bossAlive = false
   G.nextIn = first ? 0.9 : 1.6
   G.queue = []
   G.next = null
