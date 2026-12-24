@@ -23,6 +23,8 @@ The built `dist/index.html` opens straight from disk. Only the leaderboard needs
 
 `check-rewards.ts` covers the rewards kept for a run, with no screens: clearing a battlefield takes one offered reward, a named `#rewards=` takes that one each time, each of the eight shows in the value it changes, More Range and Faster Attacks change what each tower and footman does with a monster held still, a `#ff=` fast-forward takes rewards and `Start` keeps them, a new run after a defeat has none, and the same seed and option play out the same twice.
 
+`check-jam.ts` covers tower jams, with no screens: from battlefield 3 a Sapper or a Gargoyle warns, then jams a tower, which stops shooting and recovers with no input. Killing the monster during the warning prevents the jam. Only one tower is warned or jammed at a time, guard posts are never picked, selling or upgrading a tower leaves nothing stuck, the next battlefield starts with no jam, a defeat clears a running warning, a Frost Jotun's stomp on a jammed tower keeps the longer time, and battlefields 1 and 2 have none.
+
 `check-save.ts` covers the saved run: battlefield 2 is saved with the player in command, a reload continues the same battlefield once, `Start` and defeat delete the save, pages with `#seed=`, `#level=`, `#board=`, `#biome=`, `#k=` or `#rewards=` leave it alone (the check covers the first two) and a challenge link still offers it. `__cw.savedRun()` reads the usable save or null, and `__cw.continueSaved()` continues it from the start screen.
 
 The start and cleared screens play generated music. A browser keeps the page silent until the first click, tap or key press, so the start music begins then. If that first gesture is Start, only the start sting plays, with no music. `__cw.audio` reads `{ready, screen, gain, steps, sting, stingSampled, sample, crackle}`: whether the audio context is running, the screen song playing (`'start'`, `'cleared'` or null), the song's fade gain (1 playing, falling to 0 over 1.2 s after Start), the song steps scheduled, the number of start stings played (one per Start, on both screens, including the cleared screen's countdown end), how many of them were the recorded sting (`stingSampled`), the recording's state (`sample`: `'pending'` while decoding, `'decoded'`, or `'fallback'` when decoding failed and the generated sting plays) and the number of crackle pops scheduled. `window.__load` reads `{pct, label}` while the loading screen is up: the percent finished and the label drawn above the bar; each read returns a fresh copy. To record what the pixel font draws, set `__cw.REC.on` to `{text(str, x, y), icon(name, x, y)}` (both optional), and set it back to `null` when done.
@@ -78,6 +80,14 @@ node tools/balance.ts 1-8 60 level=5
 - for every battlefield, the lives lost to regular waves and to the boss, the unspent gold, and the share of towers at level 3 or higher
 
 `REWARDS=` says which reward the run takes after each battlefield: `none` (the default), `ai`, `random`, or one reward by name (`towerCost`, `upgradeCost`, `damage`, `range`, `speed`, `startGold`, `startLives` or `bounty`). `none` matches the regression baseline.
+
+`JAMS=1` adds a line for each battlefield from the third on, such as `jams L2: sapper 3 of 9 warnings, gargoyle 2 of 2 warnings`: the jams that landed out of the warnings that started. `L2` is the third battlefield. The battlefield where the run stopped gets a line too. It needs `B=1` and is off by default.
+
+```bash
+node tools/jam-summary.ts before.txt after.txt
+```
+
+`jam-summary.ts` compares a run from before a change with one after it. Both files need `V=1 B=1`, and the after run also needs `JAMS=1`. For each run it prints the median and mean defeat battlefield, the share lost on battlefields 1 to 3 and the share that got past 8. Then it says whether the first two battlefields match line for line, and gives the warnings, jams and jams per board for each battlefield from the third on. Battlefield 10 and later share a line.
 
 `B=1` adds a line per battlefield and `V=1` a line per wave. `FILE=other.html` tests a built page, `URL=<address>` a page that is already served, and `LCAP=14` splits the later battlefields further. `score-balance.ts baseline.txt run.txt` compares two runs battlefield by battlefield.
 

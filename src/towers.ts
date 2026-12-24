@@ -56,6 +56,7 @@ import { KIT, SPEC, addDebris, rigHuman } from './rig'
 import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './monsters'
 import { baseUpgradeCost, buildCost, runEffects, towerRange, upgradeCost } from './economy'
 import { newRewards } from './rewards'
+import { newJam } from './jam'
 import { sfx } from './sfx'
 import type {
   Archer,
@@ -102,6 +103,7 @@ export const G: GameState = {
   run: 1,
   towers: [],
   mons: [],
+  jam: newJam<Tower, Monster>(),
   men: [],
   arrows: [],
   shells: [],
@@ -1267,6 +1269,46 @@ function scaffoldGeo(w: number, h: number) {
 }
 
 let TOWER_STUN = false
+/** Colors, rates per second and sizes of the effects on a stunned tower. */
+interface StunFx {
+  glow: [number, number, number]
+  glowW: number
+  glowH: number
+  glowAlpha: number
+  bolt: [number, number, number]
+  boltRate: number
+  boltWidth: number
+  spark: [number, number, number]
+  sparkRate: number
+  sparkCount: number
+  sparkSize: [number, number]
+}
+const STUN_FX: StunFx = {
+  glow: [0.2, 0.5, 1.2],
+  glowW: 4.2,
+  glowH: 5.6,
+  glowAlpha: 0.3,
+  bolt: [0.5, 0.85, 1.5],
+  boltRate: 5,
+  boltWidth: 0.03,
+  spark: [0.6, 1.1, 2.0],
+  sparkRate: 18,
+  sparkCount: 1,
+  sparkSize: [0.05, 0.08],
+}
+const JAM_FX: StunFx = {
+  glow: [2.2, 0.5, 0.02],
+  glowW: 5,
+  glowH: 6.4,
+  glowAlpha: 0.8,
+  bolt: [2.4, 0.55, 0.03],
+  boltRate: 16,
+  boltWidth: 0.06,
+  spark: [3, 0.7, 0.04],
+  sparkRate: 30,
+  sparkCount: 3,
+  sparkSize: [0.11, 0.17],
+}
 function findTarget(
   x: number,
   z: number,
@@ -1382,6 +1424,8 @@ export class Tower {
   declare salvoTgt: Monster
   declare hum?: number
   declare stun?: number
+  /** The stun is a jam, shown in ember. */
+  declare jam?: boolean
   declare cueSeen?: number
   constructor(pad: Pad, kind: string, idx: number) {
     this.pad = pad
@@ -1808,11 +1852,51 @@ export class Tower {
     this.clearModel(false)
     R.scene.remove(this.group)
   }
+  tickStun(dt: number) {
+    const fx = this.jam ? JAM_FX : STUN_FX
+    this.stun! -= dt
+    if (this.stun! <= 0) this.jam = false
+    const k = Math.min(1, this.stun! * 2)
+    const a = fx.glowAlpha * k
+    FX.add.push(this.x, this.y + 1.7, this.z, fx.glowW, fx.glowH, 0, 0, ...fx.glow, a, 2, 0, 0, 0)
+    if (rnd() < dt * fx.boltRate) {
+      const a = rnd() * TAU,
+        h = rr(0.6, 3)
+      fxBolt(
+        [this.x + Math.cos(a) * 0.8, this.y + h, this.z + Math.sin(a) * 0.8],
+        [
+          this.x + Math.cos(a + 1.2) * 0.8,
+          this.y + h + rr(-0.5, 0.5),
+          this.z + Math.sin(a + 1.2) * 0.8,
+        ],
+        0.12,
+        fx.bolt,
+        fx.boltWidth,
+      )
+    }
+    if (rnd() < dt * fx.sparkRate) for (let i = 0; i < fx.sparkCount; i++) this.stunSpark(fx)
+  }
+  stunSpark(fx: StunFx) {
+    fxPart(
+      this.x + rr(-0.7, 0.7),
+      this.y + rr(0.4, 3.2),
+      this.z + rr(-0.7, 0.7),
+      0,
+      rr(-0.5, 0.1),
+      0,
+      rr(0.4, 0.9),
+      rr(...fx.sparkSize),
+      ...fx.spark,
+      { drag: 0.5 },
+    )
+  }
   update(dt: number) {
     const d = this.def,
       lvl = this.lvl
     this.recent = Math.max(0, this.recent - dt * 0.25)
     if (this.state !== 'active') {
+      // a jam runs out while the tower is being upgraded
+      if (this.jam) this.tickStun(dt)
       this.bt += dt
       const bt = this.bt
       if (this.scaf)
@@ -1845,41 +1929,7 @@ export class Tower {
     }
     this.appear = Math.min(1, this.appear + dt * 2.2)
     TOWER_STUN = this.stun! > 0
-    if (TOWER_STUN) {
-      this.stun! -= dt
-      const k = Math.min(1, this.stun! * 2)
-      FX.add.push(this.x, this.y + 1.7, this.z, 4.2, 5.6, 0, 0, 0.2, 0.5, 1.2, 0.3 * k, 2, 0, 0, 0)
-      if (rnd() < dt * 5) {
-        const a = rnd() * TAU,
-          h = rr(0.6, 3)
-        fxBolt(
-          [this.x + Math.cos(a) * 0.8, this.y + h, this.z + Math.sin(a) * 0.8],
-          [
-            this.x + Math.cos(a + 1.2) * 0.8,
-            this.y + h + rr(-0.5, 0.5),
-            this.z + Math.sin(a + 1.2) * 0.8,
-          ],
-          0.12,
-          [0.5, 0.85, 1.5],
-          0.03,
-        )
-      }
-      if (rnd() < dt * 18)
-        fxPart(
-          this.x + rr(-0.7, 0.7),
-          this.y + rr(0.4, 3.2),
-          this.z + rr(-0.7, 0.7),
-          0,
-          rr(-0.5, 0.1),
-          0,
-          rr(0.4, 0.9),
-          rr(0.05, 0.08),
-          0.6,
-          1.1,
-          2.0,
-          { drag: 0.5 },
-        )
-    }
+    if (TOWER_STUN) this.tickStun(dt)
     this.em.on = damp(this.em.on, TOWER_STUN ? 0.12 : 1, TOWER_STUN ? 8 : 3, dt)
     if (this.flame) this.flame.on = this.em.on
     if (this.flame2) this.flame2.on = this.em.on
