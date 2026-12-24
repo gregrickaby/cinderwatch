@@ -6,7 +6,7 @@ One entry per rule added to `AGENTS.md` because of a mistake or a correction. `r
 
 - Rule: Read the baseline and find the driving variable before setting a balance target or choosing a lever
 - Where: `AGENTS.md` Checks. Scope: Balance targets and tuning levers
-- Added 2026-12-05. Status: kept. Last checked: 2026-12-24. Evidence: held for the boss rewards and tower jams, both tuned against the baseline.
+- Added 2026-12-05. Status: kept. Last checked: 2026-12-24. Evidence: held for the boss rewards, tuned against runs with no rewards, and for tower jams, measured against before runs and left untuned.
 - Incident: Phase 1: "half the towers maxed by wave 5" was set before the baseline showed 0%; "cut late pay" proposed when kill bounties caused the gold pile. Greg approved
 
 ## Fresh run for a failed Pages deploy
@@ -20,7 +20,7 @@ One entry per rule added to `AGENTS.md` because of a mistake or a correction. `r
 
 - Rule: New UI is drawn on the HUD canvas with PX and plate(); QA compares a screenshot with an existing HUD plate.
 - Where: AGENTS.md ## Review. Scope: repo
-- Added 2026-12-18. Status: kept. Last checked: 2026-12-24. Evidence: the reward cards, wave preview, Continue button and jam warning are all drawn on the canvas.
+- Added 2026-12-18. Status: kept. Last checked: 2026-12-24. Evidence: the reward cards, wave preview, Continue button and jam tips are all drawn on the HUD canvas.
 - Incident: Leaderboard shipped as DOM with a system font; QA passed its look without comparing it to the game.
 
 ## Release notes cover the full range
