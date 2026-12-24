@@ -101,7 +101,9 @@ describe('rewards', () => {
     const base = c.tower('archer', 0).def.cost[0]!
     c.G.rewards = { ...c.G.rewards, towerCost: 1, upgradeCost: 1 }
     expect(c.buildCost('archer')).toBe(Math.round((base * 0.9) / 5) * 5)
-    expect(c.upgradeCost(c.tower('archer', 1))).toBe(130)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(
+      Math.round((140 * (1 - AMOUNT.upgradeCost)) / 5) * 5,
+    )
     c.G.rewards = { ...c.G.rewards, towerCost: 999, upgradeCost: 999 }
     expect(c.buildCost('archer')).toBe(5)
     expect(c.upgradeCost(c.tower('archer', 1))).toBe(5)

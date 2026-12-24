@@ -19,10 +19,10 @@ export type RewardMode = 'none' | 'ai' | 'random' | RewardKey
 /** What one of each reward adds or takes off. */
 export const AMOUNT: Record<RewardKey, number> = {
   towerCost: 0.1,
-  upgradeCost: 0.08,
-  damage: 0.06,
-  range: 0.15,
-  speed: 0.06,
+  upgradeCost: 0.1,
+  damage: 0.05,
+  range: 0.25,
+  speed: 0.05,
   startGold: 80,
   startLives: 6,
   bounty: 0.12,
@@ -33,7 +33,7 @@ export type Effects = Record<RewardKey, number>
 
 const OFFERED = 3
 // How much tougher monsters get for each reward owned.
-const FOE_HEALTH = 0.1
+const FOE_HEALTH = 0.04
 
 // How much the AI commander wants each reward before it owns any.
 const WEIGHT: Record<RewardKey, number> = {
