@@ -19,12 +19,12 @@ export type RewardMode = 'none' | 'ai' | 'random' | RewardKey
 /** What one of each reward adds or takes off. */
 export const AMOUNT: Record<RewardKey, number> = {
   towerCost: 0.1,
-  upgradeCost: 0.1,
-  damage: 0.1,
-  range: 0.06,
-  speed: 0.1,
-  startGold: 60,
-  startLives: 4,
+  upgradeCost: 0.08,
+  damage: 0.06,
+  range: 0.15,
+  speed: 0.06,
+  startGold: 80,
+  startLives: 6,
   bounty: 0.12,
 }
 
@@ -32,6 +32,8 @@ export const AMOUNT: Record<RewardKey, number> = {
 export type Effects = Record<RewardKey, number>
 
 const OFFERED = 3
+// How much tougher monsters get for each reward owned.
+const FOE_HEALTH = 0.1
 
 // How much the AI commander wants each reward before it owns any.
 const WEIGHT: Record<RewardKey, number> = {
@@ -75,6 +77,11 @@ export function effects(r: Rewards): Effects {
     startLives: AMOUNT.startLives * r.startLives,
     bounty: 1 + AMOUNT.bounty * r.bounty,
   }
+}
+
+/** The multiplier on monster health. */
+export function foeHealth(r: Rewards): number {
+  return 1 + FOE_HEALTH * REWARD_KEYS.reduce((sum, k) => sum + r[k], 0)
 }
 
 /** A valid URL flag wins. Without one, the AI picks for a game that shows screens. */

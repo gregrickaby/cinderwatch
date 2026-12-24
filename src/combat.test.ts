@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AMOUNT } from './rewards'
 import type { Tower } from './towers'
 import type { Monster } from './types'
 import type * as Util from './util'
@@ -272,10 +273,11 @@ describe('the damage reward', () => {
     c.hitMonster(hit, 5, 'bolt', 0, 0, t)
     c.burnMonster(burnt, 5, t, 'shock')
     c.poisonMonster(sick, 5, 1, t)
-    expect(hit.hp).toBeCloseTo(4)
-    expect(burnt.hp).toBeCloseTo(4)
-    expect(sick.poisonD).toBeCloseTo(6)
-    expect(t.dealt).toBeCloseTo(12)
+    const dealt = 5 * (1 + AMOUNT.damage * 2)
+    expect(hit.hp).toBeCloseTo(10 - dealt)
+    expect(burnt.hp).toBeCloseTo(10 - dealt)
+    expect(sick.poisonD).toBeCloseTo(dealt)
+    expect(t.dealt).toBeCloseTo(dealt * 2)
   })
 
   it('leaves damage with no tower behind it alone', () => {

@@ -4,6 +4,7 @@ import {
   aiPick,
   autoPick,
   effects,
+  foeHealth,
   newRewards,
   offerRewards,
   REWARD_KEYS,
@@ -21,6 +22,19 @@ describe('effects', () => {
       expect(effects(r).towerCost).toBeGreaterThan(0)
       expect(effects(r).upgradeCost).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('foeHealth', () => {
+  it('is exactly 1 with no rewards', () => {
+    expect(foeHealth(newRewards())).toBe(1)
+  })
+
+  it('grows by the same step for each reward owned, whichever it is', () => {
+    const step = foeHealth(owning({ damage: 1 })) - 1
+    expect(step).toBeGreaterThan(0)
+    for (const key of REWARD_KEYS) expect(foeHealth(owning({ [key]: 1 }))).toBeCloseTo(1 + step)
+    expect(foeHealth(owning({ damage: 2, range: 1, bounty: 3 }))).toBeCloseTo(1 + 6 * step)
   })
 })
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AMOUNT } from './rewards'
 import type { Tower } from './towers'
 
 async function load() {
@@ -100,7 +101,7 @@ describe('rewards', () => {
     const base = c.tower('archer', 0).def.cost[0]!
     c.G.rewards = { ...c.G.rewards, towerCost: 1, upgradeCost: 1 }
     expect(c.buildCost('archer')).toBe(Math.round((base * 0.9) / 5) * 5)
-    expect(c.upgradeCost(c.tower('archer', 1))).toBe(125)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(130)
     c.G.rewards = { ...c.G.rewards, towerCost: 999, upgradeCost: 999 }
     expect(c.buildCost('archer')).toBe(5)
     expect(c.upgradeCost(c.tower('archer', 1))).toBe(5)
@@ -111,7 +112,7 @@ describe('rewards', () => {
     const def = c.tower('archer', 0).def
     expect(c.towerRange(def, 1)).toBe(def.range[1])
     c.G.rewards = { ...c.G.rewards, range: 2 }
-    expect(c.towerRange(def, 1)).toBeCloseTo(def.range[1]! * 1.12)
+    expect(c.towerRange(def, 1)).toBeCloseTo(def.range[1]! * (1 + AMOUNT.range * 2))
   })
 })
 

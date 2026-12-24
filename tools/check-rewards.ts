@@ -1,9 +1,17 @@
 // Reward check, with no screens: a cleared battlefield takes a reward, each reward changes the value it names, a new run has none, and runs repeat.
 // Usage: node tools/check-rewards.ts   (prints ok, or one line per failure)
 // It starts its own Vite dev server. FILE=<built page> or URL=<address> checks a page that is already there.
+import { readFileSync } from 'node:fs'
 import { launchChrome } from './chrome.ts'
 import { servePage, type Served } from './serve.ts'
+import type * as Rewards from '../src/rewards.ts'
 let srv: Served | undefined
+// Read from the source text: importing src/rewards.ts loads code that needs a browser.
+const source = readFileSync(new URL('../src/rewards.ts', import.meta.url), 'utf8')
+const block = /export const AMOUNT[^{]*\{([^}]*)\}/.exec(source)![1]!
+const AMOUNT = Object.fromEntries(
+  Array.from(block.matchAll(/(\w+): ([\d.]+)/g), (m) => [m[1]!, +m[2]!]),
+) as typeof Rewards.AMOUNT
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
@@ -35,22 +43,22 @@ const VALUES = `(() => { ${HELPERS} c.UI.setManual(true); G.rewardMode = 'none';
   const build = (kind, i) => { G.gold = 1e5; const t = c.buildTower(G.B.pads[i], kind, false), paid = 1e5 - G.gold; settle(); return [t, paid]; };
   const round5 = x => Math.max(5, Math.round(x / 5) * 5);
   const base = c.TOWER.archer.cost[0];
-  own('towerCost'); const [a, paid] = build('archer', 0); want('build price', paid, round5(base * 0.81)); want('spent', a.spent, paid);
-  own(); const up = c.upgradeCost(a); own('upgradeCost'); want('upgrade price', c.upgradeCost(a), round5(up * 0.81));
-  own(); const range = a.range; own('range'); want('tower range', a.range, range * 1.12);
+  own('towerCost'); const [a, paid] = build('archer', 0); want('build price', paid, round5(base * ${(1 - AMOUNT.towerCost) ** 2})); want('spent', a.spent, paid);
+  own(); const up = c.upgradeCost(a); own('upgradeCost'); want('upgrade price', c.upgradeCost(a), round5(up * ${(1 - AMOUNT.upgradeCost) ** 2}));
+  own(); const range = a.range; own('range'); want('tower range', a.range, range * ${1 + AMOUNT.range * 2});
   const dealt = () => { const m = c.spawnMonster('skel', { hpMul: 1000 }), hp = m.hp; c.hitMonster(m, 10, 'bolt', 0, 0, a); m.dead = true; return hp - m.hp; };
-  own(); want('damage without the reward', dealt(), 10); own('damage'); want('damage dealt', dealt(), 12);
+  own(); want('damage without the reward', dealt(), 10); own('damage'); want('damage dealt', dealt(), ${10 * (1 + AMOUNT.damage * 2)});
   own(); c.sellTower(a);
   // A spire's charge grows by the frame time over its cooldown.
   const [s] = build('spire', 1);
   const charge = () => { for (const m of G.mons) m.dead = true; c.spawnMonster('skel', { hpMul: 1e6, s: s.pad.s }); c.step(1 / 30); s.charge = 0; c.step(1 / 30); return s.charge; };
-  const slow = charge(); if (!(slow > 0)) fails.push('the spire did not charge'); own('speed'); want('charge per frame', charge(), slow * 1.2);
+  const slow = charge(); if (!(slow > 0)) fails.push('the spire did not charge'); own('speed'); want('charge per frame', charge(), slow * ${1 + AMOUNT.speed * 2});
   const battle = key => { own(key); clear(); return { gold: G.gold, lives: G.lives, max: G.maxLives, bounty: G.bountyMul }; };
   const gold = () => 300 + 80 * G.level, bounty = () => 1 + 0.15 * G.level;
   let b = battle(); want('gold without rewards', b.gold, gold()); want('lives without rewards', b.lives, 20); want('bounty without rewards', b.bounty, bounty());
-  b = battle('startGold'); want('starting gold', b.gold, gold() + 120);
-  b = battle('startLives'); want('starting lives', b.lives, 28); want('most lives', b.max, 28);
-  b = battle('bounty'); want('bounty', b.bounty, bounty() * 1.24);
+  b = battle('startGold'); want('starting gold', b.gold, gold() + ${AMOUNT.startGold * 2});
+  b = battle('startLives'); want('starting lives', b.lives, ${20 + AMOUNT.startLives * 2}); want('most lives', b.max, ${20 + AMOUNT.startLives * 2});
+  b = battle('bounty'); want('bounty', b.bounty, bounty() * ${1 + AMOUNT.bounty * 2});
   return fails; })()`
 
 const DEFEAT = `(() => { ${HELPERS} c.UI.setManual(true);
