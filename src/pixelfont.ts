@@ -139,6 +139,14 @@ glyphs.set(' ', { w: 3, bits: new Uint8Array(LINE) })
 for (const ch in SRC) glyphs.set(ch, parse(SRC[ch]!))
 const UNKNOWN = parse(UNKNOWN_SRC)
 
+export const width = (str: string, sc: number) => measure(str) * sc
+
+/** The largest scale from sc down to 1 at which the text is no wider than max. */
+export function fit(str: string, sc: number, max: number) {
+  while (sc > 1 && width(str, sc) > max) sc--
+  return sc
+}
+
 export function measure(str: string) {
   str = String(str)
   let w = 0,

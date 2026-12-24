@@ -137,7 +137,6 @@ export function continueSaved() {
 export function takeStart() {
   if (takeDone(SCREEN) === 'start' && !continued) {
     dropSave()
-    resetRewards()
   }
 }
 

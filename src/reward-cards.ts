@@ -12,7 +12,7 @@ import {
   type CardState,
   type Deck,
 } from './screens'
-import type { PxOpts } from './types'
+import type { Column, PxOpts } from './types'
 
 /** The drawing tools of the other screens, in their units. */
 export interface Kit {
@@ -58,24 +58,11 @@ export interface RewardInfo {
   blocks: number
 }
 
-/** Height, gap below, and drawing of each part of a column. */
-export interface RewardColumn {
-  total: number
-  parts: [number, number, (y: number) => void][]
-}
-
 interface Rect {
   x: number
   y: number
   w: number
   h: number
-}
-
-const mw = (str: string, sc: number) => PX.measure(str) * sc
-
-function fit(str: string, sc: number, max: number) {
-  while (sc > 1 && mw(str, sc) > max) sc--
-  return sc
 }
 
 function centered(k: Kit, str: string, x: number, y: number, sc: number, col: string) {
@@ -84,7 +71,7 @@ function centered(k: Kit, str: string, x: number, y: number, sc: number, col: st
 
 function beacon(k: Kit, str: string, mid: number, y: number, sc: number) {
   k.T(str, mid, y, sc, k.col.ember, { align: 'c', shadow: k.col.emberDark })
-  k.flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, true)
+  k.flames(PX.width(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, true)
 }
 
 function title(k: Kit, str: string, mid: number, y: number, sc: number) {
@@ -99,7 +86,7 @@ function statIcon(k: Kit, name: string, x: number, y: number) {
 /** The battlefield totals on one line. */
 function strip(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
   const width = (short: boolean) =>
-    d.stats.map((s) => 26 + mw(s[short ? 2 : 1], 2) + 10 + mw(s[3], 2))
+    d.stats.map((s) => 26 + PX.width(s[short ? 2 : 1], 2) + 10 + PX.width(s[3], 2))
   const sum = (ws: number[]) => ws.reduce((a, b) => a + b, 0)
   const short = sum(width(false)) + 3 * 24 > room,
     ws = width(short),
@@ -109,7 +96,7 @@ function strip(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
     const label = s[short ? 2 : 1]
     statIcon(k, s[0], x, y)
     k.T(label, x + 26, y + 2, 2, k.col.tx)
-    k.T(s[3], x + 36 + mw(label, 2), y + 2, 2, k.col.amber)
+    k.T(s[3], x + 36 + PX.width(label, 2), y + 2, 2, k.col.amber)
     x += ws[i]! + gap
   })
 }
@@ -117,7 +104,7 @@ function strip(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
 /** The totals two by two. */
 function grid(k: Kit, d: RewardInfo, x: number, y: number, w: number) {
   const cw = (w - 20) / 2,
-    long = d.stats.every((s) => 28 + mw(s[1], 2) + 8 + mw(s[3], 2) <= cw)
+    long = d.stats.every((s) => 28 + PX.width(s[1], 2) + 8 + PX.width(s[3], 2) <= cw)
   d.stats.forEach((s, i) => {
     const sx = x + (i % 2) * (cw + 20),
       sy = y + (i >> 1) * 26,
@@ -125,15 +112,15 @@ function grid(k: Kit, d: RewardInfo, x: number, y: number, w: number) {
     statIcon(k, s[0], sx, sy + 1)
     k.T(label, sx + 28, sy + 3, 2, k.col.tx)
     k.T(s[3], sx + cw, sy + 3, 2, k.col.amber, { align: 'r' })
-    for (let dx = sx + 40 + mw(label, 2); dx < sx + cw - mw(s[3], 2) - 12; dx += 6)
+    for (let dx = sx + 40 + PX.width(label, 2); dx < sx + cw - PX.width(s[3], 2) - 12; dx += 6)
       k.fill(dx, sy + 15, 2, 2, k.col.bd)
   })
 }
 
 function nextLine(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
   const str = 'NEXT: ' + d.next,
-    sc = fit(str, 2, room - 26),
-    x = Math.round(mid - (mw(str, sc) + 26) / 2)
+    sc = PX.fit(str, 2, room - 26),
+    x = Math.round(mid - (PX.width(str, sc) + 26) / 2)
   k.icon('banner', x, y - 3, 2)
   k.T(str, x + 26, y, sc, k.col.tx)
 }
@@ -141,7 +128,7 @@ function nextLine(k: Kit, d: RewardInfo, mid: number, y: number, room: number) {
 /** The AI's countdown, 30 tall. */
 function countdown(k: Kit, d: RewardInfo, picked: boolean, mid: number, y: number) {
   const str = countdownLine(d.left, picked),
-    x = Math.round(mid - (mw(str, 2) + 26) / 2)
+    x = Math.round(mid - (PX.width(str, 2) + 26) / 2)
   k.icon('helm', x, y - 1, 2)
   k.T(str, x + 26, y, 2, k.col.amber)
   for (let i = 0; i < 10; i++) {
@@ -164,7 +151,7 @@ function prompt(
   if (d.ai) return countdown(k, d, picked, mid, y)
   const cy = y + Math.round((30 - 7 * sc) / 2)
   if (picked)
-    beacon(k, 'LIGHT THE NEXT BEACON', mid, cy, fit('LIGHT THE NEXT BEACON', sc, room - 60))
+    beacon(k, 'LIGHT THE NEXT BEACON', mid, cy, PX.fit('LIGHT THE NEXT BEACON', sc, room - 60))
   else centered(k, 'PICK A REWARD TO START', mid, y + 8, 2, k.col.tx)
 }
 
@@ -262,10 +249,10 @@ function deskCard(k: Kit, deck: Deck, i: number, r: Rect, s: DeskSize) {
     k.icon(k.flameName(1), mid + off, r.y + s.sy + 25, fs)
   }
   centered(k, c.amount, mid, r.y + s.am, s.as, c.ink.a)
-  centered(k, c.name[0], mid, r.y + s.n1, fit(c.name[0], 3, r.w - 16), c.ink.n)
-  centered(k, c.name[1], mid, r.y + s.n2, fit(c.name[1], 3, r.w - 16), c.ink.n)
+  centered(k, c.name[0], mid, r.y + s.n1, PX.fit(c.name[0], 3, r.w - 16), c.ink.n)
+  centered(k, c.name[1], mid, r.y + s.n2, PX.fit(c.name[1], 3, r.w - 16), c.ink.n)
   const line = c.state === 'pick' ? 'PICKED · ' + c.stack : c.stack
-  centered(k, line, mid, r.y + s.st, fit(line, 2, r.w - 12), c.ink.n)
+  centered(k, line, mid, r.y + s.st, PX.fit(line, 2, r.w - 12), c.ink.n)
 }
 
 interface PortSize {
@@ -291,7 +278,7 @@ function portCard(k: Kit, deck: Deck, i: number, r: Rect, s: PortSize) {
     x = r.x + s.tx,
     name = c.name.join(' ')
   socket(k, c.key, r.x + s.sx, r.y + s.sy, s.socket, s.ss)
-  k.T(name, x, r.y + s.name, fit(name, 2, r.w - s.tx - 8), c.ink.n)
+  k.T(name, x, r.y + s.name, PX.fit(name, 2, r.w - s.tx - 8), c.ink.n)
   k.T(c.amount, x, r.y + s.am, 4, c.ink.a)
   k.T(c.stack, x, r.y + s.st, 2, c.ink.n)
   if (c.state !== 'pick') return
@@ -306,7 +293,7 @@ function landCard(k: Kit, deck: Deck, i: number, r: Rect) {
     size = short ? 58 : 66,
     x = r.x + size + 28,
     picked = c.state === 'pick',
-    as = fit(c.amount, 4, r.w - size - 36),
+    as = PX.fit(c.amount, 4, r.w - size - 36),
     ny = r.y + (short ? 76 : 88)
   socket(k, c.key, r.x + 14, r.y + 14, size, short ? 4 : 5)
   k.T(c.amount, x, r.y + (picked ? 18 : 33), as, c.ink.a)
@@ -314,8 +301,8 @@ function landCard(k: Kit, deck: Deck, i: number, r: Rect) {
     k.T('PICKED', x, r.y + 54, 2, k.col.dark)
     if (r.x + r.w - x >= 98) k.icon(k.flameName(0), x + 76, r.y + 48, 2)
   }
-  c.name.forEach((n, j) => k.T(n, r.x + 14, ny + j * 18, fit(n, 2, r.w - 22), c.ink.n))
-  k.T(c.stack, r.x + 14, r.y + (short ? 116 : 130), fit(c.stack, 2, r.w - 18), c.ink.n)
+  c.name.forEach((n, j) => k.T(n, r.x + 14, ny + j * 18, PX.fit(n, 2, r.w - 22), c.ink.n))
+  k.T(c.stack, r.x + 14, r.y + (short ? 116 : 130), PX.fit(c.stack, 2, r.w - 18), c.ink.n)
 }
 
 /** A reward's icon with no tile, centered up and down on `mid`. Gives its width. */
@@ -330,18 +317,18 @@ function shortLandCard(k: Kit, deck: Deck, i: number, r: Rect) {
   const c = card(k, deck, i, r, 1),
     mid = r.x + r.w / 2,
     iw = PX.iconSize(c.key)[0]! * 2,
-    as = fit(c.amount, r.h >= 116 ? 4 : 3, r.w - iw - 18),
+    as = PX.fit(c.amount, r.h >= 116 ? 4 : 3, r.w - iw - 18),
     // Spare height goes evenly above, between and below the three rows.
     gap = Math.floor((r.h - 7 * as - 62) / 4),
     ay = r.y + gap,
     ny = ay + 7 * as + 8 + gap,
-    x = Math.round(mid - (iw + 8 + mw(c.amount, as)) / 2),
+    x = Math.round(mid - (iw + 8 + PX.width(c.amount, as)) / 2),
     owned = c.state === 'pick' ? 'PICKED · ' + c.stack : c.stack,
-    line = mw(owned, 2) <= r.w - 12 ? owned : c.stack
+    line = PX.width(owned, 2) <= r.w - 12 ? owned : c.stack
   bareIcon(k, c.key, x, ay + 3.5 * as, 2)
   k.T(c.amount, x + iw + 8, ay, as, c.ink.a)
-  c.name.forEach((n, j) => centered(k, n, mid, ny + j * 16, fit(n, 2, r.w - 12), c.ink.n))
-  centered(k, line, mid, ny + 36 + gap, fit(line, 2, r.w - 12), c.ink.n)
+  c.name.forEach((n, j) => centered(k, n, mid, ny + j * 16, PX.fit(n, 2, r.w - 12), c.ink.n))
+  centered(k, line, mid, ny + 36 + gap, PX.fit(line, 2, r.w - 12), c.ink.n)
 }
 
 /** The sideways screen with too little height: the totals go first, then the headline. */
@@ -361,7 +348,7 @@ function drawRewardsShort(k: Kit, deck: Deck, d: RewardInfo) {
     total = least + extra + cardH - 100,
     y = Math.round(k.top0 + Math.max(4, (k.ah - total) * 0.45)),
     head = 'BATTLEFIELD CLEARED',
-    headW = mw(head, 2) + 52,
+    headW = PX.width(head, 2) + 52,
     bw = Math.min(200, Math.round(w * 0.27)),
     gap = 12,
     cw = Math.floor((w - 2 * gap) / 3),
@@ -370,7 +357,7 @@ function drawRewardsShort(k: Kit, deck: Deck, d: RewardInfo) {
     by = top + cardH + 10
   title(k, head, gl + headW / 2, y, 2)
   k.titleFlames(head, y, 2, 14, false, 10, gl + headW / 2)
-  k.T(d.name, gl + w, y, fit(d.name, 2, w - headW - 8), k.col.amber, { align: 'r' })
+  k.T(d.name, gl + w, y, PX.fit(d.name, 2, w - headW - 8), k.col.amber, { align: 'r' })
   if (totals) strip(k, d, mid, y + 24, w)
   if (hint) beacon(k, 'CHOOSE YOUR REWARD', mid, top - 22, 2)
   deck.run.offer.forEach((_, i) =>
@@ -395,8 +382,8 @@ export function drawRewardsWide(k: Kit, deck: Deck, d: RewardInfo) {
   const total = cardH + 174,
     y = Math.round(k.top0 + Math.max(4, (k.ah - total) * 0.45)),
     head = 'BATTLEFIELD CLEARED',
-    headW = mw(head, 3) + 52,
-    nameSc = fit(d.name, 2, w - headW - 16),
+    headW = PX.width(head, 3) + 52,
+    nameSc = PX.fit(d.name, 2, w - headW - 16),
     bw = Math.min(200, Math.round(w * 0.27)),
     gap = 12,
     cw = Math.floor((w - 2 * gap) / 3),
@@ -415,7 +402,7 @@ export function drawRewardsWide(k: Kit, deck: Deck, d: RewardInfo) {
   startButton(k, deck, { x: gl + w - bw - 6, y: by, w: bw, h: bh }, 3)
 }
 
-function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn {
+function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): Column {
   const { cx, aw } = k,
     G = (a: number, b: number, c: number) => [a, b, c][tier]!,
     s = DESK[tier]!,
@@ -424,7 +411,7 @@ function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
     x0 = Math.round(cx - (3 * cw + 48) / 2),
     bh = Math.max(44, k.minU),
     keys = keyHint(deck),
-    parts: RewardColumn['parts'] = [
+    parts: Column['parts'] = [
       [
         7 * tsc,
         G(18, 14, 10),
@@ -433,7 +420,11 @@ function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
           k.titleFlames('BATTLEFIELD CLEARED', y, tsc, 7 * tsc, false, 14, cx)
         },
       ],
-      [21, G(21, 14, 8), (y) => centered(k, d.name, cx, y, fit(d.name, 3, aw - 32), k.col.amber)],
+      [
+        21,
+        G(21, 14, 8),
+        (y) => centered(k, d.name, cx, y, PX.fit(d.name, 3, aw - 32), k.col.amber),
+      ],
       [18, G(24, 16, 10), (y) => strip(k, d, cx, y, aw - 32)],
       [21, G(31, 24, 18), (y) => beacon(k, 'CHOOSE YOUR REWARD', cx, y, 3)],
       [
@@ -452,7 +443,7 @@ function deskPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
   return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
 }
 
-function portPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn {
+function portPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): Column {
   const { cx, aw } = k,
     G = (a: number, b: number, c: number) => [a, b, c][tier]!,
     s = PORT[tier]!,
@@ -461,7 +452,7 @@ function portPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
     x = Math.round(cx - w / 2),
     cg = G(16, 10, 8),
     bh = Math.max(48, k.minU),
-    parts: RewardColumn['parts'] = [
+    parts: Column['parts'] = [
       [
         7 * tsc,
         G(10, 8, 6),
@@ -471,7 +462,7 @@ function portPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn
         },
       ],
       [7 * tsc, G(14, 12, 8), (y) => title(k, 'CLEARED', cx, y, tsc)],
-      [14, G(14, 12, 8), (y) => centered(k, d.name, cx, y, fit(d.name, 2, w), k.col.amber)],
+      [14, G(14, 12, 8), (y) => centered(k, d.name, cx, y, PX.fit(d.name, 2, w), k.col.amber)],
       [46, G(20, 14, 10), (y) => grid(k, d, x, y, w)],
       [14, G(22, 16, 12), (y) => beacon(k, 'CHOOSE YOUR REWARD', cx, y, 2)],
       [
@@ -495,17 +486,17 @@ function shortPortCard(k: Kit, deck: Deck, i: number, r: Rect) {
     name = c.name.join(' '),
     x = r.x + 46,
     y = r.y + Math.round((r.h - 43) / 2),
-    room = r.w - 46 - mw(c.amount, 3) - 18,
+    room = r.w - 46 - PX.width(c.amount, 3) - 18,
     owned = c.state === 'pick' ? 'PICKED · ' + c.stack : c.stack,
-    line = mw(owned, 2) <= room ? owned : c.stack
+    line = PX.width(owned, 2) <= room ? owned : c.stack
   bareIcon(k, c.key, r.x + 12, r.y + r.h / 2, 2)
-  k.T(name, x, y, fit(name, 2, r.w - 54), c.ink.n)
+  k.T(name, x, y, PX.fit(name, 2, r.w - 54), c.ink.n)
   k.T(c.amount, r.x + r.w - 10, y + 19, 3, c.ink.a, { align: 'r' })
-  k.T(line, x, y + 27, fit(line, 2, room), c.ink.n)
+  k.T(line, x, y + 27, PX.fit(line, 2, room), c.ink.n)
 }
 
 /** The upright column with too little height: the totals go first, then the headline. */
-function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): RewardColumn {
+function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): Column {
   const { cx, aw } = k,
     head = 'BATTLEFIELD CLEARED',
     tsc = k.titleSc([head], 2, false, 8, aw - 24),
@@ -518,7 +509,7 @@ function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): RewardColumn {
     totals = spare >= 80,
     extra = (hint ? 24 : 0) + (totals ? 56 : 0),
     ch = 52 + Math.max(0, Math.min(24, Math.floor((spare - extra) / 3))),
-    parts: RewardColumn['parts'] = [
+    parts: Column['parts'] = [
       [
         7 * tsc,
         8,
@@ -527,7 +518,7 @@ function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): RewardColumn {
           k.titleFlames(head, y, tsc, 7 * tsc, false, 8, cx)
         },
       ],
-      [14, 12, (y) => centered(k, d.name, cx, y, fit(d.name, 2, w), k.col.amber)],
+      [14, 12, (y) => centered(k, d.name, cx, y, PX.fit(d.name, 2, w), k.col.amber)],
     ]
   if (totals) parts.push([46, 10, (y) => grid(k, d, x, y, w)])
   if (hint) parts.push([14, 10, (y) => beacon(k, 'CHOOSE YOUR REWARD', cx, y, 2)])
@@ -548,7 +539,7 @@ function shortPortPlan(k: Kit, deck: Deck, d: RewardInfo): RewardColumn {
 }
 
 /** The cards screen as one column, tighter from tier to tier. */
-export function rewardPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): RewardColumn {
+export function rewardPlan(k: Kit, deck: Deck, d: RewardInfo, tier: number): Column {
   if (!k.phone) return deskPlan(k, deck, d, tier)
   const plan = portPlan(k, deck, d, tier)
   // The last tier would end below the screen.

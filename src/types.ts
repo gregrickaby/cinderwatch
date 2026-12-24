@@ -1596,3 +1596,9 @@ declare global {
     __load: { pct: number; label: string }
   }
 }
+
+/** Height, gap below, and drawing of each part of a screen's column. */
+export interface Column {
+  total: number
+  parts: [number, number, (y: number) => void][]
+}

@@ -36,6 +36,70 @@ const NAMED = `(() => { ${HELPERS} c.UI.setManual(true);
   for (let i = 1; i <= 2; i++) { clear(); want('named damage count', G.rewards.damage, i); want('named total', total(), i); }
   return fails; })()`
 
+// What towers and footmen do, with a monster held still. Speed takes 20 rewards, twice the rate, to stand clear of the random spread in cooldowns.
+const BEHAVIOR = `(() => { ${HELPERS} c.UI.setManual(true); G.rewardMode = 'none';
+  const zero = { ...G.rewards }, own = (key, n) => { G.rewards = key ? { ...zero, [key]: n } : { ...zero }; };
+  // Steps the game with only the held monster, at this distance from the tower or else where it stands on the road.
+  const watch = (t, seconds, dist, each) => {
+    const m = c.spawnMonster('skel', { hpMul: 1e6, s: t.pad.s, lat: 0, spdMul: 1e-9 });
+    for (let i = 0; i < seconds * 30; i++) {
+      for (const o of G.mons) if (o !== m) o.dead = true;
+      G.spawning = G.bossWave = false; G.nextIn = 1e9;
+      if (dist) { m.x = t.x + dist; m.z = t.z; }
+      m.vis = true; m.hp = m.maxHp; G.arrows.length = 0; G.shells.length = 0;
+      each(m, () => c.step(1 / 30));
+    }
+    m.dead = true; c.step(1 / 30);
+  };
+  const shots = (t, seconds, dist) => {
+    let n = 0;
+    watch(t, seconds, dist, (m, step) => {
+      const was = t.charge; step();
+      if (t.path === 'plasma') n += (m.maxHp - m.hp) * (t.beamT === m);
+      else if (t.kind === 'spire') n += was > 0.5 && t.charge === 0;
+      else n += G.arrows.length + G.shells.length;
+    });
+    return n;
+  };
+  // The longest wait a footman takes after a swing.
+  const wait = t => {
+    let longest = 0;
+    watch(t, 40, 0, (m, step) => {
+      const swinging = t.men.filter(f => f.atk >= 0); step();
+      for (const f of swinging) if (f.atk < 0) longest = Math.max(longest, f.cd);
+    });
+    return longest;
+  };
+  let pad = 0;
+  for (const [name, kind, lvl, path] of [['archer', 'archer', 0], ['crossbow', 'archer', 3, 0], ['bombard', 'bombard', 0], ['rocket', 'bombard', 3, 0], ['spire', 'spire', 0], ['plasma', 'spire', 3, 1], ['guard', 'guard', 0]]) {
+    own(); c.build(pad, kind, lvl, path); const t = G.B.pads[pad++].tower;
+    if (lvl === 3 && t.path !== name) fails.push('built ' + t.path + ' for ' + name);
+    if (kind === 'guard') {
+      for (let i = 0; i < 300; i++) c.step(1 / 30);
+      const slow = wait(t); own('speed', 20); const fast = wait(t);
+      if (!(slow > 0 && fast > 0 && fast < slow * 0.7)) fails.push('guard wait went from ' + slow + ' to ' + fast + ' with speed');
+    } else {
+      // Between the plain range and the range with two rewards.
+      const past = t.range * ${1 + AMOUNT.range};
+      let n = shots(t, 8, past); if (n) fails.push(name + ' shot past its range without the reward');
+      own('range', 2); n = shots(t, 8, past); if (!n) fails.push(name + ' did not reach farther with range');
+      own(); const slow = shots(t, 30, t.range * 0.8); own('speed', 20); const fast = shots(t, 30, t.range * 0.8);
+      if (!(slow > 0 && fast > slow * 1.5)) fails.push(name + ' shot ' + slow + ' then ' + fast + ' with speed');
+    }
+    own(); c.sellTower(t);
+  }
+  return fails; })()`
+
+// A fast-forward takes rewards as play does, and Start keeps them.
+const FORWARD = `(() => { const c = __cw, G = c.G, fails = [];
+  const total = () => Object.values(G.rewards).reduce((a, b) => a + b, 0);
+  if (!(G.level > 0)) fails.push('the fast-forward cleared no battlefield');
+  if (total() !== G.level || G.rewards.damage !== G.level) fails.push('on level ' + G.level + ' it owned ' + JSON.stringify(G.rewards));
+  return fails; })()`
+const START = `(() => { const c = __cw, G = c.G, fails = [], before = JSON.stringify(G.rewards);
+  return new Promise(done => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' }));
+    setTimeout(() => { if (c.screen.kind !== 'none') fails.push('Start did not close the screen'); if (!(G.level > 0) || JSON.stringify(G.rewards) !== before) fails.push('Start changed rewards ' + before + ' to ' + JSON.stringify(G.rewards)); done(fails); }, 3000); }); })()`
+
 // Each value is read with no rewards and again with two of one.
 const VALUES = `(() => { ${HELPERS} c.UI.setManual(true); G.rewardMode = 'none';
   const zero = { ...G.rewards }, own = key => { G.rewards = key ? { ...zero, [key]: 2 } : { ...zero }; };
@@ -45,14 +109,9 @@ const VALUES = `(() => { ${HELPERS} c.UI.setManual(true); G.rewardMode = 'none';
   const base = c.TOWER.archer.cost[0];
   own('towerCost'); const [a, paid] = build('archer', 0); want('build price', paid, round5(base * ${(1 - AMOUNT.towerCost) ** 2})); want('spent', a.spent, paid);
   own(); const up = c.upgradeCost(a); own('upgradeCost'); want('upgrade price', c.upgradeCost(a), round5(up * ${(1 - AMOUNT.upgradeCost) ** 2}));
-  own(); const range = a.range; own('range'); want('tower range', a.range, range * ${1 + AMOUNT.range * 2});
   const dealt = () => { const m = c.spawnMonster('skel', { hpMul: 1000 }), hp = m.hp; c.hitMonster(m, 10, 'bolt', 0, 0, a); m.dead = true; return hp - m.hp; };
   own(); want('damage without the reward', dealt(), 10); own('damage'); want('damage dealt', dealt(), ${10 * (1 + AMOUNT.damage * 2)});
   own(); c.sellTower(a);
-  // A spire's charge grows by the frame time over its cooldown.
-  const [s] = build('spire', 1);
-  const charge = () => { for (const m of G.mons) m.dead = true; c.spawnMonster('skel', { hpMul: 1e6, s: s.pad.s }); c.step(1 / 30); s.charge = 0; c.step(1 / 30); return s.charge; };
-  const slow = charge(); if (!(slow > 0)) fails.push('the spire did not charge'); own('speed'); want('charge per frame', charge(), slow * ${1 + AMOUNT.speed * 2});
   const battle = key => { own(key); clear(); return { gold: G.gold, lives: G.lives, max: G.maxLives, bounty: G.bountyMul }; };
   const gold = () => 300 + 80 * G.level, bounty = () => 1 + 0.15 * G.level;
   let b = battle(); want('gold without rewards', b.gold, gold()); want('lives without rewards', b.lives, 20); want('bounty without rewards', b.bounty, bounty());
@@ -71,7 +130,7 @@ const PLAY = `(() => { const c = __cw, G = c.G; c.UI.setManual(false);
   for (let i = 0; i < 60000 && G.level < 3 && G.phase !== 'defeat'; i++) c.step(1 / 30);
   return { level: G.level, phase: G.phase, gold: G.gold, lives: G.lives, slain: G.slain, t: G.t, rewards: G.rewards }; })()`
 
-async function run<T>(mode: string, body: string): Promise<T> {
+async function run<T>(mode: string, body: string, flags = 'manual=1&'): Promise<T> {
   const page = await launchChrome({ flags: GL.concat(['--window-size=640,400']) })
   try {
     const send = page.send
@@ -88,7 +147,7 @@ async function run<T>(mode: string, body: string): Promise<T> {
     await send('Runtime.enable')
     await send('Page.enable')
     await send('Page.navigate', {
-      url: srv!.url + '#seed=2&manual=1&noscale=1&rewards=' + mode,
+      url: srv!.url + '#seed=2&' + flags + 'noscale=1&rewards=' + mode,
     })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
@@ -107,14 +166,17 @@ async function run<T>(mode: string, body: string): Promise<T> {
 ;(async () => {
   srv = await servePage({ file: true })
   const fails: string[] = []
-  for (const [name, mode, body] of [
+  for (const [name, mode, body, flags] of [
     ['ai', 'ai', AI_PICKS],
     ['named', 'damage', NAMED],
     ['values', 'ai', VALUES],
     ['defeat', 'ai', DEFEAT],
+    ['behavior', 'ai', BEHAVIOR],
+    ['forward', 'damage', FORWARD, 'ff=600&'],
+    ['start', 'damage', START, 'ff=600&screens=1&'],
   ] as const)
     fails.push(
-      ...(await run<string[]>(mode, body).catch((e: Error) => [e.message])).map(
+      ...(await run<string[]>(mode, body, flags).catch((e: Error) => [e.message])).map(
         (f) => name + ': ' + f,
       ),
     )

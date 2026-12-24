@@ -13,7 +13,7 @@ import { wavesText } from './command-score'
 import * as PX from './pixelfont'
 import { drawRewardsWide, rewardPlan, type Kit, type RewardInfo } from './reward-cards'
 import { sendShare } from './share'
-import type { PlateOpts, PxOpts, UiRect } from './types'
+import type { Column, PlateOpts, PxOpts, UiRect } from './types'
 import { sat } from './util'
 import {
   SCREEN,
@@ -366,11 +366,6 @@ interface Plan {
   draw: () => void
 }
 
-interface Column {
-  total: number
-  parts: [number, number, (y: number) => void][]
-}
-
 /** The canvas, palette and safe area of the frame being drawn. */
 interface View {
   h: HudDraw
@@ -517,13 +512,6 @@ function fill(x: number, y: number, w: number, hh: number, col: string) {
   view.c.fillRect(X(x), X(y), X(w), X(hh))
 }
 
-const mw = (str: string, sc: number) => PX.measure(str) * sc
-
-function fit(str: string, sc: number, max: number) {
-  while (sc > 1 && mw(str, sc) > max) sc--
-  return sc
-}
-
 function icon(name: string, x: number, y: number, sc: number, flip = false, al = 1) {
   const { c, k } = view,
     ih = (PX.iconSize(name)[1] ?? 0) * sc * k,
@@ -594,7 +582,7 @@ function flames(w: number, fy: number, fs: number, gap: number, mid = view.cx, a
 
 function beacon(str: string, y: number, sc: number, mid = view.cx, anim = false) {
   T(str, mid, y, sc, view.ember, { align: 'c', shadow: EMBER_D })
-  flames(mw(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
+  flames(PX.width(str, sc), y - Math.round(1.5 * sc), sc, 12, mid, anim)
 }
 
 function dots(x0: number, x1: number, ty: number, sc: number, col: string) {
@@ -602,7 +590,7 @@ function dots(x0: number, x1: number, ty: number, sc: number, col: string) {
 }
 
 function heading(str: string, y: number, sc: number, col: string, sh: string) {
-  T(str, view.cx, y, fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
+  T(str, view.cx, y, PX.fit(str, sc, view.aw - 24), col, { align: 'c', shadow: sh })
 }
 
 /** Draws the loosest tier of a start, cleared or initials column that leaves `spare` of the height `ah`. */
@@ -656,7 +644,7 @@ function startChoices(w: number, room: number, sbh: number, psc2: number) {
       draw: (mid: number, y: number) => startButton(Math.round(mid - w / 2), y, w, sbh, psc2),
     }
   const half = Math.min(w, Math.floor((room - PAIR_GAP) / 2)),
-    side = half >= mw('CONTINUE', psc2) + 24,
+    side = half >= PX.width('CONTINUE', psc2) + 24,
     bw = side ? half : w,
     wide = side ? 2 * bw + PAIR_GAP : bw
   return {
@@ -679,19 +667,19 @@ function startTitleSize(cap: number) {
     gap = phone ? 8 : 12,
     fsOf = (s: number) => Math.max(2, Math.round((7 * s) / 9))
   let sc = cap
-  while (sc > 2 && mw('CINDERWATCH', sc) + 2 * (8 * fsOf(sc) + gap) > aw - 24) sc--
+  while (sc > 2 && PX.width('CINDERWATCH', sc) + 2 * (8 * fsOf(sc) + gap) > aw - 24) sc--
   return { sc, fs: fsOf(sc), gap }
 }
 
 function startTitle(y: number, sc: number, fs: number, gap: number) {
   const { cx, ember } = view
   T('CINDERWATCH', cx, y, sc, ember, { align: 'c', shadow: EMBER_D })
-  flames(mw('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
+  flames(PX.width('CINDERWATCH', sc), y + Math.round((7 * sc - 10 * fs) / 2), fs, gap, cx, true)
 }
 
 function challengeLine(y: number) {
   const { h, cx, aw, amber } = view
-  if (h.challenge) T(h.challenge, cx, y, fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
+  if (h.challenge) T(h.challenge, cx, y, PX.fit(h.challenge, 2, aw - 32), amber, { align: 'c' })
 }
 
 const iconH = (name: string, is: number) => (PX.iconSize(name)[1] ?? 0) * is
@@ -738,11 +726,11 @@ function drawStartWide(rows: StartRow[], ah: number, sbh: number, psc2: number) 
     iw = iconW(rows, is),
     gapI = 12,
     colGap = 36,
-    rightW = Math.max(mw('LIGHT THE BEACON', 2) + 2 * (16 + 12), 200),
+    rightW = Math.max(PX.width('LIGHT THE BEACON', 2) + 2 * (16 + 12), 200),
     availL = aw - 32 - colGap - rightW - iw - gapI
   let l1 = 3
-  for (const r of rows) l1 = Math.min(l1, fit(r[1], 3, availL))
-  const leftW = iw + gapI + Math.max(...rows.map((r) => mw(r[1], l1))),
+  for (const r of rows) l1 = Math.min(l1, PX.fit(r[1], 3, availL))
+  const leftW = iw + gapI + Math.max(...rows.map((r) => PX.width(r[1], l1))),
     rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1),
     roomy = 7 * t.sc + (h.challenge ? 28 : 0) + 28 + 3 * rowH + 2 * 20 <= ah - 24,
     rowG = roomy ? 20 : 14,
@@ -786,10 +774,10 @@ function startPlan(tier: number, rows: StartRow[], sbh: number, psc2: number): C
   let l1 = 3,
     l2 = 2
   for (const r of rows) {
-    l1 = Math.min(l1, fit(r[1], 3, availT))
-    l2 = Math.min(l2, fit(r[2], 2, availT))
+    l1 = Math.min(l1, PX.fit(r[1], 3, availT))
+    l2 = Math.min(l2, PX.fit(r[2], 2, availT))
   }
-  const textW = Math.max(...rows.map((r) => Math.max(mw(r[1], l1), mw(r[2], l2)))),
+  const textW = Math.max(...rows.map((r) => Math.max(PX.width(r[1], l1), PX.width(r[2], l2)))),
     rowL = Math.round(cx - (iw + gapI + textW) / 2),
     rowH = Math.max(...rows.map((r) => iconH(r[0], is)), 7 * l1 + 5 + 7 * l2),
     rowG = G(phone ? 34 : 32, phone ? 26 : 24),
@@ -833,14 +821,16 @@ function statRow(s: Stat, x: number, y: number, w: number, sc: number, rh: numbe
     is,
   )
   const lx = x + iw + 10,
-    vw = mw(s[2], sc)
+    vw = PX.width(s[2], sc)
   T(s[1], lx, ty, sc, tx)
   T(s[2], x + w, ty, sc, amber, { align: 'r' })
-  dots(lx + mw(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
+  dots(lx + PX.width(s[1], sc) + 6 * sc, x + w - vw - 6 * sc, ty, sc, colr.bd!)
 }
 
 const statW = (stats: Stat[], sc: number) =>
-  9 * (sc >= 3 ? 3 : 2) + 10 + Math.max(...stats.map((s) => mw(s[1], sc) + 12 * sc + mw(s[2], sc)))
+  9 * (sc >= 3 ? 3 : 2) +
+  10 +
+  Math.max(...stats.map((s) => PX.width(s[1], sc) + 12 * sc + PX.width(s[2], sc)))
 
 function countdownBar(
   blocks: number,
@@ -858,8 +848,8 @@ function countdownBar(
 
 function nextLine(next: string, mid: number, y: number, sc: number) {
   const str = 'NEXT: ' + next,
-    sc2 = fit(str, sc, view.aw - 32 - 40),
-    w = mw(str, sc2) + 9 * sc2 + 8,
+    sc2 = PX.fit(str, sc, view.aw - 32 - 40),
+    w = PX.width(str, sc2) + 9 * sc2 + 8,
     x = Math.round(mid - w / 2)
   icon('banner', x, y + Math.round((7 * sc2 - 10 * sc2) / 2), sc2)
   T(str, x + 9 * sc2 + 8, y, sc2, view.tx)
@@ -867,7 +857,7 @@ function nextLine(next: string, mid: number, y: number, sc: number) {
 
 function countdown(d: ClearedInfo, mid: number, y: number, sc: number, bw: number, gap: number) {
   const str = 'AI STARTS IN ' + d.left,
-    w = mw(str, sc) + 9 * sc + 8,
+    w = PX.width(str, sc) + 9 * sc + 8,
     x = Math.round(mid - w / 2)
   icon('helm', x, y + Math.round((7 * sc - 8 * sc) / 2), sc)
   T(str, x + 9 * sc + 8, y, sc, view.amber)
@@ -878,7 +868,7 @@ const flameSc = (sc: number, stack: boolean) =>
   Math.max(2, Math.round(stack ? sc * 0.9 : (7 * sc) / 9))
 
 function titleSc(strs: string[], cap: number, stack: boolean, gap: number, avail: number) {
-  const wide = Math.max(...strs.map((x) => mw(x, 1)))
+  const wide = Math.max(...strs.map((x) => PX.width(x, 1)))
   let sc = cap
   while (sc > 2 && wide * sc + 2 * (8 * flameSc(sc, stack) + gap) > avail) sc--
   return sc
@@ -894,7 +884,7 @@ function titleFlames(
   mid: number,
 ) {
   const fs = flameSc(sc, stack)
-  flames(mw(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
+  flames(PX.width(str, sc), y + Math.round((block - 10 * fs) / 2), fs, gap, mid, true)
 }
 
 function drawCleared(d: ClearedInfo) {
@@ -1087,9 +1077,9 @@ function clearedPlan(
   parts.push([
     7 * 3,
     G(phone ? 50 : 52, phone ? 28 : 30),
-    (y) => T(d.name, cx, y, fit(d.name, 3, aw - 32), amber, { align: 'c' }),
+    (y) => T(d.name, cx, y, PX.fit(d.name, 3, aw - 32), amber, { align: 'c' }),
   ])
-  const rsc = fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
+  const rsc = PX.fit(stats.map((s) => s[1]).sort((a, b) => b.length - a.length)[0]!, sc, rw / 2)
   parts.push([
     4 * rh,
     G(phone ? 52 : 50, phone ? 30 : 28),
@@ -1153,7 +1143,7 @@ function shareButtons(y: number, hh: number, L: number, R: number) {
   const { psc } = foot,
     gap = 10,
     bw = Math.floor((R - L - gap) / 2),
-    sc = Math.min(fit('SHARE SCORE', psc, bw - 12), fit('INVITE', psc, bw - 12))
+    sc = Math.min(PX.fit('SHARE SCORE', psc, bw - 12), PX.fit('INVITE', psc, bw - 12))
   button('lb-share', L, y, bw, hh, 'SHARE SCORE', sc, 'normal', shareScore)
   button('lb-invite', R - bw, y, bw, hh, 'INVITE', sc, 'normal', invite)
 }
@@ -1163,14 +1153,14 @@ function shareRowCompact(L: number, R: number) {
     gap = 10,
     side = Math.floor((R - L - gap * 2) * 0.33),
     mid = R - L - gap * 2 - side * 2,
-    sc = Math.min(fit('SHARE SCORE', psc, side - 12), fit('INVITE', psc, side - 12))
+    sc = Math.min(PX.fit('SHARE SCORE', psc, side - 12), PX.fit('INVITE', psc, side - 12))
   button('lb-share', L, by, side, bh, 'SHARE SCORE', sc, 'normal', shareScore)
   button('lb-invite', R - side, by, side, bh, 'INVITE', sc, 'normal', invite)
   playRow({ x: L + side + gap, w: mid })
 }
 
 function resLine(y: number, str: string, sc: number, col: string) {
-  T(str, view.cx, y, fit(str, sc, view.aw - 32), col, { align: 'c' })
+  T(str, view.cx, y, PX.fit(str, sc, view.aw - 32), col, { align: 'c' })
 }
 
 function gameOver(y: number, sc: number) {
@@ -1251,7 +1241,7 @@ function drawTable(
   }
   const rh = Math.min(40, Math.floor((y1 - y0) / 11)),
     maxW = String(Math.max(...rows.map((r) => r.wave))),
-    dr = mw(maxW, sc) + 3 * sc
+    dr = PX.width(maxW, sc) + 3 * sc
   let hi = -1
   if (mine) hi = rows.findIndex((r) => r.name === mine!.name && r.wave === mine!.wave)
   rows.forEach((r, i) => {
@@ -1378,7 +1368,7 @@ const WIDE_LETTERS_H = lettersHeight(...WIDE_LETTERS)
 
 /** `str` on one line where it fits at scale 2, else broken at the space nearest the middle. */
 function wrap(str: string, w: number) {
-  if (mw(str, 2) <= w) return [str]
+  if (PX.width(str, 2) <= w) return [str]
   const off = (i: number) => Math.abs(i - str.length / 2)
   let at = -1
   for (let i = str.indexOf(' '); i >= 0; i = str.indexOf(' ', i + 1))
@@ -1397,7 +1387,7 @@ function formNote(y: number, mid: number, w: number) {
       : [sending ? 'Saving' : '', dim]
   if (!str) return
   wrap(str.toUpperCase(), w).forEach((l, i) =>
-    T(l, mid, y + i * 16, fit(l, 2, w), col, { align: 'c' }),
+    T(l, mid, y + i * 16, PX.fit(l, 2, w), col, { align: 'c' }),
   )
 }
 
@@ -1411,7 +1401,7 @@ function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number
     full = tier === 0,
     parts: Column['parts'] = []
   const line = (str: string, sc: number, gap: number, col: string, shadow?: string) => {
-    const s = fit(str, sc, w)
+    const s = PX.fit(str, sc, w)
     parts.push([7 * s, gap, (y) => T(str, mid, y, s, col, { align: 'c', shadow })])
   }
   line('GAME OVER', 6, tier < 2 ? 12 : 18, ember, EMBER_D)
@@ -1427,7 +1417,7 @@ function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number
     const gap = i < head.length - 1 ? 4 : full ? 10 : 18
     line(l, headSc, gap, sharing ? tx : colr.ok!)
   })
-  if (full && !sharing && mw(enter, 2) <= w) line(enter, 2, 16, dim)
+  if (full && !sharing && PX.width(enter, 2) <= w) line(enter, 2, 16, dim)
   parts.push([
     WIDE_LETTERS_H,
     6,
@@ -1437,8 +1427,8 @@ function entryColumn(tier: number, mid: number, w: number, onLetters: (y: number
     },
   ])
   // Room for the longest message, so that showing one moves nothing.
-  const noteH = mw('TOO MANY TRIES. WAIT A MINUTE.', 2) <= w ? 14 : 30,
-    hint = full && !h.touch && mw(keysHint(), 2) <= w
+  const noteH = PX.width('TOO MANY TRIES. WAIT A MINUTE.', 2) <= w ? 14 : 30,
+    hint = full && !h.touch && PX.width(keysHint(), 2) <= w
   parts.push([noteH, hint ? 12 : 0, (y) => formNote(y, mid, w)])
   if (hint) line(keysHint(), 2, 0, dim)
   return { total: parts.reduce((n, p) => n + p[0] + p[1], 0), parts }
@@ -1461,7 +1451,7 @@ function drawEntryWide() {
     playY = skipY + bh + 24,
     mid = lettersY + WIDE_LETTERS_H / 2,
     y = Math.round(Math.max(top0 + 8, Math.min(bot - 8 - playY - bh, mid - (playY + bh) / 2)))
-  foot.psc = fit('PLAY AGAIN', 3, bw - 12)
+  foot.psc = PX.fit('PLAY AGAIN', 3, bw - 12)
   formButtons(rx, y, rx, y + skipY, bw, bh)
   button('lb-play', rx, y + playY, bw, bh, 'PLAY AGAIN', foot.psc, 'normal', restart)
 }
@@ -1504,7 +1494,7 @@ function boardPlan(t: number): Plan {
     dl = phone ? 155 : 180
   if (!compact)
     put(7 * hs, G(phone ? 17 : 20), (yy) => {
-      const w = mw(title, hs),
+      const w = PX.width(title, hs),
         fy = yy + Math.round((7 * hs - 10 * fs) / 2),
         fg = phone ? 8 : 14
       T(title, cx, yy, hs, amber, { align: 'c', shadow: EMBER_D })
