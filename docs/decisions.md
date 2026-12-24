@@ -1,12 +1,10 @@
 # Decisions
 
-- 2026-12-05 [USER] Where the work lives: "Public fork, push there."
-- 2026-12-05 [USER] Base: "Build on PR #3" (level 4 paths, `tools/balance.js`, late retune, iOS app).
+Settled setup and planning calls from phases 1 to 4 are in [archive/decisions-phase-4.md](archive/decisions-phase-4.md).
+
 - 2026-12-05 [USER] Desktop camera: "Fixed frame, no follow". Mouse devices hold still unless the player drags, scrolls or presses a key. Mobile keeps auto-follow.
 - 2026-12-05 [USER] Waves per level: "7 (boss on 7)".
-- 2026-12-05 [USER] Next phase, pinned: "This fork should use my vite repo standard in ~/.claude. Pages should use Github pages ci etc... fix linting and formating. Plus we need tests. I know it's a big task, so pin it for later"
 - 2026-12-05 [USER] Slice 4 target: "Old boss-time strength by wave 5". Waves 5-6 are fought with at least the towers players had at the boss before; early gold rates stay as they are.
-- 2026-12-05 [USER] Pinned phase answers. Modules: "They should become typescript files." Built `index.html`: "follow the template". Android and iOS CI: "figure it out". Upstream tracking: "no, it's my version of the game now".
 - 2026-12-05 [USER] 7-wave bosses got easier (got-through L0 50%->13%, L4 29%->0%): "Raise boss health to match".
 - 2026-12-05 [USER] Late unspent gold (1,000-7,000 before the boss from battlefield 5 on): "Cut late wave pay now".
 - 2026-12-05 [USER] The zero wave 5-6 pay from battlefield 5 on had no effect on the late gold pile (kill bounties cause it): "Revert the cut, park a gold sink".
@@ -17,7 +15,6 @@
 - 2026-12-05 [USER] Desktop look (Slice 2): "I love the new look."
 - 2026-12-05 [USER] Playtest: "too much money piles up, the game got a little bit boring i was able to max out 4 things and never lost." The late gold sink moves up from the backlog, and difficulty for a human player is too low.
 - 2026-12-05 [USER] Next phase answers: got to "level 5?" without losing; "late upgrades should cost more"; show the upgrade level, "each item should read 1/4 or whatever"; a stronger balance bot: "sure".
-- 2026-12-05 [USER] Phase 2 order: "Gameplay first". The Vite/TypeScript repo standard stays pinned for after.
 - 2026-12-05 [USER] Gold sink: "Scale with battlefield". Upgrade and path costs grow with the battlefield number; early game unchanged.
 - 2026-12-05 [USER] Upgrade level label: "Menu text + on tower". "Lv 2/4" text in the tower menu, plus a small level badge over each tower.
 - 2026-12-05 [USER] Difficulty: "Bot first, then tune". Build the stronger bot, measure where it loses, then tune so a good player loses around battlefield 4-6.
@@ -30,14 +27,6 @@
 - 2026-12-05 [USER] Board name in the top panel: "Tell me what the name of the board is". Format picked: "Name + number", e.g. "Duskmesa 4 · Wave 1/7".
 - 2026-12-05 [USER] Top panel: "Maybe it should read Emberscar at the top, then below \"Battlefield 8 - Wave 3/7\" (centered and stacked)". Line 1 board name, line 2 "Battlefield N · Wave K/7", line 3 the timer line, all centered.
 - 2026-12-05 [USER] Sell value at battlefield 8 (guard sells for 48, upgrade costs 215): "Keep as is". Refund stays 60% of gold paid; build cost stays unscaled.
-- 2026-12-05 [USER] Phase 3 (repo standard) coverage: "95% on logic only". Thresholds stay 95%; coverage counts game logic files. Render, audio and UI drawing files are excluded and checked by the `tools/check-*.js` browser scripts.
-- 2026-12-05 [USER] Phase 3 build: "Single-file Vite build". `vite-plugin-singlefile` makes one `dist/index.html`; Pages, Android and iOS CI build it. Built `index.html` leaves git.
-- 2026-12-05 [USER] Phase 3 three.js: "the latest version". Replace the vendored r170 file with npm `three` at the latest release.
-- 2026-12-05 [USER] Phase 3 TypeScript: "strict, as the template".
-- 2026-12-06 [USER] Slice 4 coverage list: `51-bestiary` only builds enemy meshes: "Drop it (Recommended)". It leaves the 95% coverage list.
-- 2026-12-06 [USER] Slice 4 headless AI run: "Balance gate (Recommended)". The AI run stays in `tools/balance.js 1-8 40`; no Node test boots the game.
-- 2026-12-06 [USER] Phase 3 slice 5 look after three r187: "Looks great". Phase 3 exit met.
-- 2026-12-06 [USER] Phase 4 cleanup: "Yeah clean up, delete dead code please. I don't have any other game tweaks". Source file names: "Flat, drop numbers (Recommended)"; `src/NN-name.ts` becomes `src/name.ts`.
 - 2026-12-17 [USER] Leaderboard score: "Wave reached, as today". The score is the existing `waveNumber()`; the local best stays as it is.
 - 2026-12-17 [USER] Leaderboard name: "3 letters, arcade style". A-Z only, uppercased, blocked words rejected.
 - 2026-12-17 [USER] Leaderboard storage: "Cloudflare Worker + D1". One shared top 10 for all players.
