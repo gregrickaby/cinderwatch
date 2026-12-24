@@ -5,6 +5,7 @@ import { fxTimed } from './fx'
 import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './towers'
 import { buildCost, ringRange, runEffects, towerRange } from './economy'
 import { MON } from './monsters'
+import { JAM } from './jam'
 import {
   buildTower,
   callWaveEarly,
@@ -84,6 +85,7 @@ export const state: UIState = {
   titleT: 0,
   rangeMesh: null,
   padMesh: null,
+  jamMesh: null,
   soundRect: null,
   cmdRect: null,
   lbRect: null,
@@ -546,9 +548,15 @@ function soundTap() {
   if (AU.state.ready && state.sndArmed) setMute(!AU.state.muted)
 }
 export function sawMonster(type: string) {
-  if (G.seen[type]) return
-  G.seen[type] = 1
-  if (MON[type]!.tip && state.tips.length < 4) state.tips.push(type)
+  const { tip, jamTip } = MON[type]!
+  if (firstSight(type) && tip && state.tips.length < 4) state.tips.push({ type })
+  if (G.level < JAM.level || !jamTip || !firstSight('jam:' + type)) return
+  if (state.tips.length < 4) state.tips.push({ type, jam: true })
+}
+function firstSight(key: string) {
+  if (G.seen[key]) return false
+  G.seen[key] = 1
+  return true
 }
 export function keepAwake() {
   try {
@@ -956,7 +964,20 @@ function pollGamepad(dt: number) {
   for (let i = 0; i < 16; i++) st.prev[i] = b(i)
 }
 
+// The orange ring under the tower a jammer is about to jam.
+function updateJamRing() {
+  const t = G.jam.target
+  if (!t) {
+    if (state.jamMesh) state.jamMesh.visible = false
+    return
+  }
+  const pulse = 0.5 + 0.5 * Math.sin(G.t * 10)
+  state.jamMesh ||= makeRing(40, new THREE.Color(2.2, 0.8, 0.15))
+  setRing(state.jamMesh, t.x, t.z, 1.7 + 0.2 * pulse, 0.22)
+  state.jamMesh.material.opacity = 0.4 + 0.5 * pulse
+}
 export function update(dt: number) {
+  updateJamRing()
   state.idle += dt
   state.moved += dt
   state.hurt = Math.max(0, state.hurt - dt * 1.6)
@@ -1011,8 +1032,7 @@ export function update(dt: number) {
   if (state.tip) {
     state.tip.t += dt
     if (state.tip.t > 5.2) state.tip = null
-  } else if (state.tips.length && state.titleT > 7.5)
-    state.tip = { type: state.tips.shift()!, t: 0 }
+  } else if (state.tips.length && state.titleT > 7.5) state.tip = { ...state.tips.shift()!, t: 0 }
   if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02) fixPageZoom()
   pollGamepad(dt)
   if (state.menu) {
@@ -1649,7 +1669,7 @@ function drawMonsterTip(
   const d = MON[tipState.type],
     a = sat(Math.min(tipState.t * 4, (5.2 - tipState.t) * 2)),
     head = (d!.boss ? 'Boss: ' : 'New: ') + d!.name,
-    lines = wrap(d!.tip!, Math.min(boxW - pad * 2, 46 * 6 * s))
+    lines = wrap((tipState.jam ? d!.jamTip : d!.tip)!, Math.min(boxW - pad * 2, 46 * 6 * s))
   let w = tw(head)
   for (const l of lines) w = Math.max(w, tw(l))
   w += pad * 2

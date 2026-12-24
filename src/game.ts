@@ -23,6 +23,7 @@ import {
   waveMenu,
 } from './waves'
 import * as UI from './ui'
+import { resetJam, towerGone } from './jam'
 import { beginOver, cancelOver, consumePlayAgain, defeatHeld, overTick } from './leaderboard-hud'
 import {
   SCREEN,
@@ -288,6 +289,7 @@ export function sellTower(t: Tower | null | undefined) {
   if (!t || !t.alive || G.phase !== 'play') return false
   const refund = Math.round(t.spent * 0.6)
   G.gold += refund
+  towerGone(G.jam, t)
   t.sell()
   const i = G.towers.indexOf(t)
   if (i >= 0) G.towers.splice(i, 1)
@@ -441,6 +443,7 @@ function startCrumble() {
       if (f.flame) removeFlame(f.flame)
     }
   G.mons.length = 0
+  resetJam(G.jam)
   G.men.length = 0
   G.arrows.length = 0
   G.shells.length = 0
@@ -487,6 +490,7 @@ function startRise() {
       t.clearModel(false)
     }
     G.towers.length = 0
+    resetJam(G.jam)
     clearDebris()
     disposeBoard(G.B)
   }

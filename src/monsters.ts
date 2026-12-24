@@ -26,6 +26,7 @@ import * as UI from './ui'
 import { CAM } from './cam-state'
 import { sfx } from './sfx'
 import { TOTALS, addGold, addSlain } from './screens'
+import { JAM, monsterGone, pickTarget, tickJam } from './jam'
 import type { Footman, MonDef, Monster, PathOut, XYZ } from './types'
 
 export const MON: Record<string, MonDef> = {
@@ -223,6 +224,7 @@ export const MON: Record<string, MonDef> = {
   bomber: {
     name: 'Sapper',
     tip: 'Its powder keg blows up friend and foe.',
+    jamTip: 'Its powder keg can jam a tower.',
     hp: 38,
     spd: 1.55,
     rad: 0.27,
@@ -318,6 +320,7 @@ export const MON: Record<string, MonDef> = {
   gargoyle: {
     name: 'Gargoyle',
     tip: 'A flyer that shrugs off arrows.',
+    jamTip: 'Its screech can jam a tower.',
     hp: 90,
     spd: 1.6,
     rad: 0.32,
@@ -648,8 +651,8 @@ export function spawnMonster(
   }
   if (type === 'bomber') {
     m.torch = true
-    m.flame = addFlame({ x: 0, y: -50, z: 0, size: 0.3, embers: 0.7, glow: 0.7 })
-    m.lI = 26
+    m.flame = addFlame({ x: 0, y: -50, z: 0, size: FUSE.size, embers: 0.7, glow: FUSE.glow })
+    m.lI = FUSE.light
   }
   if (type === 'skel') m.tint = rnd() < 0.3 ? [0.9, 0.86, 0.74] : null
   if (def!.glow) {
@@ -677,6 +680,7 @@ export function spawnMonster(
   return m
 }
 export function removeMonster(m: Monster) {
+  monsterGone(G.jam, m)
   m.dead = true
   m.alive = false
   if (m.flame) {
@@ -1067,9 +1071,20 @@ const EYES: Record<string, number[] | null> = {
   gargoyle: [0.045, 0.15, 0.28, 0.045],
   wisp: null,
 }
+const FUSE = { size: 0.3, glow: 0.7, light: 26 }
+// The fuse flares while the sapper's warning runs.
+function flareFuse(m: Monster) {
+  const k = G.jam.source === m ? 2.3 : 1
+  m.lI = FUSE.light * k
+  if (!m.flame) return
+  m.flame.size = FUSE.size * k
+  m.flame.glow = FUSE.glow * k
+}
 function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
   const c = m.def.eye,
-    sc = m.scale
+    // a screeching gargoyle's eyes flare
+    f = m.type === 'gargoyle' && G.jam.source === m ? 2.2 + 0.6 * Math.sin(G.t * 14) : 1,
+    sc = m.scale * f
   for (const sg of [-1, 1]) {
     _tv.set(sg * ey[0]!, ey[1]!, ey[2]!).applyMatrix4(M)
     FX.add.push(
@@ -1080,9 +1095,9 @@ function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
       ey[3]! * sc * 1.5,
       0,
       0,
-      c[0]!,
-      c[1]!,
-      c[2]!,
+      c[0]! * f,
+      c[1]! * f,
+      c[2]! * f,
       tw,
       0,
       0,
@@ -1099,9 +1114,9 @@ function drawEyes(m: Monster, M: THREE.Matrix4, ey: number[], tw: number) {
     ey[3]! * sc * 9,
     0,
     0,
-    c[0]! * 0.3,
-    c[1]! * 0.3,
-    c[2]! * 0.3,
+    c[0]! * 0.3 * f,
+    c[1]! * 0.3 * f,
+    c[2]! * 0.3 * f,
     0.5 * tw,
     2,
     0,
@@ -1213,6 +1228,7 @@ export function drawMonster(m: Monster, t: number) {
     tw = 0.8 + 0.2 * Math.sin(t * 9 + m.lseed * 7)
   if (ey) drawEyes(m, M, ey, tw)
   drawTypeGlow(m, t, tw)
+  if (m.type === 'bomber') flareFuse(m)
   if (m.torch && m.flame) {
     const p = RIGOUT.torch
     m.flame.x = p.x
@@ -1645,6 +1661,24 @@ function tickDyingBoss(m: Monster, dt: number) {
     fxDust(m.x + rr(-0.8, 0.8), m.y + rr(0.4, 2.6), m.z + rr(-0.8, 0.8), 1, 0.7, { a: 0.4 })
   if (m.dying <= 0) finishBoss(m)
 }
+function detonate(m: Monster) {
+  m.hp = 0
+  killMonster(m, 'blast', 0, 0, null)
+}
+function screech(m: Monster) {
+  sfx('roar', m.x, m.z, 0.5, -5)
+  lightFlash(m.x, m.y, m.z, 0xff7a2a, 220, 0.4, 12)
+  fxEmbers(m.x, m.y, m.z, 14, 0.4)
+}
+function tickTowerJam(dt: number) {
+  const src = G.jam.source,
+    tw = tickJam(G.jam, dt)
+  if (!tw) return
+  tw.stun = Math.max(tw.stun || 0, JAM.time)
+  tw.jam = true
+  if (src!.type === 'bomber') detonate(src!)
+  else screech(src!)
+}
 function useAbilities(m: Monster, mons: Monster[], dt: number) {
   const def = m.def
   if (def.regen && m.hp < m.maxHp && G.t - m.hitAt > 2.2)
@@ -1708,7 +1742,8 @@ function useAbilities(m: Monster, mons: Monster[], dt: number) {
       lightFlash(m.x, m.y + 1.5, m.z, 0x8fc8ff, 300, 0.5, 16)
       for (const tw of G.towers)
         if (tw.alive && tw.state === 'active' && dist2(tw.x, tw.z, m.x, m.z) < sp.r * sp.r) {
-          tw.stun = sp.stun
+          if (sp.stun >= (tw.stun || 0)) tw.jam = false
+          tw.stun = Math.max(tw.stun || 0, sp.stun)
           fxTimed(5, tw.x, tw.y + 2, tw.z, 3, 3, 0.6, 1.2, 2.4, 0.9, 0.3)
         }
     }
@@ -1868,6 +1903,7 @@ function bossStride(m: Monster) {
 }
 function updateMonster(m: Monster, men: Footman[], mons: Monster[], dt: number) {
   if (tickStatus(m, dt)) return
+  if (m.vis && !m.dead) pickTarget(G.jam, m, G.towers, G.level)
   if (m.fly) {
     updateBat(m, dt)
     return
@@ -1880,8 +1916,7 @@ function updateMonster(m: Monster, men: Footman[], mons: Monster[], dt: number) 
   }
   if (m.foe && (m.foe.dead || m.foe.gone)) m.foe = null
   if (def.explode && m.foe) {
-    m.hp = 0
-    killMonster(m, 'blast', 0, 0, null)
+    detonate(m)
     return
   }
   useAbilities(m, mons, dt)
@@ -1967,6 +2002,7 @@ function settleMonsters(mons: Monster[], dt: number) {
 export function updateUnits(dt: number) {
   const mons = G.mons,
     men = G.men
+  tickTowerJam(dt)
   updateMen(men, dt)
   gatherUnits(mons, men)
   for (const m of mons) if (!m.dead) updateMonster(m, men, mons, dt)

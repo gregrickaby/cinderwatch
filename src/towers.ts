@@ -56,6 +56,7 @@ import { KIT, SPEC, addDebris, rigHuman } from './rig'
 import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './monsters'
 import { baseUpgradeCost, buildCost, runEffects, towerRange, upgradeCost } from './economy'
 import { newRewards } from './rewards'
+import { newJam } from './jam'
 import { sfx } from './sfx'
 import type {
   Archer,
@@ -102,6 +103,7 @@ export const G: GameState = {
   run: 1,
   towers: [],
   mons: [],
+  jam: newJam<Tower, Monster>(),
   men: [],
   arrows: [],
   shells: [],
@@ -1267,6 +1269,9 @@ function scaffoldGeo(w: number, h: number) {
 }
 
 let TOWER_STUN = false
+type StunFx = Record<'glow' | 'bolt' | 'spark', [number, number, number]>
+const STUN_FX: StunFx = { glow: [0.2, 0.5, 1.2], bolt: [0.5, 0.85, 1.5], spark: [0.6, 1.1, 2.0] }
+const JAM_FX: StunFx = { glow: [1.2, 0.4, 0.08], bolt: [1.6, 0.6, 0.15], spark: [2.0, 0.8, 0.2] }
 function findTarget(
   x: number,
   z: number,
@@ -1382,6 +1387,8 @@ export class Tower {
   declare salvoTgt: Monster
   declare hum?: number
   declare stun?: number
+  /** The stun is a jam, shown in ember. */
+  declare jam?: boolean
   declare cueSeen?: number
   constructor(pad: Pad, kind: string, idx: number) {
     this.pad = pad
@@ -1808,11 +1815,48 @@ export class Tower {
     this.clearModel(false)
     R.scene.remove(this.group)
   }
+  tickStun(dt: number) {
+    const fx = this.jam ? JAM_FX : STUN_FX
+    this.stun! -= dt
+    if (this.stun! <= 0) this.jam = false
+    const k = Math.min(1, this.stun! * 2)
+    FX.add.push(this.x, this.y + 1.7, this.z, 4.2, 5.6, 0, 0, ...fx.glow, 0.3 * k, 2, 0, 0, 0)
+    if (rnd() < dt * 5) {
+      const a = rnd() * TAU,
+        h = rr(0.6, 3)
+      fxBolt(
+        [this.x + Math.cos(a) * 0.8, this.y + h, this.z + Math.sin(a) * 0.8],
+        [
+          this.x + Math.cos(a + 1.2) * 0.8,
+          this.y + h + rr(-0.5, 0.5),
+          this.z + Math.sin(a + 1.2) * 0.8,
+        ],
+        0.12,
+        fx.bolt,
+        0.03,
+      )
+    }
+    if (rnd() < dt * 18)
+      fxPart(
+        this.x + rr(-0.7, 0.7),
+        this.y + rr(0.4, 3.2),
+        this.z + rr(-0.7, 0.7),
+        0,
+        rr(-0.5, 0.1),
+        0,
+        rr(0.4, 0.9),
+        rr(0.05, 0.08),
+        ...fx.spark,
+        { drag: 0.5 },
+      )
+  }
   update(dt: number) {
     const d = this.def,
       lvl = this.lvl
     this.recent = Math.max(0, this.recent - dt * 0.25)
     if (this.state !== 'active') {
+      // a jam runs out while the tower is being upgraded
+      if (this.jam) this.tickStun(dt)
       this.bt += dt
       const bt = this.bt
       if (this.scaf)
@@ -1845,41 +1889,7 @@ export class Tower {
     }
     this.appear = Math.min(1, this.appear + dt * 2.2)
     TOWER_STUN = this.stun! > 0
-    if (TOWER_STUN) {
-      this.stun! -= dt
-      const k = Math.min(1, this.stun! * 2)
-      FX.add.push(this.x, this.y + 1.7, this.z, 4.2, 5.6, 0, 0, 0.2, 0.5, 1.2, 0.3 * k, 2, 0, 0, 0)
-      if (rnd() < dt * 5) {
-        const a = rnd() * TAU,
-          h = rr(0.6, 3)
-        fxBolt(
-          [this.x + Math.cos(a) * 0.8, this.y + h, this.z + Math.sin(a) * 0.8],
-          [
-            this.x + Math.cos(a + 1.2) * 0.8,
-            this.y + h + rr(-0.5, 0.5),
-            this.z + Math.sin(a + 1.2) * 0.8,
-          ],
-          0.12,
-          [0.5, 0.85, 1.5],
-          0.03,
-        )
-      }
-      if (rnd() < dt * 18)
-        fxPart(
-          this.x + rr(-0.7, 0.7),
-          this.y + rr(0.4, 3.2),
-          this.z + rr(-0.7, 0.7),
-          0,
-          rr(-0.5, 0.1),
-          0,
-          rr(0.4, 0.9),
-          rr(0.05, 0.08),
-          0.6,
-          1.1,
-          2.0,
-          { drag: 0.5 },
-        )
-    }
+    if (TOWER_STUN) this.tickStun(dt)
     this.em.on = damp(this.em.on, TOWER_STUN ? 0.12 : 1, TOWER_STUN ? 8 : 3, dt)
     if (this.flame) this.flame.on = this.em.on
     if (this.flame2) this.flame2.on = this.em.on
