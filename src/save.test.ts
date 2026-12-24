@@ -10,6 +10,7 @@ import {
   type RunSave,
   type SaveStore,
 } from './save'
+import { newRewards } from './rewards'
 import { WPL } from './waves'
 
 const run: RunSave = {
@@ -92,6 +93,33 @@ describe('field bounds', () => {
   })
 })
 
+describe('rewards', () => {
+  it('a run saved without any loads without them', () => {
+    const found = readSave(holding({}))
+    expect(found).toEqual(run)
+    expect(found).not.toHaveProperty('rewards')
+  })
+
+  it('keeps the counts, from 0 to 999', () => {
+    const rewards = { ...newRewards(), damage: 999, range: 1 }
+    expect(readSave(holding({ rewards }))).toEqual({ ...run, rewards })
+  })
+
+  it.each<[string, unknown]>([
+    ['null', null],
+    ['a number', 3],
+    ['a missing count', { ...newRewards(), bounty: undefined }],
+    ['a negative count', { ...newRewards(), speed: -1 }],
+    ['a part count', { ...newRewards(), speed: 1.5 }],
+    ['a count over 999', { ...newRewards(), speed: 1000 }],
+    ['a string count', { ...newRewards(), speed: '1' }],
+  ])('%s gives no save', (_name, rewards) => {
+    const store = holding({ rewards })
+    expect(readSave(store)).toBeNull()
+    expect(store.getItem(SAVE_KEY)).toBeNull()
+  })
+})
+
 describe('a used save', () => {
   it.each<Partial<RunSave>>([
     { level: 3 },
@@ -147,7 +175,7 @@ describe('savingOn', () => {
     expect(savingOn(false, {})).toBe(false)
   })
 
-  it.each(['seed', 'level', 'board', 'biome', 'k'])('is off with #%s', (flag) => {
+  it.each(['seed', 'level', 'board', 'biome', 'k', 'rewards'])('is off with #%s', (flag) => {
     expect(savingOn(true, { [flag]: '1' })).toBe(false)
   })
 })

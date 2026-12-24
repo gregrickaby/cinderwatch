@@ -42,6 +42,8 @@ import {
   updateWaves,
   upgradeTower,
 } from './game'
+import { buildCost } from './economy'
+import { rewardMode } from './rewards'
 import * as PX from './pixelfont'
 import * as UI from './ui'
 import { lbState, loadBoard } from './leaderboard-hud'
@@ -300,7 +302,7 @@ function step(rdt: number) {
     for (const m of G.mons) drawMonster(m, G.t)
     for (const f of G.men) if (!f.dead) drawFootman(f)
     if (G.phase === 'play') {
-      const k0 = (G.gold >= 70 ? 1 : 0.5) * (UI.state.manual ? 1.25 : 1)
+      const k0 = (G.gold >= buildCost('archer') ? 1 : 0.5) * (UI.state.manual ? 1.25 : 1)
       for (let i = 0; i < B.pads.length; i++) {
         const p = B.pads[i]
         if (p!.tower) continue
@@ -658,6 +660,9 @@ function bootBattle() {
     },
   }
   if (HASH.k) G.k = +HASH.k
+  // The mode is set before a fast-forward, which takes rewards. The screens come after it, so none stops it.
+  const screens = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
+  G.rewardMode = rewardMode(HASH.rewards, screens)
   if (HASH.ff) {
     const n = Math.round(+HASH.ff * 30)
     for (let i = 0; i < n; i++) step(1 / 30)
@@ -670,7 +675,7 @@ function bootBattle() {
     const c = HASH.cam.split(',').map(Number)
     window.__cw.lock = c
   }
-  SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
+  SCREEN_CFG.on = screens
   if (SCREEN_CFG.on) {
     showScreen(SCREEN, 'start')
     offerContinue(savedRun(), continueSaved)

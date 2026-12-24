@@ -1,3 +1,4 @@
+import type { RewardKey, RewardMode, Rewards } from './rewards'
 import type { CommandScore } from './command-score'
 import type * as THREE from 'three'
 import type { makeRng } from './util'
@@ -1231,6 +1232,11 @@ export interface WaveEntry {
 export type Phase = 'play' | 'clear' | 'crumble' | 'defeat' | 'rise'
 
 export interface GameState {
+  rewards: Rewards
+  rewardMode: RewardMode
+  /** The rewards on offer after a cleared battlefield, and the one chosen. */
+  offer: RewardKey[]
+  pick: RewardKey | null
   trickleN?: number
   advance?: boolean
   boardSeed?: number
@@ -1589,4 +1595,10 @@ declare global {
     __cw: CwApi
     __load: { pct: number; label: string }
   }
+}
+
+/** Height, gap below, and drawing of each part of a screen's column. */
+export interface Column {
+  total: number
+  parts: [number, number, (y: number) => void][]
 }

@@ -3,6 +3,7 @@ import { pathAt } from './terrain'
 import { fxSparks, fxTimed } from './fx'
 import { G, type Tower, _ap } from './towers'
 import { killMonster } from './monsters'
+import { runEffects } from './economy'
 import type { Monster } from './types'
 
 export function slowMonster(m: Monster, f: number, t: number) {
@@ -24,6 +25,7 @@ export function hitMonster(
   pierce = 0,
 ) {
   if (m.dead || m.hp <= 0) return false
+  if (tower) dmg *= runEffects().damage
   if (m.eth) {
     if (kind === 'arrow' || kind === 'sword') {
       if (rnd() < 0.5)
@@ -74,6 +76,7 @@ export function hitMonster(
 }
 export function burnMonster(m: Monster, dmg: number, tower: Tower, kind: string) {
   if (m.dead || m.hp <= 0 || m.dying) return
+  if (tower) dmg *= runEffects().damage
   m.hp -= dmg
   m.hitAt = G.t
   m.flash = Math.max(m.flash, 0.3)
@@ -84,6 +87,7 @@ export function burnMonster(m: Monster, dmg: number, tower: Tower, kind: string)
   if (m.hp <= 0) killMonster(m, kind, 0, 0, tower)
 }
 export function poisonMonster(m: Monster, dps: number, t: number, tower: Tower | null) {
+  if (tower) dps *= runEffects().damage
   if (dps >= (m.poisonD || 0) || m.poisonT! < 0.5) {
     m.poisonD = dps
     m.poisonBy = tower

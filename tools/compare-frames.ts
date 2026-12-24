@@ -343,7 +343,8 @@ function cleared(view: View): Scene {
   return {
     name: `cleared-${view}`,
     view,
-    hash: 'seed=5&level=1&k=3&ff=40&screens=1',
+    // No cards, so these frames still match a base without them.
+    hash: 'seed=5&level=1&k=3&ff=40&screens=1&rewards=none',
     moments: [
       [
         'screen',
@@ -352,6 +353,23 @@ function cleared(view: View): Scene {
       ['crumble', `__cw.screen.done = true; __sc.tick(30); ${inPhase('crumble')}`],
       ['rise', `__sc.until(() => __cw.G.phase === 'rise', 900); __sc.tick(45); ${inPhase('rise')}`],
       ['next', `__sc.until(() => __cw.G.phase === 'play', 900); __sc.tick(30); ${inPhase('play')}`],
+    ],
+  }
+}
+
+// The cleared screen with its three reward cards, before and after a pick.
+function offer(view: View): Scene {
+  const up = need(`__cw.screen.kind === 'cleared'`, `'no cleared screen ' + __cw.screen.kind`)
+  return {
+    name: `offer-${view}`,
+    view,
+    hash: cleared(view).hash.replace('&rewards=none', ''),
+    moments: [
+      ['cards', cleared(view).moments[0]![1]],
+      [
+        'picked',
+        `__cw.UI.setManual(true); __cw.G.pick = __cw.G.offer?.[1] ?? null; __sc.tick(2); ${up}`,
+      ],
     ],
   }
 }
@@ -438,6 +456,7 @@ const SCENES: Scene[] = [
   ),
   // A phone held sideways has its own start, cleared, initials form and table layouts.
   ...[start, cleared, over, share].map((make) => make('sideways')),
+  ...(['desk', 'touch', 'sideways'] as const).map(offer),
 ]
 
 /** Decodes the 8 bit RGB or RGBA, non-interlaced PNGs that Chrome writes. */

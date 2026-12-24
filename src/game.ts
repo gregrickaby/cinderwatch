@@ -8,6 +8,8 @@ import { buildBoard, disposeBoard, setBoardCasting } from './terrain'
 import { FX, LT, addFlame, clearFX, fxDust, fxEmbers, fxSmoke, lightFlash, removeFlame } from './fx'
 import { KIT, SPEC, clearDebris, rigHuman, shatter } from './rig'
 import { G, TOWER, TOWER_KINDS, TOWER_PATHS, Tower, baseUpgradeCost, upgradeCost } from './towers'
+import { buildCost, ringRange, runEffects } from './economy'
+import { addReward, autoPick, newRewards, offerRewards } from './rewards'
 import { MON, removeMonster, rigMonster, spawnMonster } from './monsters'
 import {
   ROSTER,
@@ -32,6 +34,7 @@ import {
   resetTotals,
   screenUp,
   setLivesLost,
+  offerCards,
   showScreen,
   takeDone,
 } from './screens'
@@ -75,6 +78,7 @@ function saveBattlefield() {
     press: G.press,
     run: G.run,
     cleared: SCORE.cleared,
+    rewards: G.rewards,
   })
 }
 function dropSave() {
@@ -89,6 +93,21 @@ export function savedRun() {
 let continued = false
 // The wave plate names the board standing, so the saved level waits for the saved board to rise.
 let savedLevel: number | null = null
+let savedRewards = newRewards()
+
+function resetRewards(rewards = newRewards()) {
+  G.rewards = rewards
+  G.offer = []
+  G.pick = null
+}
+// The cleared battlefield's board still stands, so its seed is the one before the next.
+function aiReward() {
+  return autoPick(G.rewardMode, G.offer, G.rewards, G.boardSeed! - 1, G.level)
+}
+function takeReward() {
+  const key = G.pick ?? aiReward()
+  resetRewards(key ? addReward(G.rewards, key) : G.rewards)
+}
 /** Leaves the start screen for the saved battlefield. */
 export function continueSaved() {
   const store = saveStore()
@@ -96,6 +115,7 @@ export function continueSaved() {
   const save = continueRun(store)
   if (!save) return false
   savedLevel = save.level
+  savedRewards = save.rewards ?? newRewards()
   G.boardSeed = save.boardSeed
   G.boardIndex = save.boardIndex
   BIOME.start = save.biomeStart
@@ -115,7 +135,9 @@ export function continueSaved() {
 }
 /** Closes a finished start screen. START begins a new run, which deletes the save. */
 export function takeStart() {
-  if (takeDone(SCREEN) === 'start' && !continued) dropSave()
+  if (takeDone(SCREEN) === 'start' && !continued) {
+    dropSave()
+  }
 }
 
 function startWave() {
@@ -215,9 +237,9 @@ function padCoverage(pad: Pad, range: number) {
   return c
 }
 export function buildTower(pad: Pad, kind: string, byPlayer: boolean) {
-  const def = TOWER[kind]
-  if (pad.tower || G.gold < def!.cost[0]! || G.phase !== 'play') return null
-  G.gold -= def!.cost[0]!
+  const cost = buildCost(kind)
+  if (pad.tower || G.gold < cost || G.phase !== 'play') return null
+  G.gold -= cost
   UI.state.goldShown = Math.min(UI.state.goldShown, G.gold)
   const t = new Tower(pad, kind, G.B.pads.indexOf(pad))
   G.towers.push(t)
@@ -307,7 +329,8 @@ export function aiThink(dt: number) {
     if (kind === 'guard') need += swarm * 0.04 + (N >= 1 && cnt.guard === 0 ? 0.9 : 0)
     if (need <= 0) continue
     for (const pad of empty) {
-      const cov = padCoverage(pad, def!.range[0]!) / (def!.range[0]! * 2)
+      const range = ringRange(kind, def!, 0),
+        cov = padCoverage(pad, range) / (range * 2)
       let sc = need * (0.55 + cov * 0.5)
       const rel = pad.s / B.L
       if (N < 2) sc *= 1 - Math.abs(rel - 0.42) * 0.9
@@ -316,7 +339,7 @@ export function aiThink(dt: number) {
       for (const t of towers) {
         const d = Math.hypot(t.x - pad.x, t.z - pad.z)
         if (kind === 'guard' && t.kind !== 'guard' && d < t.range! + 1.5) syn += 0.16
-        if (kind !== 'guard' && t.kind === 'guard' && d < def!.range[0]! + 1) syn += 0.2
+        if (kind !== 'guard' && t.kind === 'guard' && d < range + 1) syn += 0.2
         if (t.kind === kind && d < 6) syn -= 0.12
       }
       if (kind === 'guard') {
@@ -324,7 +347,7 @@ export function aiThink(dt: number) {
         for (const t of towers) if (t.kind === 'guard' && Math.abs(t.pad.s - pad.s) < 9) syn -= 0.5
       }
       sc *= 1 + syn
-      opts.push({ sc, cost: def!.cost[0]!, act: 'build', kind, pad })
+      opts.push({ sc, cost: buildCost(kind), act: 'build', kind, pad })
     }
   }
   for (const t of towers) {
@@ -366,6 +389,10 @@ export function setPhase(p: Phase) {
     waveCleared(SCORE, UI.playerActive())
     saveBest()
     G.advance = true
+    if (G.rewardMode !== 'none') {
+      G.offer = offerRewards(G.boardSeed! - 1, G.level)
+      G.pick = null
+    }
     UI.banner('The pass holds', 3.2, false)
     UI.closeMenu()
   }
@@ -513,10 +540,12 @@ export function activateBoard(B: Board, lit: boolean) {
   G.padCov = null
 }
 export function beginBattle(first: boolean) {
-  const B = G.B
+  const B = G.B,
+    fx = runEffects()
+  G.maxLives = 20 + fx.startLives
   G.lives = G.maxLives
-  G.gold = 300 + 80 * Math.min(G.level, 10) + 30 * Math.max(0, G.level - 10)
-  G.bountyMul = 1 + 0.15 * Math.min(G.level, 9) + 0.06 * Math.max(0, G.level - 9)
+  G.gold = 300 + 80 * Math.min(G.level, 10) + 30 * Math.max(0, G.level - 10) + fx.startGold
+  G.bountyMul = (1 + 0.15 * Math.min(G.level, 9) + 0.06 * Math.max(0, G.level - 9)) * fx.bounty
   G.dmgMul = 1.55 + 0.2 * G.level
   saveBattlefield()
   G.press = lerp(G.press, 1, 0.5)
@@ -568,6 +597,7 @@ export function updatePhase(dt: number) {
       if (SCREEN.kind === 'none') {
         setLivesLost(TOTALS, G.maxLives, G.lives)
         showScreen(SCREEN, 'cleared')
+        offerCards(SCREEN, G, aiReward, () => UI.setManual(true))
       } else if (SCREEN.kind === 'cleared' && takeDone(SCREEN)) setPhase('crumble')
     }
   } else if (G.phase === 'defeat') {
@@ -609,16 +639,19 @@ export function updatePhase(dt: number) {
     }
     if (done || t > 5.2) {
       if (G.advance) {
+        takeReward()
         G.level++
         G.advance = false
       }
       if (G.restart) {
         G.level = 0
         G.restart = false
+        resetRewards()
         resetScore(SCORE)
       }
       if (savedLevel !== null) {
         G.level = savedLevel
+        resetRewards(savedRewards)
         savedLevel = null
       }
       setPhase('rise')
