@@ -58,6 +58,7 @@ interface Layout {
   H: number
   dpr: number
   touch: boolean
+  safe: [number, number, number, number]
   rects: IdRect[]
 }
 type Remote = CdpRemoteObject & { objectId?: string }
@@ -79,6 +80,7 @@ interface Api {
   ) => Promise<void>
   key: (key: string) => Promise<void>
   dpr: number
+  touch: boolean
   tapAt: (dx: number, dy: number) => Promise<void>
   tap: (rid: string) => Promise<void>
   shot: (name: string) => Promise<void>
@@ -162,15 +164,22 @@ const KEYS: Record<string, number> = {
   Escape: 27,
 }
 
+/** A window's pointer, pixel ratio and safe area insets in CSS px. */
+interface Screen {
+  mouse?: boolean
+  ratio?: number
+  insets?: { top: number; bottom: number }
+}
+
 async function run(
   hash: string,
   w: number,
   h: number,
   body: (api: Api) => Promise<string[]>,
-  mouse = false,
+  { mouse = false, ratio, insets }: Screen = {},
 ) {
   const touch = !mouse && (w < 600 || h < 500),
-    dpr = touch ? 3 : 1
+    dpr = ratio ?? (touch ? 3 : 1)
   const errs: string[] = []
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
@@ -219,6 +228,10 @@ async function run(
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
       await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
     }
+    if (insets)
+      await send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { left: 0, right: 0, ...insets },
+      })
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
     await send('Page.navigate', {
       url:
@@ -286,6 +299,7 @@ async function run(
         await api.tick(1)
       },
       dpr,
+      touch,
       tapAt: async (dx: number, dy: number) => {
         const x = Math.round(dx / dpr),
           y = Math.round(dy / dpr)
@@ -340,6 +354,18 @@ async function run(
     await page.close()
   }
 }
+
+// Short upright windows at fractional and high pixel ratios, and with safe area insets.
+const RATIOS: [string, number, number, Screen][] = [
+  ['360x440 mouse 1.5', 360, 440, { mouse: true, ratio: 1.5 }],
+  ['360x400 mouse 1.5', 360, 400, { mouse: true, ratio: 1.5 }],
+  ['320x480 mouse 1.5', 320, 480, { mouse: true, ratio: 1.5 }],
+  ['500x400 mouse 1.5', 500, 400, { mouse: true, ratio: 1.5 }],
+  ['360x400 touch 1.5', 360, 400, { ratio: 1.5 }],
+  ['412x400 touch 2.625', 412, 400, { ratio: 2.625 }],
+  ['360x400 touch 2.5', 360, 400, { ratio: 2.5 }],
+  ['360x400 touch 3 insets', 360, 400, { ratio: 3, insets: { top: 47, bottom: 34 } }],
+]
 
 const GAME = 'https://gregrickaby.github.io/cinderwatch/'
 const hit = (a: Rect, b: Rect) =>
@@ -422,7 +448,7 @@ const fresh = async (a: Api, c: ShareCfg) => {
 
 const readLayout = async (a: Api) =>
   (await a.ev(`(() => ({
-    W: __cw.R.dw, H: __cw.R.dh, dpr: __cw.R.dpr || 1, touch: __cw.UI.touch,
+    W: __cw.R.dw, H: __cw.R.dh, dpr: __cw.R.dpr || 1, touch: __cw.UI.touch, safe: __cw.R.safe,
     rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
   }))()`)) as Layout
 
@@ -430,7 +456,8 @@ const readLayout = async (a: Api) =>
 function rectFails(r: Layout, tag: string) {
   const f: string[] = []
   for (const q of r.rects) {
-    if (q.x < 0 || q.y < 0 || q.x + q.w > r.W || q.y + q.h > r.H)
+    const [, top, , bottom] = r.safe
+    if (q.x < 0 || q.y < top || q.x + q.w > r.W || q.y + q.h > r.H - bottom)
       f.push(q.id + ' is off screen (' + tag + ')')
     if (r.touch && (q.w < 44 * r.dpr - 1 || q.h < 44 * r.dpr - 1))
       f.push(q.id + ' is under 44 CSS px (' + tag + ')')
@@ -461,7 +488,7 @@ async function pickerLayout(a: Api, tag: string) {
   const f: string[] = []
   const r = await readLayout(a)
   const ids = r.rects.map((q) => q.id)
-  if (!r.touch) f.push('touch emulation did not set U.touch')
+  if (r.touch !== a.touch) f.push('U.touch was ' + r.touch + ' (' + tag + ')')
   const letters = ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i))
   for (const id of [...letters, 'lb-save', 'lb-skip', 'lb-play'])
     if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
@@ -651,9 +678,23 @@ async function bannerCase(
         await a.shot('picker-mouse-360x480')
         return missing.map((id) => id + ' missing').concat(rectFails({ ...r, rects }, mouseTag))
       },
-      true,
+      { mouse: true },
     ),
   )
+
+  for (const [name, w, h, screen] of RATIOS) {
+    const tag = 'upright picker ' + name
+    add(
+      tag,
+      await run(
+        'desk=1&k=1&full=1',
+        w,
+        h,
+        (a) => uprightPickerCase(a, name.replaceAll(' ', '-'), tag),
+        screen,
+      ),
+    )
+  }
 
   // Missed the top 10: the picker opens, shares with the picked initials, never posts, then the second press skips the picker.
   add(

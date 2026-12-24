@@ -63,6 +63,7 @@ interface Api {
   rect: (rid: string) => Promise<Rect | null>
   key: (key: string) => Promise<void>
   dpr: number
+  touch: boolean
   size: (w: number, h: number) => Promise<void>
   tapAt: (dx: number, dy: number) => Promise<void>
   tap: (rid: string) => Promise<void>
@@ -102,15 +103,22 @@ const KEYS: Record<string, number> = {
   Escape: 27,
 }
 
+/** A window's pointer, pixel ratio and safe area insets in CSS px. */
+interface Screen {
+  mouse?: boolean
+  ratio?: number
+  insets?: { top: number; bottom: number }
+}
+
 async function run(
   hash: string,
   w: number,
   h: number,
   body: (api: Api) => Promise<string[]>,
-  mouse = false,
+  { mouse = false, ratio, insets }: Screen = {},
 ) {
   const touch = !mouse && (w < 600 || h < 500),
-    dpr = touch ? 3 : 1
+    dpr = ratio ?? (touch ? 3 : 1)
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
   })
@@ -138,6 +146,10 @@ async function run(
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
       await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
     }
+    if (insets)
+      await send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { left: 0, right: 0, ...insets },
+      })
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
     await send('Page.navigate', {
       url:
@@ -180,6 +192,7 @@ async function run(
         await api.tick(1)
       },
       dpr,
+      touch,
       // turns the emulated screen and waits for the canvas to follow
       size: async (w2: number, h2: number) => {
         await send('Emulation.setDeviceMetricsOverride', {
@@ -304,18 +317,26 @@ async function overScreenChecks(a: Api) {
 // Initials entry: every hit rect is on screen, at least 44 CSS px each way, and overlaps no other.
 async function entryLayout(a: Api, when: string) {
   const r = (await a.ev(`(() => ({
-    W: __cw.R.dw, H: __cw.R.dh, touch: __cw.UI.touch,
+    W: __cw.R.dw, H: __cw.R.dh, touch: __cw.UI.touch, safe: __cw.R.safe,
     rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
-  }))()`)) as { W: number; H: number; touch: boolean; rects: (Rect & { id: string })[] }
+  }))()`)) as {
+    W: number
+    H: number
+    touch: boolean
+    safe: [number, number, number, number]
+    rects: (Rect & { id: string })[]
+  }
   const f: string[] = [],
     ids = r.rects.map((q) => q.id),
     min = 44 * a.dpr
-  if (!r.touch) f.push('touch emulation did not set U.touch')
+  if (r.touch !== a.touch) f.push('U.touch was ' + r.touch)
   for (const id of ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i)))
     if (!ids.includes(id)) f.push(id + ' missing')
   for (const id of ['lb-save', 'lb-skip', 'lb-play']) if (!ids.includes(id)) f.push(id + ' missing')
   r.rects.forEach((q, i) => {
-    if (q.x < 0 || q.y < 0 || q.x + q.w > r.W || q.y + q.h > r.H) f.push(q.id + ' is off screen')
+    const [, top, , bottom] = r.safe
+    if (q.x < 0 || q.y < top || q.x + q.w > r.W || q.y + q.h > r.H - bottom)
+      f.push(q.id + ' is off screen')
     if (q.w < min - 1 || q.h < min - 1)
       f.push(q.id + ' hit rect is ' + q.w + 'x' + q.h + ', under 44 CSS px')
     for (const o of r.rects.slice(0, i)) if (hit(q, o)) f.push(q.id + ' overlaps ' + o.id)
@@ -326,12 +347,15 @@ async function entryLayout(a: Api, when: string) {
 // The box around the HUD canvas pixels in the error message's color.
 const errorText = (a: Api) => colorBox(a.ev, [229, 85, 60])
 
-// The waves line is the only amber above the letters and left of the buttons.
-async function wavesDrawn(a: Api) {
+// The waves line is the only amber above the letters, and left of the buttons where they sit beside.
+async function wavesDrawn(a: Api, across = false) {
   const up = await a.rect('lb-up0'),
     save = await a.rect('lb-save')
   if (!up || !save) return ['lb-up0 or lb-save missing']
-  const waves = await colorBox(a.ev, [232, 176, 74], { right: save.x, below: up.y })
+  const waves = await colorBox(a.ev, [232, 176, 74], {
+    right: across ? undefined : save.x,
+    below: up.y,
+  })
   return waves ? [] : ['the waves line was not drawn']
 }
 
@@ -366,12 +390,12 @@ async function buttonsClear(a: Api) {
 }
 
 // The initials entry, without and with a message under the letters.
-async function entryCase(a: Api, size: string, waves: boolean) {
+async function entryCase(a: Api, size: string, waves?: 'left' | 'across') {
   await defeat(a, true)
   await a.tick(100)
   if ((await a.state()).mode !== 'entry') return ['entry did not open']
   const f = await entryLayout(a, '')
-  if (waves) f.push(...(await wavesDrawn(a)))
+  if (waves) f.push(...(await wavesDrawn(a, waves === 'across')))
   await a.shot('over-entry-' + size)
   for (let i = 0; i < 3; i++) {
     for (let k = 0; k < 10; k++) await a.key('ArrowUp')
@@ -407,6 +431,18 @@ async function tapCase(a: Api, id: string, want: [number, string, string], acros
           JSON.stringify(want),
       ]
 }
+
+// Short upright windows at fractional and high pixel ratios, and with safe area insets.
+const RATIOS: [string, number, number, Screen][] = [
+  ['360x440 mouse 1.5', 360, 440, { mouse: true, ratio: 1.5 }],
+  ['360x400 mouse 1.5', 360, 400, { mouse: true, ratio: 1.5 }],
+  ['320x480 mouse 1.5', 320, 480, { mouse: true, ratio: 1.5 }],
+  ['500x400 mouse 1.5', 500, 400, { mouse: true, ratio: 1.5 }],
+  ['360x400 touch 1.5', 360, 400, { ratio: 1.5 }],
+  ['412x400 touch 2.625', 412, 400, { ratio: 2.625 }],
+  ['360x400 touch 2.5', 360, 400, { ratio: 2.5 }],
+  ['360x400 touch 3 insets', 360, 400, { ratio: 3, insets: { top: 47, bottom: 34 } }],
+]
 
 // Ends the run with `cleared` waves counted toward the score.
 async function defeat(a: Api, manual: boolean, cleared = 12) {
@@ -619,7 +655,9 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
   ] as [number, number][])
     add(
       'sideways entry ' + w + 'x' + h,
-      await run('desk=1&k=1', w, h, (a) => entryCase(a, w + 'x' + h, h >= 350)),
+      await run('desk=1&k=1', w, h, (a) =>
+        entryCase(a, w + 'x' + h, h >= 350 ? 'left' : undefined),
+      ),
     )
 
   // Short upright window: the same entry checks.
@@ -638,7 +676,17 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
   ] as [number, number][])
     add(
       'upright entry ' + w + 'x' + h,
-      await run('desk=1&k=1', w, h, (a) => entryCase(a, w + 'x' + h, false)),
+      await run('desk=1&k=1', w, h, (a) => {
+        // At these heights the form still has room for the waves line.
+        const waves = w === 360 && (h === 480 || h === 420) ? 'across' : undefined
+        return entryCase(a, w + 'x' + h, waves)
+      }),
+    )
+
+  for (const [tag, w, h, screen] of RATIOS)
+    add(
+      'upright entry ' + tag,
+      await run('desk=1&k=1', w, h, (a) => entryCase(a, tag.replaceAll(' ', '-')), screen),
     )
 
   // Only the three buttons: at 600 wide, and in a mouse window.
@@ -659,7 +707,7 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
           await a.shot(tag.replaceAll(' ', '-'))
           return buttonsClear(a)
         },
-        mouse,
+        { mouse },
       ),
     )
 
