@@ -54,7 +54,8 @@ import {
 } from './fx'
 import { KIT, SPEC, addDebris, rigHuman } from './rig'
 import { burnMonster, hitMonster, poisonMonster, slowMonster, spawnFootman } from './monsters'
-import { baseUpgradeCost, upgradeCost } from './economy'
+import { baseUpgradeCost, buildCost, runEffects, towerRange, upgradeCost } from './economy'
+import { newRewards } from './rewards'
 import { sfx } from './sfx'
 import type {
   Archer,
@@ -86,6 +87,10 @@ import type {
 export { baseUpgradeCost, upgradeCost }
 
 export const G: GameState = {
+  rewards: newRewards(),
+  rewardMode: 'none',
+  offer: [],
+  pick: null,
   B: null!,
   t: 0,
   gold: 0,
@@ -1390,7 +1395,7 @@ export class Tower {
     this.yaw = pad.face
     this.cs = Math.cos(this.yaw)
     this.sn = Math.sin(this.yaw)
-    this.spent = this.def.cost[0]!
+    this.spent = buildCost(kind)
     this.state = 'build'
     this.bt = 0
     this.cool = rr(0.2, 0.8)
@@ -1438,7 +1443,7 @@ export class Tower {
     this.begin()
   }
   get range() {
-    return this.def.range[this.lvl]!
+    return towerRange(this.def, this.lvl)
   }
   w(l: number[], out: XYZ) {
     out.x = this.x + l[0]! * this.cs + l[2]! * this.sn
@@ -1903,7 +1908,7 @@ export class Tower {
     return best
   }
   updArcher(dt: number, d: TowerDef, lvl: number) {
-    const tgt0 = findTarget(this.x, this.z, d.range[lvl]!, true, true),
+    const tgt0 = findTarget(this.x, this.z, towerRange(d, lvl), true, true),
       venom = !!d.poison
     for (const a of this.archers) {
       const p = this.w(a.l, _ap),
@@ -1915,8 +1920,8 @@ export class Tower {
       a.cool -= dt
       let tgt = tgt0
       if (venom && tgt0) {
-        if (!inReach(this, a.tgt!, d.range[lvl]!) || (a.cool < 0.4 && !a.lock)) {
-          a.tgt = this.venomTarget(a, d.range[lvl]!)
+        if (!inReach(this, a.tgt!, towerRange(d, lvl)) || (a.cool < 0.4 && !a.lock)) {
+          a.tgt = this.venomTarget(a, towerRange(d, lvl))
           a.lock = a.cool < 0.4
         }
         tgt = a.tgt || tgt0
@@ -1932,7 +1937,7 @@ export class Tower {
         )
         a.draw = a.cool < 0.34 ? Math.min(1, a.draw + dt * 3.6) : Math.max(0, a.draw - dt * 6)
         if (a.cool <= 0 && a.draw > 0.95) {
-          a.cool = d.rate[lvl]! * rr(0.9, 1.12)
+          a.cool = (d.rate[lvl]! * rr(0.9, 1.12)) / runEffects().speed
           a.draw = 0
           shootArrow(
             p.x + Math.sin(a.yaw) * 0.3,
@@ -1975,9 +1980,9 @@ export class Tower {
     }
   }
   updCrossbow(dt: number, d: TowerDef, lvl: number) {
-    const tgt = findTarget(this.x, this.z, d.range[lvl]!, true, true, 0, 'tough'),
+    const tgt = findTarget(this.x, this.z, towerRange(d, lvl), true, true, 0, 'tough'),
       mt = this.mounts,
-      rate = d.rate[lvl]
+      rate = d.rate[lvl]! / runEffects().speed
     this.recoil = Math.max(0, this.recoil - dt * 2.4)
     const b = this.w(mt.ballista!, {} as XYZ)
     b.y += 0.56 * 1.4
@@ -2036,7 +2041,7 @@ export class Tower {
   }
   updBombard(dt: number, d: TowerDef, lvl: number) {
     if (this.mounts.launcher) return this.updRockets(dt, d, lvl)
-    const tgt = findTarget(this.x, this.z, d.range[lvl]!, false, true, d.minRange),
+    const tgt = findTarget(this.x, this.z, towerRange(d, lvl), false, true, d.minRange),
       big = this.path === 'cannon'
     this.recoil = Math.max(0, this.recoil - dt * 1.6)
     let aligned = false
@@ -2048,7 +2053,7 @@ export class Tower {
       this.gunYaw = angDamp(this.gunYaw, want, 5, dt)
       aligned = Math.abs(angDiff(this.gunYaw, want)) < 0.12
       if (aligned && this.cool <= 0) {
-        this.cool = d.rate[lvl]! * rr(0.95, 1.08)
+        this.cool = (d.rate[lvl]! * rr(0.95, 1.08)) / runEffects().speed
         this.recoil = 1
         this.carriage!.updateMatrixWorld(true)
         const mz = _tv.set(0, 0, this.mounts.gunLen! - 0.2).applyMatrix4(this.barrel!.matrixWorld)
@@ -2149,14 +2154,14 @@ export class Tower {
     }
   }
   updRockets(dt: number, d: TowerDef, lvl: number) {
-    const tgt = findTarget(this.x, this.z, d.range[lvl]!, false, true, d.minRange)
+    const tgt = findTarget(this.x, this.z, towerRange(d, lvl), false, true, d.minRange)
     this.recoil = Math.max(0, this.recoil - dt * 3)
     if (tgt) {
       const q = aimPoint(tgt, 1, _ap2),
         want = Math.atan2(q.x - this.x, q.z - this.z)
       this.gunYaw = angDamp(this.gunYaw, want, 4, dt)
       if (Math.abs(angDiff(this.gunYaw, want)) < 0.15 && this.cool <= 0 && !this.salvo) {
-        this.cool = d.rate[lvl]! * rr(0.95, 1.06)
+        this.cool = (d.rate[lvl]! * rr(0.95, 1.06)) / runEffects().speed
         this.salvo = d.salvo!
         this.salvoT = 0
         this.salvoTgt = tgt
@@ -2167,10 +2172,10 @@ export class Tower {
       this.salvoT -= dt
       if (this.salvoT <= 0) {
         const first = this.salvo === d.salvo,
-          m0 = inReach(this, this.salvoTgt, d.range[lvl]! + 1) ? this.salvoTgt : tgt
+          m0 = inReach(this, this.salvoTgt, towerRange(d, lvl) + 1) ? this.salvoTgt : tgt
         const m = first
           ? m0
-          : findTarget(this.x, this.z, d.range[lvl]!, false, true, d.minRange, 0, m0) || m0
+          : findTarget(this.x, this.z, towerRange(d, lvl), false, true, d.minRange, 0, m0) || m0
         if (m) {
           this.salvo--
           this.salvoT = 0.22
@@ -2238,10 +2243,10 @@ export class Tower {
     if (this.ringG) this.ringG.rotation.y = -this.spin * 0.25
   }
   updSpire(dt: number, d: TowerDef, lvl: number) {
-    const tgt = findTarget(this.x, this.z, d.range[lvl]!, true, true)
+    const tgt = findTarget(this.x, this.z, towerRange(d, lvl), true, true)
     const was = this.charge
     this.charge = tgt
-      ? Math.min(1, this.charge + dt / d.rate[lvl]!)
+      ? Math.min(1, this.charge + dt / (d.rate[lvl]! / runEffects().speed))
       : Math.max(0, this.charge - dt * 0.25)
     if (was < 0.68 && this.charge >= 0.68 && tgt) sfx('charge', this.x, this.z, 0.5)
     const c = this.charge,
@@ -2316,7 +2321,7 @@ export class Tower {
     }
   }
   updPlasma(dt: number, d: TowerDef, lvl: number) {
-    const range = d.range[lvl],
+    const range = towerRange(d, lvl),
       B = d.beam
     let t = this.beamT
     if (G.phase !== 'play' || TOWER_STUN || !inReach(this, t, range!)) t = null
@@ -2355,7 +2360,7 @@ export class Tower {
       hy = t.y + (t.fly ? 0 : t.hitH),
       hz = t.z,
       wd = 0.05 + 0.09 * this.heat
-    burnMonster(t, lerp(B![0], B![1], this.heat) * dt, this, 'plasma')
+    burnMonster(t, lerp(B![0], B![1], this.heat) * dt * runEffects().speed, this, 'plasma')
     const SG = FX.segs,
       jx = rr(-0.04, 0.04),
       jy = rr(-0.04, 0.04)

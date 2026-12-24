@@ -113,7 +113,9 @@ async function reach(d: Driver): Promise<Field | null> {
   await d.ev(
     `(() => { ${UNTIL}; __cw.setPhase('clear'); until(() => __cw.screen.kind === 'cleared') })()`,
   )
-  await d.enter()
+  // Focus a reward card, pick it, then press START.
+  for (let i = 0; i < 3; i++) await d.enter()
+  ck(await d.ev('__cw.screen.kind !== "cleared"'), 'START did not take on the cleared screen')
   ck(await d.ev('!!__cw.savedRun()'), 'Start on the cleared screen deleted the save')
   return saved
 }

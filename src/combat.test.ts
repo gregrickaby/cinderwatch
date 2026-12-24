@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AMOUNT } from './rewards'
 import type { Tower } from './towers'
 import type { Monster } from './types'
 import type * as Util from './util'
@@ -256,5 +257,34 @@ describe('poisonMonster', () => {
     const m = mon({ poisonD: 5, poisonT: 0.4 })
     c.poisonMonster(m, 2, 1, null)
     expect(m).toMatchObject({ poisonD: 2, poisonT: 1, poisonBy: null })
+  })
+})
+
+describe('the damage reward', () => {
+  beforeEach(() => {
+    c.G.rewards = { ...c.G.rewards, damage: 2 }
+  })
+
+  it('raises what a tower deals by hit, burn and poison', () => {
+    const t = tower(),
+      hit = mon(),
+      burnt = mon(),
+      sick = mon()
+    c.hitMonster(hit, 5, 'bolt', 0, 0, t)
+    c.burnMonster(burnt, 5, t, 'shock')
+    c.poisonMonster(sick, 5, 1, t)
+    const dealt = 5 * (1 + AMOUNT.damage * 2)
+    expect(hit.hp).toBeCloseTo(10 - dealt)
+    expect(burnt.hp).toBeCloseTo(10 - dealt)
+    expect(sick.poisonD).toBeCloseTo(dealt)
+    expect(t.dealt).toBeCloseTo(dealt * 2)
+  })
+
+  it('leaves damage with no tower behind it alone', () => {
+    const m = mon()
+    c.hitMonster(m, 5, 'blast', 0, 0, null)
+    c.poisonMonster(m, 5, 1, null)
+    expect(m.hp).toBe(5)
+    expect(m.poisonD).toBe(5)
   })
 })

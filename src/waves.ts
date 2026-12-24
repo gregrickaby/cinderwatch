@@ -2,6 +2,7 @@ import { clamp, rnd, rr } from './util'
 import { BIOMES } from './biome'
 import { G } from './towers'
 import { MON } from './monsters'
+import { foeHealth } from './rewards'
 import type { WaveEntry } from './types'
 import { TOTALS, addGold } from './screens'
 
@@ -59,7 +60,9 @@ export function buildWave(k: number, level: number) {
   let budget = (34 + 25 * (kb - 1)) * lv * G.press * (boss ? 0.7 : 1),
     heavy = 0,
     air = budget * 0.42
+  const tough = foeHealth(G.rewards)
   const hpMul =
+    tough *
     (1 + (0.13 + 0.025 * clamp(level - 3, 0, 8)) * (kb - 1)) *
     (1 + 0.27 * level + 0.03 * Math.max(0, level - 8) ** 2) *
     (0.85 + 0.15 * G.press)
@@ -75,7 +78,8 @@ export function buildWave(k: number, level: number) {
         (1 +
           0.9 * clamp(1 - level / 8, 0, 1) +
           1.2 * clamp(level, 0, 1) * clamp(1.15 - 0.25 * level, 0, 1)) *
-        Math.pow(G.press, 0.4),
+        Math.pow(G.press, 0.4) *
+        tough,
     })
   while (budget > 0) {
     let r = rnd() * tot,

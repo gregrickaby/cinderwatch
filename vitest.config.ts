@@ -25,6 +25,7 @@ export default defineConfig({
         'src/loading-progress.ts',
         'src/command-score.ts',
         'src/save.ts',
+        'src/rewards.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

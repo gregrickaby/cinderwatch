@@ -161,6 +161,16 @@ describe('buildWave', () => {
     expect(c.buildWave(3, 2)[0]!.hpMul).toBeCloseTo(2.08593)
   })
 
+  it('toughens monsters and the boss by foeHealth of the rewards owned', async () => {
+    const { addReward, foeHealth, newRewards } = await import('./rewards')
+    c.G.rewards = newRewards()
+    const plain = [c.buildWave(2, 0)[0]!, c.buildWave(7, 0).find((e) => e.t === 2.2)!]
+    c.G.rewards = addReward(addReward(newRewards(), 'damage'), 'range')
+    const tough = [c.buildWave(2, 0)[0]!, c.buildWave(7, 0).find((e) => e.t === 2.2)!]
+    for (let i = 0; i < 2; i++)
+      expect(tough[i]!.hpMul! / plain[i]!.hpMul!).toBeCloseTo(foeHealth(c.G.rewards))
+  })
+
   it('wave 7 holds one boss entry at t 2.2, not first in the sorted queue', () => {
     const q = c.buildWave(7, 0)
     expect(q.filter((e) => e.type === 'giant')).toEqual([{ t: 2.2, type: 'giant', hpMul: 1.9 }])

@@ -1,11 +1,20 @@
 // Balance harness: lets the AI commander play headless, without rendering, for each seed until its first defeat or a time cap,
 // then reports how far it got, how each battlefield went (regular waves, the boss, unspent gold) and how much damage each tower level and path deals.
 // Usage: node tools/balance.ts [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
+// REWARDS=none|ai|random|<reward key> says what is taken after each battlefield (default none). Any mode but none is printed first, and B=1 adds the rewards owned on each battlefield.
 // It starts its own Vite dev server. FILE=<built page> plays that file instead, URL=<address> plays a page that is already served.
 import { launchChrome } from './chrome.ts'
 import { servePage } from './serve.ts'
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2)
 const LCAP = +(process.env.LCAP || 9)
+const REWARDS = process.env.REWARDS || 'none'
+// The modes of src/rewards.ts.
+const MODES =
+  'none ai random towerCost upgradeCost damage range speed startGold startLives bounty'.split(' ')
+if (!MODES.includes(REWARDS)) {
+  console.error(`Unknown REWARDS: ${REWARDS}. Valid values: ${MODES.join(', ')}`)
+  process.exit(2)
+}
 const GL =
   process.platform === 'darwin'
     ? ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
@@ -42,7 +51,7 @@ const PAGE = `(() => { const c = __cw, G = c.G, W = c.WPL, hi = () => { const a 
     if (G.phase === 'play' && G.spawning && G.waveT < .05) { if (G.k === 5 && !bd.h5) bd.h5 = hi(); if (G.k === W && !bd.hB) bd.hB = hi(); }
     if (G.phase === 'play' && G.k === W - 1 && !G.spawning) bd.preBoss = Math.max(bd.preBoss, G.gold);
     for (const ty in G.leakTypes) if (c.MON[ty].boss) bd.leak = true;
-    if (G.phase === 'crumble' && this.prevPh !== 'crumble') this.boards.push(bd);
+    if (G.phase === 'crumble' && this.prevPh !== 'crumble') { bd.rewards = G.rewards; this.boards.push(bd); }
     if (G.phase === 'crumble' || G.phase === 'rise') this.bd = null;
     this.prevPh = G.phase;
   } }; return 1; })()`
@@ -66,6 +75,7 @@ interface Board {
   midN: number
   h5: number[] | null
   hB: number[] | null
+  rewards: Record<string, number>
 }
 interface Out {
   log: LogLine[]
@@ -89,6 +99,11 @@ interface ByL {
   pre: number
   h5: number[]
   hB: number[]
+}
+
+function owned(rewards: Record<string, number>) {
+  const taken = Object.entries(rewards).filter(([, n]) => n)
+  return taken.map(([k, n]) => `${k} ${n}`).join(' ') || 'none'
 }
 
 async function runSeed(base: string, seed: number): Promise<RunResult> {
@@ -117,7 +132,13 @@ async function runSeed(base: string, seed: number): Promise<RunResult> {
     await send('Runtime.enable')
     await send('Page.enable')
     await send('Page.navigate', {
-      url: base + '#seed=' + seed + '&manual=1&noscale=1' + (extra ? '&' + extra : ''),
+      url:
+        base +
+        '#seed=' +
+        seed +
+        '&manual=1&noscale=1&rewards=' +
+        REWARDS +
+        (extra ? '&' + extra : ''),
     })
     for (let i = 0; i < 80; i++) {
       await sleep(250)
@@ -148,6 +169,7 @@ async function runSeed(base: string, seed: number): Promise<RunResult> {
 ;(async () => {
   const all: RunResult[] = []
   const srv = await servePage({ file: true })
+  if (REWARDS !== 'none') console.log('rewards: ' + REWARDS)
   for (const s of seeds) {
     let r: RunResult
     try {
@@ -164,7 +186,8 @@ async function runSeed(base: string, seed: number): Promise<RunResult> {
     if (process.env.B)
       for (const b of r.boards)
         console.log(
-          `  L${b.L}: waves 1-${r.WPL - 1} lost ${b.a}, boss wave lost ${b.b}${b.leak ? ', boss got through' : ''}, mid gold ${Math.round(b.mid / Math.max(1, b.midN))}, pre-boss gold ${Math.round(b.preBoss)}`,
+          `  L${b.L}: waves 1-${r.WPL - 1} lost ${b.a}, boss wave lost ${b.b}${b.leak ? ', boss got through' : ''}, mid gold ${Math.round(b.mid / Math.max(1, b.midN))}, pre-boss gold ${Math.round(b.preBoss)}` +
+            (REWARDS === 'none' ? '' : `, rewards ${owned(b.rewards)}`),
         )
     if (process.env.V)
       for (const l of r.log)
