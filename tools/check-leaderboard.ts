@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { launchChrome } from './chrome.ts'
 import { colorBox } from './hud-pixels.ts'
+import { inParallel, type Case } from './parallel.ts'
 import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
@@ -660,7 +661,8 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
       ),
     )
 
-  // Short upright window: the same entry checks.
+  // Short upright window: the same entry checks, several cases at once.
+  const upright: Case[] = []
   for (const [w, h] of [
     [320, 480],
     [360, 480],
@@ -674,42 +676,46 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
     [360, 400],
     [500, 400],
   ] as [number, number][])
-    add(
+    upright.push([
       'upright entry ' + w + 'x' + h,
-      await run('desk=1&k=1', w, h, (a) => {
-        // At these heights the form still has room for the waves line.
-        const waves = w === 360 && (h === 480 || h === 420) ? 'across' : undefined
-        return entryCase(a, w + 'x' + h, waves)
-      }),
-    )
+      () =>
+        run('desk=1&k=1', w, h, (a) => {
+          // At these heights the form still has room for the waves line.
+          const waves = w === 360 && (h === 480 || h === 420) ? 'across' : undefined
+          return entryCase(a, w + 'x' + h, waves)
+        }),
+    ])
 
   for (const [tag, w, h, screen] of RATIOS)
-    add(
+    upright.push([
       'upright entry ' + tag,
-      await run('desk=1&k=1', w, h, (a) => entryCase(a, tag.replaceAll(' ', '-')), screen),
-    )
+      () => run('desk=1&k=1', w, h, (a) => entryCase(a, tag.replaceAll(' ', '-')), screen),
+    ])
 
   // Only the three buttons: at 600 wide, and in a mouse window.
   for (const [tag, w, h, mouse] of [
     ['upright entry 600x480', 600, 480, false],
     ['upright entry 360x480 mouse', 360, 480, true],
   ] as [string, number, number, boolean][])
-    add(
+    upright.push([
       tag,
-      await run(
-        'desk=1&k=1',
-        w,
-        h,
-        async (a) => {
-          await defeat(a, true)
-          await a.tick(100)
-          if ((await a.state()).mode !== 'entry') return ['entry did not open']
-          await a.shot(tag.replaceAll(' ', '-'))
-          return buttonsClear(a)
-        },
-        { mouse },
-      ),
-    )
+      () =>
+        run(
+          'desk=1&k=1',
+          w,
+          h,
+          async (a) => {
+            await defeat(a, true)
+            await a.tick(100)
+            if ((await a.state()).mode !== 'entry') return ['entry did not open']
+            await a.shot(tag.replaceAll(' ', '-'))
+            return buttonsClear(a)
+          },
+          { mouse },
+        ),
+    ])
+
+  for (const [tag, list] of await inParallel(upright)) add(tag, list)
 
   add(
     'rotation during entry',

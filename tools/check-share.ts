@@ -8,6 +8,7 @@ import path from 'node:path'
 import { type CdpMessage, type CdpRemoteObject } from './devtools.ts'
 import { launchChrome } from './chrome.ts'
 import { colorBox } from './hud-pixels.ts'
+import { inParallel, type Case } from './parallel.ts'
 import { servePage, type Served } from './serve.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-share-shots')
@@ -640,6 +641,8 @@ async function bannerCase(
     )
   }
 
+  // Short upright windows, several cases at once.
+  const upright: Case[] = []
   for (const [w, h] of [
     [320, 480],
     [360, 480],
@@ -655,46 +658,53 @@ async function bannerCase(
     [500, 400],
   ] as [number, number][]) {
     const tag = 'upright picker ' + w + 'x' + h
-    add(tag, await run('desk=0&k=1&full=1', w, h, (a) => uprightPickerCase(a, w + 'x' + h, tag)))
+    upright.push([
+      tag,
+      () => run('desk=0&k=1&full=1', w, h, (a) => uprightPickerCase(a, w + 'x' + h, tag)),
+    ])
   }
 
   // Mouse window: only the three buttons, on screen and apart.
   const mouseTag = 'upright picker 360x480 mouse'
-  add(
+  upright.push([
     mouseTag,
-    await run(
-      'desk=1&k=1&full=1',
-      360,
-      480,
-      async (a) => {
-        await toBoard(a, 'board')
-        await fresh(a, { share: 'ok', copy: 'ok' })
-        await a.tap('lb-share')
-        if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
-        const r = await readLayout(a)
-        const three = ['lb-save', 'lb-skip', 'lb-play']
-        const rects = r.rects.filter((q) => three.includes(q.id))
-        const missing = three.filter((id) => !rects.some((q) => q.id === id))
-        await a.shot('picker-mouse-360x480')
-        return missing.map((id) => id + ' missing').concat(rectFails({ ...r, rects }, mouseTag))
-      },
-      { mouse: true },
-    ),
-  )
+    () =>
+      run(
+        'desk=1&k=1&full=1',
+        360,
+        480,
+        async (a) => {
+          await toBoard(a, 'board')
+          await fresh(a, { share: 'ok', copy: 'ok' })
+          await a.tap('lb-share')
+          if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
+          const r = await readLayout(a)
+          const three = ['lb-save', 'lb-skip', 'lb-play']
+          const rects = r.rects.filter((q) => three.includes(q.id))
+          const missing = three.filter((id) => !rects.some((q) => q.id === id))
+          await a.shot('picker-mouse-360x480')
+          return missing.map((id) => id + ' missing').concat(rectFails({ ...r, rects }, mouseTag))
+        },
+        { mouse: true },
+      ),
+  ])
 
   for (const [name, w, h, screen] of RATIOS) {
     const tag = 'upright picker ' + name
-    add(
+    upright.push([
       tag,
-      await run(
-        'desk=1&k=1&full=1',
-        w,
-        h,
-        (a) => uprightPickerCase(a, name.replaceAll(' ', '-'), tag),
-        screen,
-      ),
-    )
+      () =>
+        run(
+          'desk=1&k=1&full=1',
+          w,
+          h,
+          (a) => uprightPickerCase(a, name.replaceAll(' ', '-'), tag),
+          screen,
+        ),
+    ])
   }
+
+  for (const [tag, list] of await inParallel(upright)) add(tag, list)
 
   // Missed the top 10: the picker opens, shares with the picked initials, never posts, then the second press skips the picker.
   add(
