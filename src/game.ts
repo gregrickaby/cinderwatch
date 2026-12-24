@@ -598,7 +598,8 @@ export function updatePhase(dt: number) {
   for (let i = 1; i < B.flames!.length; i++) B.flames![i]!.on = LT.beaconOn
   if (G.phase === 'clear') {
     // After the 40 s limit, a monster still on the road can take the last life.
-    if (G.lives <= 0) setPhase('defeat')
+    // Once the cleared screen has shown, the battlefield is won.
+    if (G.lives <= 0 && SCREEN.kind !== 'cleared') setPhase('defeat')
     else if (!SCREEN_CFG.on) {
       if (t > 2.6) setPhase('crumble')
     } else if (t > 3.2) {

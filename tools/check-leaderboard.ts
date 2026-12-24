@@ -482,6 +482,8 @@ async function lostInClear(a: Api, manual: boolean, at: number) {
       'the run went on in phase ' + got.phase + ' with ' + got.lives + ' lives, wanted defeat',
     ]
   const f: string[] = []
+  const screen = await a.ev('__cw.screen.kind')
+  if (screen !== 'none') f.push('the screen after defeat was ' + String(screen) + ', wanted none')
   const after = await counted(a)
   if (manual && after !== got.before + 1)
     f.push('defeat counted ' + after + ' cleared waves, wanted ' + (got.before + 1))
@@ -505,6 +507,37 @@ async function lostInClear(a: Api, manual: boolean, at: number) {
         ' cleared, wanted play, 0 and 0',
     )
   return f
+}
+
+// The cleared screen opens with the escort alive, START closes it, and the last life leaks in the one step before the crumble.
+async function leakAfterStart(a: Api) {
+  const setup = await beatBoss(a, true)
+  if (setup) return ['setup: ' + setup]
+  const got = (await a.ev(`(() => {
+    const c = __cw, G = c.G, S = c.screen, m = window.__escort, dt = 1 / 30
+    const road = Math.min(m.s, G.B.L - 5)
+    const hold = () => { G.slowmo = 0; m.s = road; c.step(dt) }
+    G.clearT = 40
+    for (let i = 0; i < 150 && S.kind !== 'cleared'; i++) hold()
+    if (G.phase !== 'clear' || S.kind !== 'cleared' || m.dead || G.phaseT <= 3.2)
+      return { setup: 'no cleared screen after 3.2 s, phase ' + G.phase + ' at ' + G.phaseT + ', screen ' + S.kind + ', escort dead ' + m.dead }
+    S.done = true
+    G.lives = 1
+    G.slowmo = 0
+    m.s = G.B.L - 0.2
+    c.step(dt)
+    if (G.lives !== 0) return { setup: 'no leak in that step, lives ' + G.lives }
+    return { setup: '', phase: G.phase, screen: S.kind }
+  })()`)) as { setup: string; phase: string; screen: string }
+  if (got.setup) return ['setup: ' + got.setup]
+  if (got.phase !== 'crumble' || got.screen !== 'none')
+    return [
+      'START gave phase ' + got.phase + ' and screen ' + got.screen + ', wanted crumble and none',
+    ]
+  const next = await nextRun(a)
+  return !next.lost && next.phase === 'play' && next.level === 1
+    ? []
+    : ['the next battle was phase ' + next.phase + ', level ' + next.level + ', wanted play on 1']
 }
 
 // Steps through the crumble and rise to the next battle.
@@ -902,7 +935,8 @@ const nextRun = (a: Api) =>
   ] as [string, boolean, string, 'clear' | 'defeat', number][])
     add(tag, await run('desk=1', 1487, 812, (a) => bossWaveEnd(a, manual, last, { phase, counts })))
 
-  // With the screens on, Enter leaves the start screen without taking command.
+  // A manual page runs no frames, so the start screen is dropped by hand.
+  const noStartScreen = (a: Api) => a.ev("__cw.screen.kind = 'none'; __cw.screen.done = false")
   for (const [tag, hash, manual, at] of [
     ['boss wave last life leaked in the clear, player commands', 'screens=1', true, 1],
     ['boss wave last life leaked in the clear, AI commands', 'screens=1', false, 1],
@@ -912,10 +946,18 @@ const nextRun = (a: Api) =>
     add(
       tag,
       await run('desk=1&' + hash, 1487, 812, async (a) => {
-        if (hash === 'screens=1') await a.key('Enter')
+        if (hash === 'screens=1') await noStartScreen(a)
         return lostInClear(a, manual, at)
       }),
     )
+
+  add(
+    'boss wave last life leaked after START',
+    await run('desk=1&screens=1', 1487, 812, async (a) => {
+      await noStartScreen(a)
+      return leakAfterStart(a)
+    }),
+  )
 
   add(
     'boss wave lives left after a leak in the clear',
