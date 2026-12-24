@@ -25,6 +25,8 @@ export interface JamState<T extends JamTower = JamTower, M extends JamMonster = 
   time: number
   /** The last tower a jam landed on. */
   last: T | null
+  /** Warnings started and jams landed by monster type, for balance runs. resetJam keeps them. */
+  tally: Record<Jammer, { warnings: number; jams: number }>
 }
 
 type Jammer = 'bomber' | 'gargoyle'
@@ -43,11 +45,12 @@ export function newJam<
   T extends JamTower = JamTower,
   M extends JamMonster = JamMonster,
 >(): JamState<T, M> {
-  return { target: null, source: null, warn: 0, jammed: null, time: 0, last: null }
+  const tally = { bomber: { warnings: 0, jams: 0 }, gargoyle: { warnings: 0, jams: 0 } }
+  return { target: null, source: null, warn: 0, jammed: null, time: 0, last: null, tally }
 }
 
 export function resetJam<T extends JamTower, M extends JamMonster>(jam: JamState<T, M>): void {
-  Object.assign(jam, newJam<T, M>())
+  Object.assign(jam, newJam<T, M>(), { tally: jam.tally })
 }
 
 export function isJammer(type: string): type is Jammer {
@@ -98,6 +101,7 @@ export function pickTarget<T extends JamTower, M extends JamMonster>(
   jam.source = m
   jam.warn = JAM.warn
   m.jamTried = true
+  jam.tally[type].warnings++
   return target
 }
 
@@ -118,6 +122,7 @@ export function tickJam<T extends JamTower, M extends JamMonster>(
   }
   jam.warn -= dt
   if (jam.warn > 0) return null
+  jam.tally[jam.source!.type as Jammer].jams++
   cancelWarning(jam)
   jam.jammed = target
   jam.time = JAM.time

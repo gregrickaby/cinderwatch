@@ -16,6 +16,9 @@ const archer = (x = 1, z = 0): JamTower => ({ kind: 'archer', x, z, alive: true,
 
 const mon = (type = 'bomber'): JamMonster => ({ type, x: 0, z: 0 })
 
+/** A state with nothing warned or jammed, whatever it has counted. */
+const cleared = (jam: ReturnType<typeof newJam>) => ({ ...newJam(), tally: jam.tally })
+
 /** A jam landed on `t`. */
 function jammedOn(t: JamTower) {
   const jam = newJam()
@@ -81,7 +84,7 @@ describe('the warning', () => {
     pickTarget(jam, mon(), [t], JAM.level)
     t.alive = false
     expect(tickJam(jam, JAM.warn)).toBeNull()
-    expect(jam).toEqual(newJam())
+    expect(jam).toEqual(cleared(jam))
   })
 
   it('towerGone cancels a warning on that tower only', () => {
@@ -91,7 +94,7 @@ describe('the warning', () => {
     towerGone(jam, archer())
     expect(jam.target).toBe(t)
     towerGone(jam, t)
-    expect(jam).toEqual(newJam())
+    expect(jam).toEqual(cleared(jam))
   })
 
   it('a tower upgraded during the warning jams nothing and frees the limit', () => {
@@ -100,7 +103,7 @@ describe('the warning', () => {
     pickTarget(jam, mon(), [t], JAM.level)
     t.state = 'upgrade'
     expect(tickJam(jam, JAM.warn)).toBeNull()
-    expect(jam).toEqual(newJam())
+    expect(jam).toEqual(cleared(jam))
     const other = archer()
     expect(pickTarget(jam, mon(), [t, other], JAM.level)).toBe(other)
   })
@@ -158,7 +161,34 @@ describe('the jam', () => {
     const t = archer(),
       jam = jammedOn(t)
     resetJam(jam)
-    expect(jam).toEqual(newJam())
+    expect(jam).toEqual(cleared(jam))
     expect(pickTarget(jam, mon(), [t], JAM.level)).toBe(t)
+  })
+})
+
+describe('the tally', () => {
+  const none = { warnings: 0, jams: 0 }
+
+  it('counts warnings started and jams landed by the monster type', () => {
+    const jam = newJam()
+    expect(jam.tally).toEqual({ bomber: none, gargoyle: none })
+    pickTarget(jam, mon(), [archer()], JAM.level)
+    pickTarget(jam, mon(), [archer()], JAM.level)
+    tickJam(jam, JAM.warn)
+    tickJam(jam, JAM.time)
+    const source = mon('gargoyle')
+    pickTarget(jam, source, [archer()], JAM.level)
+    monsterGone(jam, source)
+    expect(jam.tally).toEqual({
+      bomber: { warnings: 1, jams: 1 },
+      gargoyle: { warnings: 1, jams: 0 },
+    })
+  })
+
+  it('outlasts resetJam, and starts at 0 in a new state', () => {
+    const jam = jammedOn(archer())
+    resetJam(jam)
+    expect(jam.tally.bomber).toEqual({ warnings: 1, jams: 1 })
+    expect(newJam().tally.bomber).toEqual(none)
   })
 })
