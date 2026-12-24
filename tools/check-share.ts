@@ -162,8 +162,14 @@ const KEYS: Record<string, number> = {
   Escape: 27,
 }
 
-async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
-  const touch = w < 600 || h < 500,
+async function run(
+  hash: string,
+  w: number,
+  h: number,
+  body: (api: Api) => Promise<string[]>,
+  mouse = false,
+) {
+  const touch = !mouse && (w < 600 || h < 500),
     dpr = touch ? 3 : 1
   const errs: string[] = []
   const page = await launchChrome({
@@ -436,17 +442,62 @@ function rectFails(r: Layout, tag: string) {
   return f
 }
 
-// The share note is drawn whole, at least 14 CSS px tall, clear of the picker's three buttons.
-async function noteDrawn(a: Api, tag: string) {
+// The red text (share note or error) is drawn whole, at least 14 CSS px tall, clear of the picker's three buttons.
+async function noteDrawn(a: Api, tag: string, what = 'the share note') {
   const m = await colorBox(a.ev, [229, 85, 60])
-  if (!m) return ['the share note was not drawn (' + tag + ')']
-  const f = m.inside ? [] : ['the share note reaches the edge of the screen (' + tag + ')']
-  if (m.h < 14 * a.dpr) f.push('the share note is ' + m.h + ' px tall (' + tag + ')')
+  if (!m) return [what + ' was not drawn (' + tag + ')']
+  const f = m.inside ? [] : [what + ' reaches the edge of the screen (' + tag + ')']
+  if (m.h < 14 * a.dpr) f.push(what + ' is ' + m.h + ' px tall (' + tag + ')')
   for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
     const r = await a.rect(id)
     if (!r) f.push(id + ' missing (' + tag + ')')
-    else if (hit(m, r)) f.push('the share note runs under ' + id + ' (' + tag + ')')
+    else if (hit(m, r)) f.push(what + ' runs under ' + id + ' (' + tag + ')')
   }
+  return f
+}
+
+// The share picker's letters and buttons are all there and pass the layout rules.
+async function pickerLayout(a: Api, tag: string) {
+  const f: string[] = []
+  const r = await readLayout(a)
+  const ids = r.rects.map((q) => q.id)
+  if (!r.touch) f.push('touch emulation did not set U.touch')
+  const letters = ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i))
+  for (const id of [...letters, 'lb-save', 'lb-skip', 'lb-play'])
+    if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
+  f.push(...rectFails(r, tag))
+  return f
+}
+
+// From the board: a copy that fails, then SHARE SCORE, so the picker opens with the note up.
+async function openPickerWithNote(a: Api) {
+  await toBoard(a, 'board')
+  await fresh(a, { share: 'none', copy: 'fail' })
+  await a.tap('lb-invite')
+  await a.tap('lb-share')
+}
+
+// Short upright window: the picker with the copy note, without it, then with a blocked name.
+// No taps on the picker's buttons, so a covered button can't end the run early.
+async function uprightPickerCase(a: Api, size: string, tag: string) {
+  await openPickerWithNote(a)
+  if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
+  const f = await noteDrawn(a, tag)
+  await a.shot('picker-note-' + size)
+  for (let i = 0; i < 40 && (await a.state()).shareMsg; i++) await sleep(100)
+  await a.tick(1)
+  if (await colorBox(a.ev, [229, 85, 60]))
+    f.push('the message color was on screen before the message (' + tag + ')')
+  f.push(...(await pickerLayout(a, tag)))
+  await a.shot('picker-' + size)
+  await setLetters(a, 'KKK')
+  await a.key('Enter')
+  const s = await a.state()
+  if (s.msg !== 'That name is not allowed.')
+    f.push('blocked name message was: ' + s.msg + ' (' + tag + ')')
+  f.push(...(await noteDrawn(a, tag, 'the message')))
+  f.push(...(await pickerLayout(a, tag + ' with a message')))
+  await a.shot('picker-msg-' + size)
   return f
 }
 
@@ -530,23 +581,14 @@ async function bannerCase(
       tag,
       await run('desk=0&k=1&full=1', w, h, async (a) => {
         const f: string[] = []
-        await toBoard(a, 'board')
         // A copy that just failed is still announced in the picker.
-        await fresh(a, { share: 'none', copy: 'fail' })
-        await a.tap('lb-invite')
-        await a.tap('lb-share')
+        await openPickerWithNote(a)
         f.push(...(await noteDrawn(a, tag)))
         await a.tap('lb-skip')
         await fresh(a, { share: 'ok', copy: 'ok' })
         await a.tap('lb-share')
         if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
-        const r = await readLayout(a)
-        const ids = r.rects.map((q) => q.id)
-        if (!r.touch) f.push('touch emulation did not set U.touch')
-        const letters = ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i))
-        for (const id of [...letters, 'lb-save', 'lb-skip', 'lb-play'])
-          if (!ids.includes(id)) f.push(id + ' missing (' + tag + ')')
-        f.push(...rectFails(r, tag))
+        f.push(...(await pickerLayout(a, tag)))
         await a.shot('share-picker-' + w + 'x' + h)
 
         await a.tap('lb-skip')
@@ -570,6 +612,48 @@ async function bannerCase(
       }),
     )
   }
+
+  for (const [w, h] of [
+    [320, 480],
+    [360, 480],
+    [390, 480],
+    [599, 480],
+    [360, 500],
+    [390, 500],
+    [360, 519],
+    [360, 520],
+    [360, 440],
+    [360, 420],
+    [360, 400],
+    [500, 400],
+  ] as [number, number][]) {
+    const tag = 'upright picker ' + w + 'x' + h
+    add(tag, await run('desk=0&k=1&full=1', w, h, (a) => uprightPickerCase(a, w + 'x' + h, tag)))
+  }
+
+  // Mouse window: only the three buttons, on screen and apart.
+  const mouseTag = 'upright picker 360x480 mouse'
+  add(
+    mouseTag,
+    await run(
+      'desk=1&k=1&full=1',
+      360,
+      480,
+      async (a) => {
+        await toBoard(a, 'board')
+        await fresh(a, { share: 'ok', copy: 'ok' })
+        await a.tap('lb-share')
+        if ((await a.state()).mode !== 'share') return ['SHARE SCORE did not open the picker']
+        const r = await readLayout(a)
+        const three = ['lb-save', 'lb-skip', 'lb-play']
+        const rects = r.rects.filter((q) => three.includes(q.id))
+        const missing = three.filter((id) => !rects.some((q) => q.id === id))
+        await a.shot('picker-mouse-360x480')
+        return missing.map((id) => id + ' missing').concat(rectFails({ ...r, rects }, mouseTag))
+      },
+      true,
+    ),
+  )
 
   // Missed the top 10: the picker opens, shares with the picked initials, never posts, then the second press skips the picker.
   add(

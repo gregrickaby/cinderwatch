@@ -102,8 +102,14 @@ const KEYS: Record<string, number> = {
   Escape: 27,
 }
 
-async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
-  const touch = w < 600 || h < 500,
+async function run(
+  hash: string,
+  w: number,
+  h: number,
+  body: (api: Api) => Promise<string[]>,
+  mouse = false,
+) {
+  const touch = !mouse && (w < 600 || h < 500),
     dpr = touch ? 3 : 1
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
@@ -341,6 +347,67 @@ async function messageDrawn(a: Api) {
   return f
 }
 
+// SAVE, SKIP and PLAY AGAIN are on screen and don't overlap each other.
+async function buttonsClear(a: Api) {
+  const f: string[] = [],
+    seen: (Rect & { id: string })[] = [],
+    [W, H] = (await a.ev('[__cw.R.dw, __cw.R.dh]')) as [number, number]
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
+    const r = await a.rect(id)
+    if (!r) {
+      f.push(id + ' missing')
+      continue
+    }
+    if (r.x < 0 || r.y < 0 || r.x + r.w > W || r.y + r.h > H) f.push(id + ' is off screen')
+    for (const o of seen) if (hit(r, o)) f.push(id + ' overlaps ' + o.id)
+    seen.push({ id, ...r })
+  }
+  return f
+}
+
+// The initials entry, without and with a message under the letters.
+async function entryCase(a: Api, size: string, waves: boolean) {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const f = await entryLayout(a, '')
+  if (waves) f.push(...(await wavesDrawn(a)))
+  await a.shot('over-entry-' + size)
+  for (let i = 0; i < 3; i++) {
+    for (let k = 0; k < 10; k++) await a.key('ArrowUp')
+    if (i < 2) await a.key('ArrowRight')
+  }
+  if (await errorText(a)) f.push('the message color was on screen before the message')
+  await a.key('Enter')
+  const s = await a.state()
+  if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+  f.push(...(await messageDrawn(a)))
+  f.push(...(await entryLayout(a, ' with a message')))
+  await a.shot('over-entry-msg-' + size)
+  return f
+}
+
+// A tap on one of the three buttons does its own job and no other.
+async function tapCase(a: Api, id: string, want: [number, string, string], across = 0.5) {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const r = await a.rect(id)
+  if (!r) return [id + ' missing']
+  await a.tapAt(Math.round(r.x + r.w * across), Math.round(r.y + r.h / 2))
+  await sleep(300)
+  await a.tick(2)
+  const got = [await a.ev('__posts.length'), (await a.state()).mode, await a.ev('__cw.G.phase')]
+  return JSON.stringify(got) === JSON.stringify(want)
+    ? []
+    : [
+        'the tap gave [posts, mode, phase] ' +
+          JSON.stringify(got) +
+          ', wanted ' +
+          JSON.stringify(want),
+      ]
+}
+
 // Ends the run with `cleared` waves counted toward the score.
 async function defeat(a: Api, manual: boolean, cleared = 12) {
   await a.ev(
@@ -552,26 +619,48 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
   ] as [number, number][])
     add(
       'sideways entry ' + w + 'x' + h,
-      await run('desk=1&k=1', w, h, async (a) => {
-        await defeat(a, true)
-        await a.tick(100)
-        if ((await a.state()).mode !== 'entry') return ['entry did not open']
-        const f = await entryLayout(a, '')
-        if (h >= 350) f.push(...(await wavesDrawn(a)))
-        await a.shot('over-entry-' + w + 'x' + h)
-        for (let i = 0; i < 3; i++) {
-          for (let k = 0; k < 10; k++) await a.key('ArrowUp')
-          if (i < 2) await a.key('ArrowRight')
-        }
-        if (await errorText(a)) f.push('the message color was on screen before the message')
-        await a.key('Enter')
-        const s = await a.state()
-        if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
-        f.push(...(await messageDrawn(a)))
-        f.push(...(await entryLayout(a, ' with a message')))
-        await a.shot('over-entry-msg-' + w + 'x' + h)
-        return f
-      }),
+      await run('desk=1&k=1', w, h, (a) => entryCase(a, w + 'x' + h, h >= 350)),
+    )
+
+  // Short upright window: the same entry checks.
+  for (const [w, h] of [
+    [320, 480],
+    [360, 480],
+    [390, 480],
+    [599, 480],
+    [360, 500],
+    [360, 519],
+    [360, 520],
+    [360, 440],
+    [360, 420],
+    [360, 400],
+    [500, 400],
+  ] as [number, number][])
+    add(
+      'upright entry ' + w + 'x' + h,
+      await run('desk=1&k=1', w, h, (a) => entryCase(a, w + 'x' + h, false)),
+    )
+
+  // Only the three buttons: at 600 wide, and in a mouse window.
+  for (const [tag, w, h, mouse] of [
+    ['upright entry 600x480', 600, 480, false],
+    ['upright entry 360x480 mouse', 360, 480, true],
+  ] as [string, number, number, boolean][])
+    add(
+      tag,
+      await run(
+        'desk=1&k=1',
+        w,
+        h,
+        async (a) => {
+          await defeat(a, true)
+          await a.tick(100)
+          if ((await a.state()).mode !== 'entry') return ['entry did not open']
+          await a.shot(tag.replaceAll(' ', '-'))
+          return buttonsClear(a)
+        },
+        mouse,
+      ),
     )
 
   add(
@@ -599,37 +688,23 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
     }),
   )
 
-  // Phone held sideways: a tap on each button does its own job and no other.
-  for (const [id, posted, mode, phase] of [
-    ['lb-save', 1, 'board', 'defeat'],
-    ['lb-skip', 0, 'board', 'defeat'],
-    ['lb-play', 0, 'none', 'crumble'],
-  ] as [string, number, string, string][])
-    add(
-      'sideways tap ' + id,
-      await run('desk=1&k=1', 844, 390, async (a) => {
-        await defeat(a, true)
-        await a.tick(100)
-        if ((await a.state()).mode !== 'entry') return ['entry did not open']
-        await a.tap(id)
-        await sleep(300)
-        await a.tick(2)
-        const got = [
-          await a.ev('__posts.length'),
-          (await a.state()).mode,
-          await a.ev('__cw.G.phase'),
-        ]
-        const want = [posted, mode, phase]
-        return JSON.stringify(got) === JSON.stringify(want)
-          ? []
-          : [
-              'the tap gave [posts, mode, phase] ' +
-                JSON.stringify(got) +
-                ', wanted ' +
-                JSON.stringify(want),
-            ]
-      }),
-    )
+  // Phone held sideways and short upright window: a tap on each button.
+  for (const [tag, w, h] of [
+    ['sideways tap ', 844, 390],
+    ['upright tap ', 360, 440],
+  ] as [string, number, number][])
+    for (const [id, posted, mode, phase] of [
+      ['lb-save', 1, 'board', 'defeat'],
+      ['lb-skip', 0, 'board', 'defeat'],
+      ['lb-play', 0, 'none', 'crumble'],
+    ] as [string, number, string, string][])
+      add(tag + id, await run('desk=1&k=1', w, h, (a) => tapCase(a, id, [posted, mode, phase])))
+
+  // The middle of PLAY AGAIN lies in the gap between SAVE and SKIP, so tap left of it, over SAVE.
+  add(
+    'upright tap on the left of lb-play',
+    await run('desk=1&k=1', 360, 440, (a) => tapCase(a, 'lb-play', [0, 'none', 'crumble'], 0.25)),
+  )
 
   // Skip shows the board; Enter plays again.
   add(
