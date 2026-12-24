@@ -2,12 +2,14 @@
 // then reports how far it got, how each battlefield went (regular waves, the boss, unspent gold) and how much damage each tower level and path deals.
 // Usage: node tools/balance.ts [seeds, e.g. 1-8] [minutes per seed] [extra URL flags, e.g. level=6]
 // REWARDS=none|ai|random|<reward key> says what is taken after each battlefield (default none). Any mode but none is printed first, and B=1 adds the rewards owned on each battlefield.
+// JAMS=1 with B=1 adds the warnings and jams of sappers and gargoyles on each battlefield from L2, the unfinished one too.
 // It starts its own Vite dev server. FILE=<built page> plays that file instead, URL=<address> plays a page that is already served.
 import { launchChrome } from './chrome.ts'
 import { servePage } from './serve.ts'
 const [seedArg = '1-8', maxMin = '90', extra = ''] = process.argv.slice(2)
 const LCAP = +(process.env.LCAP || 9)
 const REWARDS = process.env.REWARDS || 'none'
+const JAMS = !!process.env.JAMS
 // The modes of src/rewards.ts.
 const MODES =
   'none ai random towerCost upgradeCost damage range speed startGold startLives bounty'.split(' ')
@@ -26,6 +28,7 @@ for (let s = s0!; s <= (s1 || s0!); s++) seeds.push(s)
 
 // Runs inside the page: steps the game and keeps the statistics.
 const PAGE = `(() => { const c = __cw, G = c.G, W = c.WPL, hi = () => { const a = G.towers.filter(t => t.alive); return [a.filter(t => t.lvl >= 2).length, a.length]; }; c.UI.setManual(false); window.__bal = { log: [], lastK: -1, lastL: -1, max: 0, livesAtWave: G.lives, eff: {}, boards: [], bd: null, prevPh: '',
+  jams(bd) { const out = {}; if (!bd || !bd.j0) return null; for (const ty in bd.j0) { const now = G.jam.tally[ty]; out[ty] = { warnings: now.warnings - bd.j0[ty].warnings, jams: now.jams - bd.j0[ty].jams }; } return out; },
   run(n) { for (let i = 0; i < n; i++) { c.step(1 / 30); this.note(); if (G.phase === 'defeat') return 'defeat'; } return 'ok'; },
   note() {
     const w = G.level * W + G.k;
@@ -45,13 +48,13 @@ const PAGE = `(() => { const c = __cw, G = c.G, W = c.WPL, hi = () => { const a 
     }
     if (G.phase === 'play') this.recd = false;
     // one record per battlefield
-    const bd = this.bd = this.bd || { L: G.level, a: 0, b: 0, leak: false, lives: G.lives, preBoss: 0, mid: 0, midN: 0, h5: null, hB: null };
+    const bd = this.bd = this.bd || { L: G.level, a: 0, b: 0, leak: false, lives: G.lives, preBoss: 0, mid: 0, midN: 0, h5: null, hB: null, j0: G.jam && JSON.parse(JSON.stringify(G.jam.tally)) };
     if (G.lives < bd.lives) { if (G.k === W) bd.b += bd.lives - G.lives; else bd.a += bd.lives - G.lives; } bd.lives = G.lives;
     if (G.phase === 'play' && G.spawning && G.waveT < .05 && G.k >= 2 && G.k < W) { bd.mid += G.gold; bd.midN++; }
     if (G.phase === 'play' && G.spawning && G.waveT < .05) { if (G.k === 5 && !bd.h5) bd.h5 = hi(); if (G.k === W && !bd.hB) bd.hB = hi(); }
     if (G.phase === 'play' && G.k === W - 1 && !G.spawning) bd.preBoss = Math.max(bd.preBoss, G.gold);
     for (const ty in G.leakTypes) if (c.MON[ty].boss) bd.leak = true;
-    if (G.phase === 'crumble' && this.prevPh !== 'crumble') { bd.rewards = G.rewards; this.boards.push(bd); }
+    if (G.phase === 'crumble' && this.prevPh !== 'crumble') { bd.rewards = G.rewards; bd.jams = this.jams(bd); this.boards.push(bd); }
     if (G.phase === 'crumble' || G.phase === 'rise') this.bd = null;
     this.prevPh = G.phase;
   } }; return 1; })()`
@@ -76,8 +79,12 @@ interface Board {
   h5: number[] | null
   hB: number[] | null
   rewards: Record<string, number>
+  jams: Jams | null
 }
+type Jams = Record<string, { warnings: number; jams: number }>
 interface Out {
+  /** The battlefield the run stopped on, which never cleared. */
+  last: { L: number; jams: Jams | null } | null
   log: LogLine[]
   max: number
   eff: Record<string, number[]>
@@ -104,6 +111,14 @@ interface ByL {
 function owned(rewards: Record<string, number>) {
   const taken = Object.entries(rewards).filter(([, n]) => n)
   return taken.map(([k, n]) => `${k} ${n}`).join(' ') || 'none'
+}
+
+// Jams start on the third battlefield, so L0 and L1 have no line.
+function jamLine(L: number, jams: Jams | null) {
+  if (!jams || L < 2) return
+  const part = (type: string, name: string) =>
+    `${name} ${jams[type]!.jams} of ${jams[type]!.warnings} warnings`
+  console.log(`  jams L${L}: ${part('bomber', 'sapper')}, ${part('gargoyle', 'gargoyle')}`)
 }
 
 async function runSeed(base: string, seed: number): Promise<RunResult> {
@@ -158,7 +173,7 @@ async function runSeed(base: string, seed: number): Promise<RunResult> {
         break
       }
     const out = (await ev(
-      '({ max: __bal.max, log: __bal.log, t: __cw.G.t, eff: __bal.eff, boards: __bal.boards })',
+      '({ max: __bal.max, log: __bal.log, t: __cw.G.t, eff: __bal.eff, boards: __bal.boards, last: __bal.bd && { L: __bal.bd.L, jams: __bal.jams(__bal.bd) } })',
     )) as Out
     return Object.assign({ seed, res, errs, WPL }, out)
   } finally {
@@ -183,12 +198,16 @@ async function runSeed(base: string, seed: number): Promise<RunResult> {
       `seed ${s}: ${r.res} at wave ${r.max} (${(r.t / 60).toFixed(1)} game minutes)` +
         (r.errs.length ? '  ERRORS: ' + r.errs.join(' | ') : ''),
     )
-    if (process.env.B)
-      for (const b of r.boards)
+    if (process.env.B) {
+      for (const b of r.boards) {
         console.log(
           `  L${b.L}: waves 1-${r.WPL - 1} lost ${b.a}, boss wave lost ${b.b}${b.leak ? ', boss got through' : ''}, mid gold ${Math.round(b.mid / Math.max(1, b.midN))}, pre-boss gold ${Math.round(b.preBoss)}` +
             (REWARDS === 'none' ? '' : `, rewards ${owned(b.rewards)}`),
         )
+        if (JAMS) jamLine(b.L, b.jams)
+      }
+      if (JAMS && r.last) jamLine(r.last.L, r.last.jams)
+    }
     if (process.env.V)
       for (const l of r.log)
         console.log(

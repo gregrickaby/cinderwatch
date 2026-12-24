@@ -26,6 +26,7 @@ export default defineConfig({
         'src/command-score.ts',
         'src/save.ts',
         'src/rewards.ts',
+        'src/jam.ts',
       ],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       reporter: ['text-summary', 'text', 'html'],

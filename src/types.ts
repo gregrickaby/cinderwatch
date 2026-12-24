@@ -5,6 +5,7 @@ import type { makeRng } from './util'
 import type { Soup } from './gfx'
 import type { PartBatch } from './rig'
 import type { Tower } from './towers'
+import type { JamState } from './jam'
 
 export type RGB = [number, number, number]
 export type Vec3 = [number, number, number]
@@ -900,6 +901,8 @@ export interface MonDef {
   death: string
   blade?: boolean
   tip?: string
+  /** Shown from the first battlefield with jams. */
+  jamTip?: string
   cat?: string
   hop?: [number, number]
   split?: [string, number]
@@ -1004,6 +1007,7 @@ export interface Monster extends RigEntity {
   _z0?: number
   endT?: number
   shockAt?: number
+  jamTried?: boolean
   type: string
   def: MonDef
   hp: number
@@ -1254,6 +1258,7 @@ export interface GameState {
   run: number
   towers: Tower[]
   mons: Monster[]
+  jam: JamState<Tower, Monster>
   men: Footman[]
   arrows: Arrow[]
   shells: Shell[]
@@ -1445,6 +1450,8 @@ export interface UiGest {
 
 export interface UiTip {
   type: string
+  /** Show the monster's jamTip. */
+  jam?: boolean
   t: number
 }
 
@@ -1473,6 +1480,7 @@ export interface UIState {
   titleT: number
   rangeMesh: RingMesh | null
   padMesh: RingMesh | null
+  jamMesh: RingMesh | null
   soundRect: UiRect | null
   cmdRect: UiRect | null
   lbRect: UiRect | null
@@ -1493,7 +1501,7 @@ export interface UIState {
   panning: boolean
   panEnd: number
   hud: UiRect[]
-  tips: string[]
+  tips: Omit<UiTip, 't'>[]
   tip: UiTip | null
   keys: Set<string>
   sndArmed: boolean
