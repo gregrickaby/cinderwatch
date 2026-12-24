@@ -92,3 +92,4 @@
 - 2026-12-23 [USER] When the AI picks a reward (issue #36): "One second before the end (Recommended)", described as "The pick lights up for a second before the next battlefield starts, so a viewer sees what it chose.".
 - 2026-12-23 Reward rules, approved with the issue #36 ticket: the choices appear each time a battlefield is cleared, even if the boss got through. A player must pick before continuing. A new run starts with no rewards.
 - 2026-12-24 [USER] Rewards must help (issue #36): "rewards weaken? what the hell?", on hearing that the first tuning made runs end sooner than with no rewards. Every reward leaves the player stronger than before the pick, and runs still end around battlefield 4-6.
+- 2026-12-24 [USER] Reward balance (issue #36): "Cards always help", chosen over "Stay inside 4-6" and "No tougher monsters". The AI median defeat may land on battlefield 7, one past the 4-6 target, so that no reward weakens the player.
