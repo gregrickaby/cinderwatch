@@ -1,3 +1,5 @@
+import { REWARD_KEYS, type Rewards } from './rewards'
+
 /** The run saved at the start of a battlefield. */
 export interface RunSave {
   level: number
@@ -7,6 +9,8 @@ export interface RunSave {
   press: number
   run: number
   cleared: number
+  /** Missing from a run saved before there were rewards. */
+  rewards?: Rewards
 }
 
 export type SaveStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -23,9 +27,10 @@ const MAX_LEVEL = 999
 // The game keeps press between 0.6 and 2.5.
 const MAX_PRESS = 3
 const WAVES_PER_BATTLEFIELD = 7
+const MAX_REWARD = 999
 
 // Lowest and highest value of each whole-number field. A land is one of five, less the board index.
-const WHOLE: [keyof RunSave, number, number][] = [
+const WHOLE: [Exclude<keyof RunSave, 'rewards'>, number, number][] = [
   ['level', 1, MAX_LEVEL],
   ['boardSeed', 1, MANY],
   ['boardIndex', 0, MANY],
@@ -36,7 +41,21 @@ const WHOLE: [keyof RunSave, number, number][] = [
 
 /** Pages that pick their own battlefield, or show no screens, leave the save alone. */
 export function savingOn(screens: boolean, flags: Record<string, string>): boolean {
-  return screens && ['seed', 'level', 'board', 'biome', 'k'].every((k) => flags[k] === undefined)
+  return (
+    screens &&
+    ['seed', 'level', 'board', 'biome', 'k', 'rewards'].every((k) => flags[k] === undefined)
+  )
+}
+
+function parseRewards(found: unknown): Rewards | null {
+  const d: Record<string, unknown> = Object(found),
+    out = {} as Rewards
+  for (const key of REWARD_KEYS) {
+    const n = d[key] as number
+    if (!Number.isInteger(n) || n < 0 || n > MAX_REWARD) return null
+    out[key] = n
+  }
+  return out
 }
 
 function parse(text: string): Stored | null {
@@ -54,6 +73,11 @@ function parse(text: string): Stored | null {
     const n = d[key] as number
     if (!Number.isInteger(n) || n < min || n > max) return null
     out[key] = n
+  }
+  if (d.rewards !== undefined) {
+    const rewards = parseRewards(d.rewards)
+    if (!rewards) return null
+    out.rewards = rewards
   }
   return out.cleared <= WAVES_PER_BATTLEFIELD * out.level ? out : null
 }

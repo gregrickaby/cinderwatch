@@ -21,6 +21,7 @@ import { KIT, RIGOUT, SPEC, addDebris, rigBat, rigHuman, rigRat, rigSlime, shatt
 import { rigSpider, rigToad, rigWisp, rigWolf, rigWraith } from './bestiary'
 import { G, type Tower, _ap, _tm, _tq, _ts, _tv } from './towers'
 import { hitMonster } from './combat'
+import { runEffects } from './economy'
 import * as UI from './ui'
 import { CAM } from './cam-state'
 import { sfx } from './sfx'
@@ -1444,7 +1445,7 @@ function footmanThink(f: Footman, dt: number) {
     }
     if (f.atk >= 1) {
       f.atk = -1
-      f.cd = f.swift ? rr(0.1, 0.2) : rr(0.3, 0.5)
+      f.cd = (f.swift ? rr(0.1, 0.2) : rr(0.3, 0.5)) / runEffects().speed
     }
   } else if (fighting && f.cd <= 0) {
     f.atk = 0

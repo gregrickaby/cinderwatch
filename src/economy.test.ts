@@ -91,6 +91,30 @@ describe('upgradeCost', () => {
   })
 })
 
+describe('rewards', () => {
+  it('buildCost is the base cost without rewards', () => {
+    expect(c.buildCost('archer')).toBe(c.tower('archer', 0).def.cost[0])
+  })
+
+  it('cheaper builds and upgrades are rounded to 5 and never below it', () => {
+    const base = c.tower('archer', 0).def.cost[0]!
+    c.G.rewards = { ...c.G.rewards, towerCost: 1, upgradeCost: 1 }
+    expect(c.buildCost('archer')).toBe(Math.round((base * 0.9) / 5) * 5)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(125)
+    c.G.rewards = { ...c.G.rewards, towerCost: 999, upgradeCost: 999 }
+    expect(c.buildCost('archer')).toBe(5)
+    expect(c.upgradeCost(c.tower('archer', 1))).toBe(5)
+    expect(c.upgradeCost(c.tower('archer', 3))).toBe(0)
+  })
+
+  it('towerRange grows with the range reward', () => {
+    const def = c.tower('archer', 0).def
+    expect(c.towerRange(def, 1)).toBe(def.range[1])
+    c.G.rewards = { ...c.G.rewards, range: 2 }
+    expect(c.towerRange(def, 1)).toBeCloseTo(def.range[1]! * 1.12)
+  })
+})
+
 describe('re-export from towers', () => {
   it('exposes the same functions', async () => {
     const t = await import('./towers')

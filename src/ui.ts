@@ -3,6 +3,7 @@ import { HASH, TAU, clamp, isDesktop, rnd, rr, sat } from './util'
 import { R, resizeRenderer } from './post'
 import { fxTimed } from './fx'
 import { G, PATH_DEF, TOWER, TOWER_KINDS, TOWER_PATHS, type Tower, upgradeCost } from './towers'
+import { buildCost, runEffects, towerRange } from './economy'
 import { MON } from './monsters'
 import {
   buildTower,
@@ -705,11 +706,16 @@ function statLine(d: TowerDef, lvl: number, kind: string) {
       d.hp![lvl] +
       ' health'
     )
-  const r = 'Range ' + d.range[lvl]!.toFixed(1) + ' · '
-  if (d.beam) return r + 'Burn ' + d.beam[0] + '-' + d.beam[1] + '/s'
-  if (d.poison) return r + 'Damage ' + d.dmg[lvl] + ' + poison'
-  if (d.salvo) return r + 'Damage ' + d.salvo + 'x' + d.dmg[lvl]
-  return r + 'Damage ' + d.dmg[lvl]
+  const r = 'Range ' + towerRange(d, lvl).toFixed(1) + ' · ',
+    { damage, speed } = runEffects(),
+    dmg = Math.round(d.dmg[lvl]! * damage)
+  if (d.beam) {
+    const [lo, hi] = d.beam.map((b) => Math.round(b * damage * speed))
+    return r + 'Burn ' + lo + '-' + hi + '/s'
+  }
+  if (d.poison) return r + 'Damage ' + dmg + ' + poison'
+  if (d.salvo) return r + 'Damage ' + d.salvo + 'x' + dmg
+  return r + 'Damage ' + dmg
 }
 function doSell(t: Tower) {
   if (sellTower(t)) {
@@ -1046,7 +1052,7 @@ export function update(dt: number) {
         state.menu.tower === tgt.tower &&
         state.menu.pview !== undefined &&
         state.menu.pview !== null
-          ? PATH_DEF[TOWER_PATHS[tgt.tower.kind]![state.menu.pview]!.key]!.range[3]!
+          ? towerRange(PATH_DEF[TOWER_PATHS[tgt.tower.kind]![state.menu.pview]!.key]!, 3)
           : tgt.tower.range
     else {
       const kind =
@@ -1057,7 +1063,7 @@ export function update(dt: number) {
           state.gp.active &&
           state.btns[state.menu.focus]!.kind) ||
         'archer'
-      range = TOWER[kind]!.range[0]!
+      range = towerRange(TOWER[kind]!, 0)
     }
     setRing(state.rangeMesh!, pad!.x, pad!.z, range, 0.07)
     state.rangeMesh!.material.opacity = 0.34
@@ -1826,7 +1832,8 @@ function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudE
     by = py! + mp + LH + 3 * s
   TOWER_KINDS.forEach((kind, i) => {
     const d = TOWER[kind],
-      can = G.gold >= d!.cost[0]!,
+      cost = buildCost(kind),
+      can = G.gold >= cost,
       bx = bx0 + i * (bwid + gapb)
     const r = menuButton(
       hd,
@@ -1849,10 +1856,10 @@ function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudE
     const [iw] = PX.iconSize(d!.icon)
     PX.icon(c, d!.icon, bx + Math.round((bwid - iw! * s) / 2), by + 6 * s + r.dy, s, can ? 1 : 0.45)
     if (!tch) text('' + (i + 1), bx + 3 * s, by + 2 * s + r.dy, COLR.dim)
-    const cw2 = 8 * s + 2 * s + tw('' + d!.cost[0]),
+    const cw2 = 8 * s + 2 * s + tw('' + cost),
       cx0 = bx + Math.round((bwid - cw2) / 2)
     PX.icon(c, 'coin', cx0, by + bh - LH - 3 * s + r.dy, s, can ? 1 : 0.5)
-    text('' + d!.cost[0], cx0 + 10 * s, by + bh - LH - 3 * s + r.dy, can ? COLR.amber : COLR.red)
+    text('' + cost, cx0 + 10 * s, by + bh - LH - 3 * s + r.dy, can ? COLR.amber : COLR.red)
     if (r.lit) lit = kind
   })
   const ls = lines(lit || fk!),
@@ -1861,7 +1868,7 @@ function drawBuildMenu(hd: HudDraw, m: UiMenu, p: { x: number; y: number }, hudE
   text(ls[1]!, px! + mp, ty + LH + s, COLR.dim)
   if (ls[2]) text(ls[2], px! + mp, ty + LH * 2 + s, COLR.dim)
   if (tch && m.sel) {
-    const can = G.gold >= TOWER[m.sel]!.cost[0]!
+    const can = G.gold >= buildCost(m.sel)
     text(
       can ? 'Tap again to build' : 'Not enough gold yet',
       px! + mp,

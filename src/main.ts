@@ -42,6 +42,7 @@ import {
   updateWaves,
   upgradeTower,
 } from './game'
+import { rewardMode } from './rewards'
 import * as PX from './pixelfont'
 import * as UI from './ui'
 import { lbState, loadBoard } from './leaderboard-hud'
@@ -671,6 +672,7 @@ function bootBattle() {
     window.__cw.lock = c
   }
   SCREEN_CFG.on = screensOn(HASH.screens, !!HASH.manual, !!HASH.ff)
+  G.rewardMode = rewardMode(HASH.rewards, SCREEN_CFG.on)
   if (SCREEN_CFG.on) {
     showScreen(SCREEN, 'start')
     offerContinue(savedRun(), continueSaved)

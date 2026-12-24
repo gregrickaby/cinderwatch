@@ -258,3 +258,31 @@ describe('poisonMonster', () => {
     expect(m).toMatchObject({ poisonD: 2, poisonT: 1, poisonBy: null })
   })
 })
+
+describe('the damage reward', () => {
+  beforeEach(() => {
+    c.G.rewards = { ...c.G.rewards, damage: 2 }
+  })
+
+  it('raises what a tower deals by hit, burn and poison', () => {
+    const t = tower(),
+      hit = mon(),
+      burnt = mon(),
+      sick = mon()
+    c.hitMonster(hit, 5, 'bolt', 0, 0, t)
+    c.burnMonster(burnt, 5, t, 'shock')
+    c.poisonMonster(sick, 5, 1, t)
+    expect(hit.hp).toBeCloseTo(4)
+    expect(burnt.hp).toBeCloseTo(4)
+    expect(sick.poisonD).toBeCloseTo(6)
+    expect(t.dealt).toBeCloseTo(12)
+  })
+
+  it('leaves damage with no tower behind it alone', () => {
+    const m = mon()
+    c.hitMonster(m, 5, 'blast', 0, 0, null)
+    c.poisonMonster(m, 5, 1, null)
+    expect(m.hp).toBe(5)
+    expect(m.poisonD).toBe(5)
+  })
+})
