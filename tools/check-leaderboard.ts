@@ -7,7 +7,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { launchChrome } from './chrome.ts'
 import { colorBox } from './hud-pixels.ts'
+import { inParallel, type Case } from './parallel.ts'
 import { servePage, type Served } from './serve.ts'
+import { RATIOS, type Screen } from './upright-windows.ts'
 let srv: Served | undefined
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'cinderwatch-lb-shots')
 const GL =
@@ -63,6 +65,7 @@ interface Api {
   rect: (rid: string) => Promise<Rect | null>
   key: (key: string) => Promise<void>
   dpr: number
+  touch: boolean
   size: (w: number, h: number) => Promise<void>
   tapAt: (dx: number, dy: number) => Promise<void>
   tap: (rid: string) => Promise<void>
@@ -88,6 +91,7 @@ const STUB = `(() => {
     if (o && o.method === 'POST') {
       const b = JSON.parse(o.body)
       window.__posts.push(b)
+      if (location.hash.includes('busy=1')) return new Response('{}', { status: 429 })
       return new Response(JSON.stringify({ scores: [...board, b].sort((x, y) => y.wave - x.wave) }), { status: 200 })
     }
     return new Response(JSON.stringify({ scores: board }), { status: 200 })
@@ -102,9 +106,15 @@ const KEYS: Record<string, number> = {
   Escape: 27,
 }
 
-async function run(hash: string, w: number, h: number, body: (api: Api) => Promise<string[]>) {
-  const touch = w < 600 || h < 500,
-    dpr = touch ? 3 : 1
+async function run(
+  hash: string,
+  w: number,
+  h: number,
+  body: (api: Api) => Promise<string[]>,
+  { mouse = false, ratio, insets }: Screen = {},
+) {
+  const touch = !mouse && (w < 600 || h < 500),
+    dpr = ratio ?? (touch ? 3 : 1)
   const page = await launchChrome({
     flags: GL.concat(['--window-size=' + w + ',' + h, '--force-device-scale-factor=1']),
   })
@@ -132,6 +142,10 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
       await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
       await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
     }
+    if (insets)
+      await send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { left: 0, right: 0, ...insets },
+      })
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB })
     await send('Page.navigate', {
       url:
@@ -146,6 +160,11 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
       } catch (e) {
         if (page.closed) throw e
       }
+    }
+    if (insets) {
+      const [, top, , bottom] = (await ev('__cw.R.safe')) as number[]
+      if (top !== insets.top * dpr || bottom !== insets.bottom * dpr)
+        throw new Error('safe area insets not applied: top ' + top + ', bottom ' + bottom)
     }
     const api: Api = {
       ev,
@@ -174,6 +193,7 @@ async function run(hash: string, w: number, h: number, body: (api: Api) => Promi
         await api.tick(1)
       },
       dpr,
+      touch,
       // turns the emulated screen and waits for the canvas to follow
       size: async (w2: number, h2: number) => {
         await send('Emulation.setDeviceMetricsOverride', {
@@ -298,18 +318,26 @@ async function overScreenChecks(a: Api) {
 // Initials entry: every hit rect is on screen, at least 44 CSS px each way, and overlaps no other.
 async function entryLayout(a: Api, when: string) {
   const r = (await a.ev(`(() => ({
-    W: __cw.R.dw, H: __cw.R.dh, touch: __cw.UI.touch,
+    W: __cw.R.dw, H: __cw.R.dh, touch: __cw.UI.touch, safe: __cw.R.safe,
     rects: __cw.UI.hud.filter((q) => q.id !== 'lb-backdrop').map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })),
-  }))()`)) as { W: number; H: number; touch: boolean; rects: (Rect & { id: string })[] }
+  }))()`)) as {
+    W: number
+    H: number
+    touch: boolean
+    safe: [number, number, number, number]
+    rects: (Rect & { id: string })[]
+  }
   const f: string[] = [],
     ids = r.rects.map((q) => q.id),
     min = 44 * a.dpr
-  if (!r.touch) f.push('touch emulation did not set U.touch')
+  if (r.touch !== a.touch) f.push('U.touch was ' + r.touch)
   for (const id of ['up', 'down', 'letter'].flatMap((n) => [0, 1, 2].map((i) => 'lb-' + n + i)))
     if (!ids.includes(id)) f.push(id + ' missing')
   for (const id of ['lb-save', 'lb-skip', 'lb-play']) if (!ids.includes(id)) f.push(id + ' missing')
   r.rects.forEach((q, i) => {
-    if (q.x < 0 || q.y < 0 || q.x + q.w > r.W || q.y + q.h > r.H) f.push(q.id + ' is off screen')
+    const [, top, , bottom] = r.safe
+    if (q.x < 0 || q.y < top || q.x + q.w > r.W || q.y + q.h > r.H - bottom)
+      f.push(q.id + ' is off screen')
     if (q.w < min - 1 || q.h < min - 1)
       f.push(q.id + ' hit rect is ' + q.w + 'x' + q.h + ', under 44 CSS px')
     for (const o of r.rects.slice(0, i)) if (hit(q, o)) f.push(q.id + ' overlaps ' + o.id)
@@ -320,12 +348,15 @@ async function entryLayout(a: Api, when: string) {
 // The box around the HUD canvas pixels in the error message's color.
 const errorText = (a: Api) => colorBox(a.ev, [229, 85, 60])
 
-// The waves line is the only amber above the letters and left of the buttons.
-async function wavesDrawn(a: Api) {
+// The waves line is the only amber above the letters, and left of the buttons where they sit beside.
+async function wavesDrawn(a: Api, across = false) {
   const up = await a.rect('lb-up0'),
     save = await a.rect('lb-save')
   if (!up || !save) return ['lb-up0 or lb-save missing']
-  const waves = await colorBox(a.ev, [232, 176, 74], { right: save.x, below: up.y })
+  const waves = await colorBox(a.ev, [232, 176, 74], {
+    right: across ? undefined : save.x,
+    below: up.y,
+  })
   return waves ? [] : ['the waves line was not drawn']
 }
 
@@ -338,7 +369,106 @@ async function messageDrawn(a: Api) {
     const r = await a.rect(id)
     if (r && hit(m, r)) f.push('the message runs under ' + id)
   }
+  // A message on two lines keeps a clear layout unit above a SAVE below it.
+  const unit = Math.round(a.dpr),
+    save = await a.rect('lb-save')
+  if (save && m.h > 16 * unit && m.x < save.x + save.w && save.x < m.x + m.w)
+    if (save.y - (m.y + m.h) < unit) f.push('the wrapped message touches lb-save')
   return f
+}
+
+// SAVE, SKIP and PLAY AGAIN are on screen and don't overlap each other.
+async function buttonsClear(a: Api) {
+  const f: string[] = [],
+    seen: (Rect & { id: string })[] = [],
+    [W, H] = (await a.ev('[__cw.R.dw, __cw.R.dh]')) as [number, number]
+  for (const id of ['lb-save', 'lb-skip', 'lb-play']) {
+    const r = await a.rect(id)
+    if (!r) {
+      f.push(id + ' missing')
+      continue
+    }
+    if (r.x < 0 || r.y < 0 || r.x + r.w > W || r.y + r.h > H) f.push(id + ' is off screen')
+    for (const o of seen) if (hit(r, o)) f.push(id + ' overlaps ' + o.id)
+    seen.push({ id, ...r })
+  }
+  return f
+}
+
+// The initials entry, without and with a message under the letters.
+async function entryCase(a: Api, size: string, waves?: 'left' | 'across') {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const f = await entryLayout(a, '')
+  if (waves) f.push(...(await wavesDrawn(a, waves === 'across')))
+  await a.shot('over-entry-' + size)
+  for (let i = 0; i < 3; i++) {
+    for (let k = 0; k < 10; k++) await a.key('ArrowUp')
+    if (i < 2) await a.key('ArrowRight')
+  }
+  if (await errorText(a)) f.push('the message color was on screen before the message')
+  await a.key('Enter')
+  const s = await a.state()
+  if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
+  f.push(...(await messageDrawn(a)))
+  f.push(...(await entryLayout(a, ' with a message')))
+  await a.shot('over-entry-msg-' + size)
+  return f
+}
+
+// The 429 reply under the letters: drawn whole at full size, clear of the letters and buttons, which don't move.
+async function busyCase(a: Api, size: string) {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const buttons = async () =>
+    JSON.stringify([await a.rect('lb-save'), await a.rect('lb-skip'), await a.rect('lb-play')])
+  const before = await buttons()
+  await a.tap('lb-save')
+  await sleep(300)
+  await a.tick(1)
+  const s = await a.state()
+  if (s.msg !== 'Too many tries. Wait a minute.') return ['the message was: ' + s.msg]
+  await a.shot('over-entry-busy-' + size)
+  const f = await messageDrawn(a)
+  const m = await errorText(a)
+  if (!m) return f
+  // A second line starts 16 layout units down, so this box holds the first line alone.
+  const line = await colorBox(a.ev, [229, 85, 60], { below: m.y + 16 * Math.round(a.dpr) })
+  if (line!.h < 14 * a.dpr) f.push('a line of the message is ' + line!.h + ' px tall')
+  for (const i of [0, 1, 2]) {
+    const r = await a.rect('lb-letter' + i)
+    if (r && hit(m, r)) f.push('the message runs into lb-letter' + i)
+  }
+  if ((await buttons()) !== before) f.push('a button moved when the message appeared')
+  // The green heading starts below GAME OVER's shadow.
+  const shadow = await colorBox(a.ev, [122, 42, 20]),
+    head = await colorBox(a.ev, [159, 208, 138])
+  if (!shadow || !head) f.push('GAME OVER or the heading was not drawn')
+  else if (head.y < shadow.y + shadow.h) f.push('the heading runs into the GAME OVER shadow')
+  return f.concat(await buttonsClear(a))
+}
+
+// A tap on one of the three buttons does its own job and no other.
+async function tapCase(a: Api, id: string, want: [number, string, string], across = 0.5) {
+  await defeat(a, true)
+  await a.tick(100)
+  if ((await a.state()).mode !== 'entry') return ['entry did not open']
+  const r = await a.rect(id)
+  if (!r) return [id + ' missing']
+  await a.tapAt(Math.round(r.x + r.w * across), Math.round(r.y + r.h / 2))
+  await sleep(300)
+  await a.tick(2)
+  const got = [await a.ev('__posts.length'), (await a.state()).mode, await a.ev('__cw.G.phase')]
+  return JSON.stringify(got) === JSON.stringify(want)
+    ? []
+    : [
+        'the tap gave [posts, mode, phase] ' +
+          JSON.stringify(got) +
+          ', wanted ' +
+          JSON.stringify(want),
+      ]
 }
 
 // Ends the run with `cleared` waves counted toward the score.
@@ -552,27 +682,78 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
   ] as [number, number][])
     add(
       'sideways entry ' + w + 'x' + h,
-      await run('desk=1&k=1', w, h, async (a) => {
-        await defeat(a, true)
-        await a.tick(100)
-        if ((await a.state()).mode !== 'entry') return ['entry did not open']
-        const f = await entryLayout(a, '')
-        if (h >= 350) f.push(...(await wavesDrawn(a)))
-        await a.shot('over-entry-' + w + 'x' + h)
-        for (let i = 0; i < 3; i++) {
-          for (let k = 0; k < 10; k++) await a.key('ArrowUp')
-          if (i < 2) await a.key('ArrowRight')
-        }
-        if (await errorText(a)) f.push('the message color was on screen before the message')
-        await a.key('Enter')
-        const s = await a.state()
-        if (s.msg !== 'That name is not allowed.') f.push('blocked name message was: ' + s.msg)
-        f.push(...(await messageDrawn(a)))
-        f.push(...(await entryLayout(a, ' with a message')))
-        await a.shot('over-entry-msg-' + w + 'x' + h)
-        return f
-      }),
+      await run('desk=1&k=1', w, h, (a) =>
+        entryCase(a, w + 'x' + h, h >= 350 ? 'left' : undefined),
+      ),
     )
+
+  // Short upright window: the same entry checks, several cases at once.
+  const upright: Case[] = []
+  for (const [w, h] of [
+    [320, 480],
+    [360, 480],
+    [390, 480],
+    [599, 480],
+    [360, 500],
+    [360, 519],
+    [360, 520],
+    [360, 440],
+    [360, 420],
+    [360, 400],
+    [500, 400],
+  ] as [number, number][])
+    upright.push([
+      'upright entry ' + w + 'x' + h,
+      () =>
+        run('desk=1&k=1', w, h, (a) => {
+          // At these heights the form still has room for the waves line.
+          const waves = w === 360 && (h === 480 || h === 420) ? 'across' : undefined
+          return entryCase(a, w + 'x' + h, waves)
+        }),
+    ])
+
+  for (const [tag, w, h, screen] of RATIOS)
+    upright.push([
+      'upright entry ' + tag,
+      () => run('desk=1&k=1', w, h, (a) => entryCase(a, tag.replaceAll(' ', '-')), screen),
+    ])
+
+  // Only the three buttons: at 600 wide, and in a mouse window.
+  for (const [tag, w, h, mouse] of [
+    ['upright entry 600x480', 600, 480, false],
+    ['upright entry 360x480 mouse', 360, 480, true],
+  ] as [string, number, number, boolean][])
+    upright.push([
+      tag,
+      () =>
+        run(
+          'desk=1&k=1',
+          w,
+          h,
+          async (a) => {
+            await defeat(a, true)
+            await a.tick(100)
+            if ((await a.state()).mode !== 'entry') return ['entry did not open']
+            await a.shot(tag.replaceAll(' ', '-'))
+            return buttonsClear(a)
+          },
+          { mouse },
+        ),
+    ])
+
+  // The longest message on the form, from a save the server turns away with 429.
+  for (const [tag, w, h, screen] of [
+    ['320x480', 320, 480, {}],
+    ['360x480 1.5', 360, 480, { ratio: 1.5 }],
+    ['360x400 1.5', 360, 400, { ratio: 1.5 }],
+    ['320x480 1.5', 320, 480, { ratio: 1.5 }],
+  ] as [string, number, number, Screen][])
+    upright.push([
+      'upright entry ' + tag + ' busy',
+      () => run('desk=1&k=1&busy=1', w, h, (a) => busyCase(a, tag.replaceAll(' ', '-')), screen),
+    ])
+
+  for (const [tag, list] of await inParallel(upright)) add(tag, list)
 
   add(
     'rotation during entry',
@@ -599,37 +780,23 @@ const LAST_LIFE_LEAK = 'G.lives = 1; window.__escort.s = G.B.L - 0.2'
     }),
   )
 
-  // Phone held sideways: a tap on each button does its own job and no other.
-  for (const [id, posted, mode, phase] of [
-    ['lb-save', 1, 'board', 'defeat'],
-    ['lb-skip', 0, 'board', 'defeat'],
-    ['lb-play', 0, 'none', 'crumble'],
-  ] as [string, number, string, string][])
-    add(
-      'sideways tap ' + id,
-      await run('desk=1&k=1', 844, 390, async (a) => {
-        await defeat(a, true)
-        await a.tick(100)
-        if ((await a.state()).mode !== 'entry') return ['entry did not open']
-        await a.tap(id)
-        await sleep(300)
-        await a.tick(2)
-        const got = [
-          await a.ev('__posts.length'),
-          (await a.state()).mode,
-          await a.ev('__cw.G.phase'),
-        ]
-        const want = [posted, mode, phase]
-        return JSON.stringify(got) === JSON.stringify(want)
-          ? []
-          : [
-              'the tap gave [posts, mode, phase] ' +
-                JSON.stringify(got) +
-                ', wanted ' +
-                JSON.stringify(want),
-            ]
-      }),
-    )
+  // Phone held sideways and short upright window: a tap on each button.
+  for (const [tag, w, h] of [
+    ['sideways tap ', 844, 390],
+    ['upright tap ', 360, 440],
+  ] as [string, number, number][])
+    for (const [id, posted, mode, phase] of [
+      ['lb-save', 1, 'board', 'defeat'],
+      ['lb-skip', 0, 'board', 'defeat'],
+      ['lb-play', 0, 'none', 'crumble'],
+    ] as [string, number, string, string][])
+      add(tag + id, await run('desk=1&k=1', w, h, (a) => tapCase(a, id, [posted, mode, phase])))
+
+  // The middle of PLAY AGAIN lies in the gap between SAVE and SKIP, so tap left of it, over SAVE.
+  add(
+    'upright tap on the left of lb-play',
+    await run('desk=1&k=1', 360, 440, (a) => tapCase(a, 'lb-play', [0, 'none', 'crumble'], 0.25)),
+  )
 
   // Skip shows the board; Enter plays again.
   add(
