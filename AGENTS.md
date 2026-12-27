@@ -38,7 +38,7 @@ Greg's version of Cinderwatch. The repo started from kevintngo/cinderwatch. `ori
 
 ## Review
 
-Local reviews and the GitHub review both follow [docs/review.md](docs/review.md). The review (`.github/workflows/claude-code-review.yml`) runs when a PR opens, gets a push, reopens or leaves draft. It is skipped for Dependabot, forks and drafts. Docs-only PRs are reviewed too. Its check fails when no review was posted, as on a PR that edits that workflow. `.github/workflows/claude.yml` answers `@claude` in issues and PR comments. Both use the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+Local reviews and the GitHub review both follow [docs/review.md](docs/review.md). The review bot runs when a PR opens, gets a push, reopens or leaves draft, and posts the `Code Review` check. It skips drafts and Dependabot. Docs-only PRs are reviewed too. Comment `@agent review` on a PR for another pass; owner mentions of `@agent` in issues and PRs also get a reply.
 
 - Mobile and touch paths must behave exactly as before unless the slice says otherwise.
 - The AI commander must still play a full run headless.
@@ -46,6 +46,6 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 
 ## Commits
 
-- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. `claude[bot]` reviews and approves. The agent that opened the PR then turns on auto-merge (`gh pr merge --auto --merge`), but only once `claude[bot]` has approved the latest commit and each finding is fixed or answered. A green `claude-review` check is not an approval. Turn auto-merge off before another push. Greg merges two kinds of PR: `/release` version PRs, and PRs that edit `claude-code-review.yml`, which get no review. A merge that changes the game deploys to Pages.
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. The review bot reviews and approves PRs with no open Blockers. The agent that opened the PR then turns on auto-merge (`gh pr merge --auto --merge`), but only once the review bot has approved the latest commit and each finding is fixed or answered. A green `Code Review` check is not an approval. Turn auto-merge off before another push. Greg merges `/release` version PRs. A merge that changes the game deploys to Pages.
 - Plain conventional commits, no trailers. `dist/` is never committed.
 - Release notes cover every player-facing change since the previous release, which can be older than the previous tag (`v1.0.1` has no release). `node tools/release.ts status` lists the commits. Account for each player-facing one of any type, not just the latest PR.
